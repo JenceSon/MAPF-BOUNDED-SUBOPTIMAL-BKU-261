@@ -89,10 +89,17 @@ def focal_search(grid, start, goal, constraints, cat, w, deadline=None):
     tie = count()     # insertion counter: makes ties deterministic
     open_heap = []    # (f, tie, node): every open node, to read f_min
     wait_heap = []    # (f, tie, node): open nodes with f above the FOCAL threshold
-    focal_heap = []   # (conflicts, f, -t, tie, node): FOCAL
+    focal_heap = []   # (conflicts, f, -t, not finished, tie, node): FOCAL
     nodes = {}        # (cell, t, finished) -> node: duplicate detection
     threshold = -inf  # w * f_min
     expanded = 0
+
+    def to_focal(node):
+        # Fewest conflicts first; ties: smaller f, then deeper (closer to the
+        # goal), then a "stop here" node before its twin that keeps moving.
+        node.in_focal = True
+        heapq.heappush(focal_heap, (node.conflicts, node.f, -node.t, not node.finished,
+                                    next(tie), node))
 
     def push(cell, t, finished, conflicts, parent):
         key = (cell, t, finished)
@@ -104,15 +111,14 @@ def focal_search(grid, start, goal, constraints, cat, w, deadline=None):
                 node.conflicts = conflicts
                 node.parent = parent
                 if node.in_focal:  # its old FOCAL entry is now stale and will be skipped
-                    heapq.heappush(focal_heap, (conflicts, node.f, -t, next(tie), node))
+                    to_focal(node)
             return
         f = t if finished else t + max(dist[cell], earliest_finish - t)
         node = _Node(cell, t, finished, f, conflicts, parent)
         nodes[key] = node
         heapq.heappush(open_heap, (f, next(tie), node))
         if f <= threshold + EPS:
-            node.in_focal = True
-            heapq.heappush(focal_heap, (conflicts, f, -t, next(tie), node))
+            to_focal(node)
         else:
             heapq.heappush(wait_heap, (f, next(tie), node))
 
@@ -136,11 +142,9 @@ def focal_search(grid, start, goal, constraints, cat, w, deadline=None):
         if w * f_min > threshold:
             threshold = w * f_min
             while wait_heap and wait_heap[0][0] <= threshold + EPS:
-                node = heapq.heappop(wait_heap)[2]
-                node.in_focal = True
-                heapq.heappush(focal_heap, (node.conflicts, node.f, -node.t, next(tie), node))
+                to_focal(heapq.heappop(wait_heap)[2])
 
-        conflicts, _, _, _, node = heapq.heappop(focal_heap)
+        conflicts, *_, node = heapq.heappop(focal_heap)
         if node.closed or conflicts != node.conflicts:
             continue  # stale entry left behind by a conflict-count update
 
