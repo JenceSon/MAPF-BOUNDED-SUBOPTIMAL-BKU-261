@@ -5,7 +5,16 @@ Each has the shared-interface signature
 and misbehaves in exactly one way.
 """
 
+import os
 import time
+
+
+def note_call(starts, options):
+    """With the option log=FILE, add a line "<process id> <number of agents>"
+    to FILE, so a test can see which runs really happened."""
+    if "log" in options:
+        with open(options["log"], "a") as log:
+            log.write(f"{os.getpid()} {len(starts)}\n")
 
 
 def straight_paths(starts, goals):
@@ -26,12 +35,14 @@ def straight_paths(starts, goals):
 
 def straight(grid, starts, goals, timeout, **options):
     """A well-behaved solver, as long as the straight paths do not collide."""
+    note_call(starts, options)
     paths = straight_paths(starts, goals)
     soc = sum(len(path) - 1 for path in paths)
     stats = {"status": "solved", "soc": soc, "lb": soc,
              "makespan": max(len(path) - 1 for path in paths), "runtime_s": 0.01,
              "hl_expanded": 3, "hl_generated": 5, "ll_expanded": 40, "ll_generated": 70,
-             "options": options, "timeout_given": timeout}
+             "options": options, "timeout_given": timeout,
+             "pid": os.getpid(), "hash_seed": os.environ.get("PYTHONHASHSEED")}
     return paths, stats
 
 
@@ -66,6 +77,7 @@ def slow(grid, starts, goals, timeout, **options):
 
 def hangs(grid, starts, goals, timeout, **options):
     """Ignores its time limit completely."""
+    note_call(starts, options)
     time.sleep(3600)
 
 
@@ -96,6 +108,7 @@ def garbage(grid, starts, goals, timeout, **options):
 def fails_above_two_agents(grid, starts, goals, timeout, **options):
     """Solves up to 2 agents and reports a timeout for more."""
     if len(starts) > 2:
+        note_call(starts, options)
         return None, {"status": "timeout"}
     return straight(grid, starts, goals, timeout, **options)
 
