@@ -26,7 +26,9 @@ python -m venv .venv
 .venv/bin/pip install -r M4/requirements.txt
 ```
 
-On Windows the second line is `.venv\Scripts\pip install -r M4/requirements.txt`. The commands below assume the environment is active (`source .venv/bin/activate`).
+On Windows the second line is `.venv\Scripts\pip install -r M4/requirements.txt`. The commands below assume the environment is active (`source .venv/bin/activate`, on Windows `.venv\Scripts\activate`).
+
+Everything here was run and tested on Linux, with Python 3.10 and 3.14. The Windows-specific parts (keeping Ctrl-C away from the solver processes) are written but have not been tried on a Windows machine.
 
 ## Check that everything is in place
 
@@ -51,6 +53,13 @@ python -m cProfile -s cumtime -m M4.run_one --solver M2:solve_eecbs --arg w=1.2 
 
 A solver is named `module:function`. It must have the team's shared signature `solve(grid, starts, goals, timeout, **options) -> (paths, stats)`. A new solver needs no change in M4: name it in the command or in a config file.
 
+What M4 expects from a solver:
+
+- `paths` is `None` when there is no solution, and `stats["status"]` then says `"timeout"` or `"no_solution"`.
+- `paths[i][t]` is the cell `(row, col)` of agent i at time t.
+- If `stats` has `soc`, it must be the sum over agents of the time each one reaches its goal for the last time. A solver that pads its paths with waits on the goal and reports `soc` as the sum of `len(path) - 1` is marked `invalid`.
+- If `stats` has `lb`, then `lb <= soc`, and `soc <= w * lb` when the solver has a `w`.
+
 ## Run an experiment
 
 ```
@@ -68,8 +77,8 @@ The results go to `M4/results/<name>/` (or to `--out`):
 | `runs.csv` | one line per run |
 | `environment.json` | machine, library versions and git commit of every session |
 | `summary.csv` | success rate, time and cost per map, setting and agent count |
-| `wilcoxon.csv` | Wilcoxon signed-rank test for every pair of settings |
-| `figures/` | `success_rate`, `runtime`, `suboptimality` and `by_w`, each as PNG and PDF |
+| `wilcoxon.csv` | Wilcoxon signed-rank test for every pair of settings, per map and agent count |
+| `figures/` | `success_rate`, `runtime`, `suboptimality` and `by_w`, each as PNG and PDF, and the `summary.csv` behind them |
 
 ### How a batch runs
 
@@ -79,6 +88,17 @@ The results go to `M4/results/<name>/` (or to `--out`):
 - **Resume.** Each finished run is appended to `runs.csv` at once. Stop the batch with Ctrl-C and start the same command again: it continues and runs nothing twice.
 - **Skip rule.** On one scenario file, agent counts go up from the smallest. After the first run that is not solved, the larger counts are not run. They are written with the status `skipped` and count as failures.
 - **Timing.** Running several at once makes times a little noisier. `runs.csv` records `workers` on every line; use `--workers 1` for the cleanest times.
+- **One config per folder.** A results folder belongs to one config. Rows made with another time limit, another scenario set, or another solver or options under the same setting name are refused: use another `--out` folder. Adding maps, agent counts or settings to a config is fine.
+
+### When a run failed for a reason that is not the solver's
+
+A run whose process died without a result gets the status `error`, and the larger agent counts on that scenario are `skipped`. This happens when the system kills a process, for example because several runs at once used up the memory. Such rows stay as they are on a normal restart. To run them again:
+
+```
+python -m M4.run_batch M4/configs/smoke.json --retry-errors
+```
+
+This drops the `error` rows and the `skipped` rows after them, then continues as usual. Timeouts and invalid solutions are not run again. `python -m M4.stats` prints how many runs ended in each status and warns when there are `error` or `invalid` runs.
 
 ### Config file
 
@@ -119,7 +139,7 @@ Only `solved` counts as a success.
 | `experiment`, `setting`, `solver`, `args`, `w` | what was run; `w` is copied from `args` when present |
 | `map`, `scen_set`, `scen_id`, `agents` | the instance |
 | `status`, `success`, `detail` | the outcome; `success` is 1 for `solved`; `detail` explains errors and invalid solutions |
-| `wall_s` | seconds around the call of the solver, measured by M4 |
+| `wall_s` | seconds around the call of the solver, measured by M4 (for a run that was killed: seconds until it was killed) |
 | `runtime_s` | seconds as reported by the solver |
 | `soc`, `makespan` | sum-of-costs and makespan, recomputed by M4 from the paths |
 | `lb`, `soc_over_lb` | the solver's lower bound, and `soc / lb` |
@@ -134,7 +154,8 @@ The cost of an agent is the time step at which it reaches its goal for the last 
 
 - `time_median`, `time_q1`, `time_q3`: a run that was not solved counts as the full time limit.
 - `soc_mean`, `soc_over_lb_mean`, `hl_expanded_mean`: averaged only over the instances that every setting solved (`common_instances`), so settings are compared on the same problems.
-- `wilcoxon.csv`: paired by instance, two-sided, per map. The p-values are not corrected for the number of pairs tested.
+- `wilcoxon.csv`: one two-sided test per map, agent count and pair of settings, paired by scenario file. Each agent count is tested on its own, because the instances of one scenario file with 20 and with 40 agents share agents and are not independent. The p-values are not corrected for the number of tests.
+- `error` and `invalid` runs count as failures at the time limit, like timeouts. Check the warning the command prints.
 
 ### Figures
 
@@ -144,11 +165,13 @@ A figure holds at most 8 settings. Choose them, and their order in the legend, w
 python -m M4.plots M4/results/main --settings "CBS" "ECBS w=1.2" "EECBS w=1.2" --tag solvers
 ```
 
-Lines are drawn a few points to the side of each other, in legend order, so that lines with equal values do not hide each other. The data are not changed.
+`figures/summary.csv` (or `figures/<tag>_summary.csv`) is the table behind the figures. With `--settings` it differs from the `summary.csv` of the whole folder: "instances every setting solved" then means every chosen setting.
+
+Lines are drawn a few points to the side of each other, in legend order, so that lines with equal values do not hide each other. The step is small enough that a marker is always nearest to the agent count it belongs to. The data are not changed.
 
 ## The solution checker
 
-`validator.py` replays a solution one time step at a time and reports every fault: wrong start or goal, a move of more than one cell, a cell that is not free, two agents in one cell, two agents swapping cells. An agent stays on its goal after its path ends, so walking through a parked agent is caught. It shares no code with the solvers and does not use `find_conflicts`.
+`validator.py` replays a solution one time step at a time and reports the faults it finds: wrong start or goal, a move of more than one cell, a cell that is not free, two agents in one cell, two agents swapping cells. A solution is valid exactly when the list is empty; when three agents meet in one cell, not every pair is listed. An agent stays on its goal after its path ends, so walking through a parked agent is caught. It shares no code with the solvers and does not use `find_conflicts`.
 
 ```python
 from M4.benchmark import load_instance, map_path, scenario_path
