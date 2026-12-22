@@ -1,0 +1,159 @@
+# M4: experiments and results
+
+Tools to run the MAPF solvers on the MovingAI benchmark, check every solution, and turn the results into tables and figures.
+
+| File | What it does |
+|---|---|
+| `benchmark.py` | Reads MovingAI maps and scenario files; builds the instance with k agents |
+| `validator.py` | Checks a solution independently of the solvers; recomputes sum-of-costs and makespan |
+| `run_one.py` | Runs one solver on one instance and judges the result |
+| `run_batch.py` | Runs a whole experiment from a config file, with resume and the skip rule |
+| `stats.py` | Writes `summary.csv` and `wilcoxon.csv` from the runs |
+| `plots.py` | Draws the figures |
+| `download_data.py` | Downloads the benchmark files again and checks them |
+| `data/` | The benchmark files (3 maps, 150 scenario files), see `data/SOURCE.md` |
+| `configs/` | Experiment configs |
+| `tests/` | Unit tests |
+
+All commands below are run from the root of the repo.
+
+## Setup
+
+Python 3.10 or newer. The reader, the checker and the runner use only the standard library; the tests, statistics and plots need the packages in `requirements.txt`.
+
+```
+python -m venv .venv
+.venv/bin/pip install -r M4/requirements.txt
+```
+
+On Windows the second line is `.venv\Scripts\pip install -r M4/requirements.txt`. The commands below assume the environment is active (`source .venv/bin/activate`).
+
+## Check that everything is in place
+
+```
+python -m M4.download_data --check
+python -m pytest M4/tests -q
+```
+
+The first line compares the 153 benchmark files with their recorded checksums and needs no network. Without `--check` it downloads the files again from MovingAI.
+
+## Run one job
+
+```
+python -m M4.run_one --solver M2:solve_eecbs --arg w=1.2 --map random-32-32-20 --scen-set random --scen-id 1 --agents 40
+```
+
+It prints one line of JSON. This is the command to use for debugging one instance and for profiling:
+
+```
+python -m cProfile -s cumtime -m M4.run_one --solver M2:solve_eecbs --arg w=1.2 --map random-32-32-20 --scen-id 1 --agents 40
+```
+
+A solver is named `module:function`. It must have the team's shared signature `solve(grid, starts, goals, timeout, **options) -> (paths, stats)`. A new solver needs no change in M4: name it in the command or in a config file.
+
+## Run an experiment
+
+```
+python -m M4.run_batch M4/configs/smoke.json
+python -m M4.stats M4/results/smoke
+python -m M4.plots M4/results/smoke
+```
+
+`smoke.json` is a small test of the whole pipeline: ECBS and EECBS on the three maps, 36 runs, a few seconds. It needs M2's code on the branch.
+
+The results go to `M4/results/<name>/` (or to `--out`):
+
+| File | Content |
+|---|---|
+| `runs.csv` | one line per run |
+| `environment.json` | machine, library versions and git commit of every session |
+| `summary.csv` | success rate, time and cost per map, setting and agent count |
+| `wilcoxon.csv` | Wilcoxon signed-rank test for every pair of settings |
+| `figures/` | `success_rate`, `runtime`, `suboptimality` and `by_w`, each as PNG and PDF |
+
+### How a batch runs
+
+- **Instances.** The instance with k agents is the first k lines of a scenario file. One file gives one instance per agent count, so 25 files give 25 instances per count.
+- **Fresh process.** Every run is its own process, started with a fixed hash seed. `workers` runs go on at the same time.
+- **Time limit.** The solver is given `timeout` seconds. A run still going `grace` seconds later is killed and counts as a timeout.
+- **Resume.** Each finished run is appended to `runs.csv` at once. Stop the batch with Ctrl-C and start the same command again: it continues and runs nothing twice.
+- **Skip rule.** On one scenario file, agent counts go up from the smallest. After the first run that is not solved, the larger counts are not run. They are written with the status `skipped` and count as failures.
+- **Timing.** Running several at once makes times a little noisier. `runs.csv` records `workers` on every line; use `--workers 1` for the cleanest times.
+
+### Config file
+
+```json
+{
+  "name": "smoke",
+  "timeout": 30,
+  "grace": 10,
+  "workers": 2,
+  "scen_set": "even",
+  "scen_ids": [1, 2],
+  "maps": {"random-32-32-20": [5, 10, 20]},
+  "settings": [
+    {"name": "EECBS w=1.2", "solver": "M2:solve_eecbs", "args": {"w": 1.2}}
+  ]
+}
+```
+
+`maps` gives the agent counts for each map. `scen_set` is `random` or `even`. A setting is a solver with its options; its `name` is what the tables and figures show. Mistakes in a config (a solver that cannot be loaded, an agent count a scenario file cannot give) stop the batch before it starts.
+
+### Status of a run
+
+| Status | Meaning |
+|---|---|
+| `solved` | a solution that passes every check, found within the time limit |
+| `timeout` | no solution within the time limit, or one that came too late |
+| `no_solution` | the solver stopped early and reported that there is no solution |
+| `error` | the solver crashed, or the solver or instance could not be loaded |
+| `invalid` | the solver returned a wrong solution: agents collide, a path is broken, the reported cost does not match the paths, or `lb <= soc <= w * lb` does not hold |
+| `skipped` | not run, because a smaller agent count on the same scenario was not solved |
+
+Only `solved` counts as a success.
+
+### Columns of `runs.csv`
+
+| Column | Meaning |
+|---|---|
+| `experiment`, `setting`, `solver`, `args`, `w` | what was run; `w` is copied from `args` when present |
+| `map`, `scen_set`, `scen_id`, `agents` | the instance |
+| `status`, `success`, `detail` | the outcome; `success` is 1 for `solved`; `detail` explains errors and invalid solutions |
+| `wall_s` | seconds around the call of the solver, measured by M4 |
+| `runtime_s` | seconds as reported by the solver |
+| `soc`, `makespan` | sum-of-costs and makespan, recomputed by M4 from the paths |
+| `lb`, `soc_over_lb` | the solver's lower bound, and `soc / lb` |
+| `hl_expanded`, `hl_generated`, `ll_expanded`, `ll_generated` | node counts reported by the solver |
+| `peak_mem_mb` | highest memory use of the run's process (empty on Windows) |
+| `solver_stats` | everything the solver reported, as JSON |
+| `timeout`, `workers`, `finished_at` | time limit, runs at the same time, and when the run ended |
+
+The cost of an agent is the time step at which it reaches its goal for the last time. Waiting on the goal at the end of a path costs nothing.
+
+### Statistics
+
+- `time_median`, `time_q1`, `time_q3`: a run that was not solved counts as the full time limit.
+- `soc_mean`, `soc_over_lb_mean`, `hl_expanded_mean`: averaged only over the instances that every setting solved (`common_instances`), so settings are compared on the same problems.
+- `wilcoxon.csv`: paired by instance, two-sided, per map. The p-values are not corrected for the number of pairs tested.
+
+### Figures
+
+A figure holds at most 8 settings. Choose them, and their order in the legend, with `--settings`; `--tag` keeps several sets of figures apart:
+
+```
+python -m M4.plots M4/results/main --settings "CBS" "ECBS w=1.2" "EECBS w=1.2" --tag solvers
+```
+
+Lines are drawn a few points to the side of each other, in legend order, so that lines with equal values do not hide each other. The data are not changed.
+
+## The solution checker
+
+`validator.py` replays a solution one time step at a time and reports every fault: wrong start or goal, a move of more than one cell, a cell that is not free, two agents in one cell, two agents swapping cells. An agent stays on its goal after its path ends, so walking through a parked agent is caught. It shares no code with the solvers and does not use `find_conflicts`.
+
+```python
+from M4.benchmark import load_instance, map_path, scenario_path
+from M4.validator import validate, sum_of_costs
+
+grid, starts, goals = load_instance(map_path("empty-32-32"), scenario_path("empty-32-32", "random", 1), 10)
+faults = validate(grid, starts, goals, paths)   # an empty list means the solution is valid
+```
