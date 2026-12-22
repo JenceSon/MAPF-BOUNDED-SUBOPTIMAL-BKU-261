@@ -1,0 +1,241 @@
+import subprocess
+import sys
+
+import pytest
+
+from M4.plots import make_figures, plot_by_w, plot_runtime, plot_success, plot_suboptimality
+from M4.stats import load_runs, summarise
+from .test_stats import run_row, runs_file
+
+
+def rows_for(setting, solver, w, map_name, outcomes):
+    """outcomes: {agents: [(status, wall_s, soc, lb), ...]} with one entry per scenario."""
+    rows = []
+    for agents, results in outcomes.items():
+        for scen_id, (status, wall_s, soc, lb) in enumerate(results, start=1):
+            row = run_row(setting, scen_id, status, wall_s, soc=soc, lb=lb, agents=agents, map_name=map_name)
+            row.update(solver=solver, w=w)
+            rows.append(row)
+    return rows
+
+
+OK, FAIL = "solved", "timeout"
+
+
+@pytest.fixture
+def folder(tmp_path):
+    """Two solvers at w = 1.1 and 1.2 on two maps; two scenarios per point."""
+    rows = []
+    for map_name in ("alpha", "beta"):
+        rows += rows_for("ECBS w=1.1", "M2:solve_ecbs", 1.1, map_name, {
+            10: [(OK, 1.0, 110, 100), (OK, 3.0, 105, 100)],
+            20: [(OK, 8.0, 220, 200), (FAIL, 60.0, "", 190)]})
+        rows += rows_for("ECBS w=1.2", "M2:solve_ecbs", 1.2, map_name, {
+            10: [(OK, 0.5, 120, 100), (OK, 1.5, 110, 100)],
+            20: [(OK, 2.0, 240, 200), (OK, 4.0, 230, 200)]})
+        rows += rows_for("EECBS w=1.1", "M2:solve_eecbs", 1.1, map_name, {
+            10: [(OK, 0.4, 108, 100), (OK, 0.6, 104, 100)],
+            20: [(OK, 1.0, 216, 200), (OK, 3.0, 212, 200)]})
+        rows += rows_for("EECBS w=1.2", "M2:solve_eecbs", 1.2, map_name, {
+            10: [(OK, 0.2, 115, 100), (OK, 0.4, 111, 100)],
+            20: [(FAIL, 60.0, "", 200), (FAIL, 60.0, "", 200)]})
+    runs_file(tmp_path, rows)
+    return tmp_path
+
+
+def tables(folder):
+    runs = load_runs(folder / "runs.csv")
+    return runs, summarise(runs)
+
+
+def line(axes, label):
+    found = [artist for artist in axes.get_lines() if artist.get_label() == label]
+    assert len(found) == 1, [artist.get_label() for artist in axes.get_lines()]
+    return found[0]
+
+
+def points(axes, label):
+    """The (x values, y values) of a line, after checking the panel really shows them."""
+    artist = line(axes, label)
+    xs, ys = list(artist.get_xdata()), [round(float(y), 6) for y in artist.get_ydata()]
+    (left, right), (bottom, top) = axes.get_xlim(), axes.get_ylim()
+    assert all(left <= x <= right for x in xs), (label, xs, (left, right))
+    assert all(bottom <= y <= top for y in ys), (label, ys, (bottom, top))
+    return xs, ys
+
+
+SETTINGS = ["ECBS w=1.1", "ECBS w=1.2", "EECBS w=1.1", "EECBS w=1.2"]
+
+
+# ---- what each figure shows
+
+def test_success_figure_has_a_panel_per_map_and_a_line_per_setting(folder):
+    figure = plot_success(tables(folder)[1], SETTINGS)
+
+    assert [axes.get_title(loc="left") for axes in figure.axes] == ["alpha", "beta"]
+    for axes in figure.axes:
+        assert points(axes, "ECBS w=1.1") == ([10, 20], [100.0, 50.0])     # percent solved
+        assert points(axes, "EECBS w=1.2") == ([10, 20], [100.0, 0.0])
+        assert axes.get_ylim() == (-5.0, 105.0)
+
+
+def test_runtime_figure_shows_the_median_time_on_log_log_axes(folder):
+    figure = plot_runtime(tables(folder)[1], SETTINGS, time_limit=60)
+
+    axes = figure.axes[0]
+    assert (axes.get_xscale(), axes.get_yscale()) == ("log", "log")
+    assert points(axes, "ECBS w=1.1") == ([10, 20], [2.0, 34.0])   # medians of (1, 3) and (8, 60)
+    assert points(axes, "EECBS w=1.2") == ([10, 20], [0.3, 60.0])
+
+
+def test_runtime_figure_marks_the_time_limit(folder):
+    figure = plot_runtime(tables(folder)[1], SETTINGS, time_limit=60)
+
+    limit = line(figure.axes[0], "_time limit")
+    assert set(limit.get_ydata()) == {60}
+    assert limit.get_linestyle() != "-"
+    assert "time limit 60 s" in [text.get_text() for text in figure.axes[0].texts]
+
+
+def test_suboptimality_figure_shows_mean_cost_over_lower_bound_on_common_instances(folder):
+    figure = plot_suboptimality(tables(folder)[1], SETTINGS)
+
+    # With 10 agents every setting solved both scenarios; with 20 agents no
+    # scenario was solved by all four settings, so there is nothing to plot there.
+    assert points(figure.axes[0], "ECBS w=1.1") == ([10], [1.075])      # mean of 1.10 and 1.05
+    assert points(figure.axes[0], "EECBS w=1.2") == ([10], [1.13])      # mean of 1.15 and 1.11
+    assert figure.axes[0].get_ylim()[0] == 1.0                           # the axis starts at "optimal"
+
+
+def test_by_w_figure_has_a_line_per_solver_over_the_w_values(folder):
+    figure = plot_by_w(tables(folder)[0], SETTINGS)
+
+    success, cost = figure.axes[0], figure.axes[2]   # top row: success; bottom row: cost; first map
+    assert points(success, "ECBS") == ([1.1, 1.2], [75.0, 100.0])   # 3 of 4 runs, then 4 of 4
+    assert points(success, "EECBS") == ([1.1, 1.2], [100.0, 50.0])
+    assert points(cost, "ECBS") == ([1.1, 1.2], [1.075, 1.15])
+    assert points(cost, "EECBS") == ([1.1, 1.2], [1.06, 1.13])
+    assert points(cost, "_bound") == ([1.1, 1.2], [1.1, 1.2])      # the guarantee: cost <= w x lower bound
+    assert cost.get_ylim()[0] == 1.0
+
+
+def test_by_w_figure_is_left_out_when_no_setting_has_a_w(tmp_path):
+    runs_file(tmp_path, [run_row("CBS", 1, soc=10, lb=10), run_row("CBS+PC", 1, soc=10, lb=10)])
+
+    assert plot_by_w(load_runs(tmp_path / "runs.csv"), ["CBS", "CBS+PC"]) is None
+    assert sorted(p.name for p in make_figures(tmp_path) if p.suffix == ".png") == [
+        "runtime.png", "suboptimality.png", "success_rate.png"]
+
+
+# ---- which settings are drawn, and how
+
+def test_only_the_chosen_settings_are_drawn_in_the_order_given(folder):
+    figure = plot_success(tables(folder)[1], ["EECBS w=1.1", "ECBS w=1.1"])
+
+    labels = [artist.get_label() for artist in figure.axes[0].get_lines()]
+    assert labels == ["EECBS w=1.1", "ECBS w=1.1"]
+    assert [text.get_text() for text in figure.legends[0].get_texts()] == ["EECBS w=1.1", "ECBS w=1.1"]
+
+
+def test_a_setting_keeps_its_colour_and_marker_in_every_panel_and_figure(folder):
+    runs, summary = tables(folder)
+    figures = [plot_success(summary, SETTINGS), plot_runtime(summary, SETTINGS, 60),
+               plot_suboptimality(summary, SETTINGS)]
+
+    def look(axes, label):
+        return line(axes, label).get_color(), line(axes, label).get_marker()
+
+    first = look(figures[0].axes[0], "ECBS w=1.2")
+    for figure in figures:
+        for axes in figure.axes:
+            assert look(axes, "ECBS w=1.2") == first
+    looks = [look(figures[0].axes[0], setting) for setting in SETTINGS]
+    assert len(set(looks)) == 4                                  # four settings, four looks
+    assert len({marker for colour, marker in looks}) == 4       # told apart without colour too
+
+
+def test_markers_on_the_same_value_sit_side_by_side_instead_of_hiding_each_other(folder):
+    # With 10 agents every setting solves 100%: four markers on one data point.
+    figure = plot_success(tables(folder)[1], SETTINGS)
+    figure.canvas.draw()
+    axes = figure.axes[0]
+
+    def on_page(label):
+        artist = line(axes, label)
+        return artist.get_transform().transform((artist.get_xdata()[0], artist.get_ydata()[0]))
+
+    spots = [on_page(setting) for setting in SETTINGS]
+    across = [x for x, y in spots]
+    assert all(right - left >= 5 for left, right in zip(across, across[1:]))   # pixels apart, in legend order
+    assert len({round(y, 3) for x, y in spots}) == 1                             # the value itself is not moved
+    assert all(points(axes, setting)[0] == [10, 20] for setting in SETTINGS)    # nor are the data
+
+
+def test_lines_are_set_side_by_side_in_every_figure(folder):
+    runs, summary = tables(folder)
+    figures = [plot_runtime(summary, SETTINGS, 60), plot_suboptimality(summary, SETTINGS)]
+
+    for figure in figures:
+        axes = figure.axes[0]
+        across = [float(line(axes, setting).get_transform().transform((10, 1.0))[0]) for setting in SETTINGS]
+        assert all(right - left >= 5 for left, right in zip(across, across[1:]))
+    by_w = plot_by_w(runs, SETTINGS).axes[2]
+    assert (line(by_w, "EECBS").get_transform().transform((1.1, 1.0))[0]
+            - line(by_w, "ECBS").get_transform().transform((1.1, 1.0))[0]) >= 5
+
+
+def test_agent_axes_are_ticked_at_the_agent_counts_that_were_run(folder):
+    runs, summary = tables(folder)
+
+    for figure in (plot_success(summary, SETTINGS), plot_suboptimality(summary, SETTINGS)):
+        assert list(figure.axes[0].get_xticks()) == [10, 20]
+
+
+def test_each_map_has_its_own_agent_axis(tmp_path):
+    rows = rows_for("A", "x:solve", "", "small", {10: [(OK, 1.0, 10, 10)], 20: [(OK, 1.0, 20, 20)]})
+    rows += rows_for("A", "x:solve", "", "large", {100: [(OK, 1.0, 10, 10)], 200: [(OK, 1.0, 20, 20)]})
+    runs_file(tmp_path, rows)
+
+    figure = plot_runtime(tables(tmp_path)[1], ["A"], time_limit=60)
+
+    large, small = figure.axes   # panels are in alphabetical order
+    assert list(small.get_xticks()) == [10, 20]
+    assert list(large.get_xticks()) == [100, 200]
+    assert small.get_xlim()[1] < 100
+
+
+def test_more_than_eight_settings_in_one_figure_is_refused(tmp_path):
+    names = [f"S{i}" for i in range(9)]
+    runs_file(tmp_path, [run_row(name, 1, soc=10, lb=10) for name in names])
+
+    with pytest.raises(ValueError, match="8"):
+        make_figures(tmp_path)
+    assert len(make_figures(tmp_path, settings=names[:8])) > 0
+
+
+def test_an_unknown_setting_name_is_refused(folder):
+    with pytest.raises(ValueError, match="CBS w=9"):
+        make_figures(folder, settings=["ECBS w=1.1", "CBS w=9"])
+
+
+# ---- files
+
+def test_make_figures_writes_every_figure_as_png_and_pdf(folder):
+    written = make_figures(folder, tag="trial")
+
+    assert sorted(path.name for path in written) == sorted(
+        f"trial_{name}.{kind}" for name in ("success_rate", "runtime", "suboptimality", "by_w")
+        for kind in ("png", "pdf"))
+    for path in written:
+        assert path.parent == folder / "figures"
+        start = path.read_bytes()[:4]
+        assert start == (b"\x89PNG" if path.suffix == ".png" else b"%PDF")
+
+
+def test_the_command_writes_the_figures(folder):
+    done = subprocess.run([sys.executable, "-m", "M4.plots", str(folder), "--settings", "ECBS w=1.2",
+                           "EECBS w=1.2"], capture_output=True, text=True)
+
+    assert done.returncode == 0, done.stderr
+    assert (folder / "figures" / "success_rate.png").stat().st_size > 1000
+    assert done.stderr == ""
