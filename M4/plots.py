@@ -11,11 +11,16 @@ Reads <folder>/runs.csv and writes PNG and PDF files to <folder>/figures/:
     by_w            success and sum-of-costs / lower bound against w, one line per solver
 
 Each figure has one panel per map and one line per setting. A figure holds at
-most 8 settings: choose them, and their order, with --settings. The numbers
-are the ones of stats.py (summary.csv), which is the table behind the figures.
+most 8 settings: choose them, and their order, with --settings.
+
+The numbers are computed as in stats.py, over the chosen settings, and are
+written next to the figures as summary.csv: that file is the table behind the
+figures. With --settings it differs from <folder>/summary.csv, because
+"scenarios every setting solved" then means every chosen setting.
 """
 
 import argparse
+import math
 import sys
 import textwrap
 from pathlib import Path
@@ -35,19 +40,31 @@ DASHED = (0, (4, 2.7))
 
 
 def looks(names):
-    """{name: (colour, marker, sideways shift in points)}, by position in `names`.
+    """{name: (colour, marker, place)}, by position in `names`.
 
     Lines often have exactly the same values (every setting solves 100%) and
-    would then hide each other. So each line is drawn a few points to the side
-    of the next, in legend order. A line moves as a whole: its shape and its
-    data are unchanged.
+    would then hide each other. So the lines are drawn side by side, in legend
+    order: `place` counts steps to the side of the true position (-1.5, -0.5,
+    0.5, 1.5 for four lines) and side_step gives the size of a step. A line
+    moves as a whole: its shape and its data are unchanged.
     """
     if len(names) > len(SERIES_COLOURS):
         raise ValueError(f"{len(names)} lines in one figure, but 8 is the most that can be told apart; "
                          f"choose settings with --settings")
-    step = min(5, 24 / max(len(names) - 1, 1))
-    return {name: (SERIES_COLOURS[i], MARKERS[i], (i - (len(names) - 1) / 2) * step)
-            for i, name in enumerate(names)}
+    return {name: (SERIES_COLOURS[i], MARKERS[i], i - (len(names) - 1) / 2) for i, name in enumerate(names)}
+
+
+def side_step(axes, x_values, lines):
+    """Points between neighbouring lines in this panel: 5 at most, and so few
+    that the lines of one x value together take up less than half of the
+    smallest gap to the next x value. A marker is then always nearest to the
+    tick it belongs to, also where a log axis squeezes the ticks together."""
+    places = sorted({math.log10(x) if axes.get_xscale() == "log" else float(x) for x in x_values})
+    if lines < 2 or len(places) < 2:
+        return 5.0
+    smallest_gap = min(right - left for left, right in zip(places, places[1:])) / (places[-1] - places[0])
+    panel_width = axes.get_position().width * axes.figure.get_figwidth() * 72  # in points, before final layout
+    return min(5.0, 0.4 * smallest_gap * panel_width / (lines - 1))
 
 
 def panels(title, maps, rows=1):
@@ -71,11 +88,11 @@ def panels(title, maps, rows=1):
     return figure, grid
 
 
-def draw(axes, x, y, name, look):
-    """One line with its markers, drawn `shift` points to the side (see looks)."""
-    colour, marker, shift = look
+def draw(axes, x, y, name, look, step):
+    """One line with its markers, drawn `place` steps of `step` points to the side (see looks)."""
+    colour, marker, place = look
     x, y = list(x), list(y)
-    moved = axes.transData + ScaledTranslation(shift / 72, 0, axes.figure.dpi_scale_trans)
+    moved = axes.transData + ScaledTranslation(place * step / 72, 0, axes.figure.dpi_scale_trans)
     line, = axes.plot(x, y, label=name, color=colour, linewidth=2, marker=marker, markersize=7,
                       markeredgecolor=SURFACE, markeredgewidth=1.5, solid_capstyle="round", transform=moved,
                       clip_on=False)   # a marker on the edge of the plot is drawn whole
@@ -104,12 +121,14 @@ def percent(axes):
 
 
 def per_setting(axes, summary, map_name, settings):
-    """(setting, its lines of the summary for this map, by agent count).
-    Also puts the ticks of the agent axis on this map's agent counts."""
+    """(setting, its lines of the summary for this map by agent count, the
+    sideways step for this panel). Also puts the ticks of the agent axis on
+    this map's agent counts."""
     of_map = summary[summary["map"] == map_name]
     axes.set_xticks(sorted(of_map["agents"].unique()))
+    step = side_step(axes, of_map["agents"], len(settings))
     for setting in settings:
-        yield setting, of_map[of_map["setting"] == setting].sort_values("agents")
+        yield setting, of_map[of_map["setting"] == setting].sort_values("agents"), step
 
 
 def subtitle(summary):
@@ -121,8 +140,8 @@ def plot_success(summary, settings):
     look = looks(settings)
     figure, grid = panels(f"Share of scenarios solved within the time limit ({subtitle(summary)})", maps)
     for axes, map_name in zip(grid[0], maps):
-        for setting, lines in per_setting(axes, summary, map_name, settings):
-            draw(axes, lines["agents"], lines["success_rate"] * 100, setting, look[setting])
+        for setting, lines, step in per_setting(axes, summary, map_name, settings):
+            draw(axes, lines["agents"], lines["success_rate"] * 100, setting, look[setting], step)
         percent(axes)
     label_axes(grid, "Agents", "Solved")
     add_legend(figure, grid[0][0])
@@ -137,10 +156,10 @@ def plot_runtime(summary, settings, time_limit):
     for axes, map_name in zip(grid[0], maps):
         axes.set_xscale("log")  # before the lines are drawn: setting a scale resets the ticks
         axes.set_yscale("log")
-        for setting, lines in per_setting(axes, summary, map_name, settings):
+        for setting, lines, step in per_setting(axes, summary, map_name, settings):
             axes.fill_between(lines["agents"], lines["time_q1"], lines["time_q3"],
                               color=look[setting][0], alpha=0.12, linewidth=0)
-            draw(axes, lines["agents"], lines["time_median"], setting, look[setting])
+            draw(axes, lines["agents"], lines["time_median"], setting, look[setting], step)
         axes.axhline(time_limit, color=MUTED, linewidth=1.5, linestyle=DASHED, label="_time limit")
         axes.annotate(f"time limit {time_limit:g} s", xy=(0, time_limit), xycoords=("axes fraction", "data"),
                       xytext=(4, 3), textcoords="offset points", ha="left", fontsize=7, color=MUTED)
@@ -158,9 +177,9 @@ def plot_suboptimality(summary, settings):
     figure, grid = panels("Mean sum-of-costs / lower bound, over the scenarios every setting solved "
                           "(1 = optimal)", maps)
     for axes, map_name in zip(grid[0], maps):
-        for setting, lines in per_setting(axes, summary, map_name, settings):
+        for setting, lines, step in per_setting(axes, summary, map_name, settings):
             lines = lines.dropna(subset=["soc_over_lb_mean"])
-            draw(axes, lines["agents"], lines["soc_over_lb_mean"], setting, look[setting])
+            draw(axes, lines["agents"], lines["soc_over_lb_mean"], setting, look[setting], step)
         axes.set_ylim(bottom=1.0)
     label_axes(grid, "Agents", "Sum-of-costs / lower bound")
     add_legend(figure, grid[0][0])
@@ -192,9 +211,10 @@ def plot_by_w(runs, settings):
     for column, map_name in enumerate(maps):
         for table, value, axes in ((success, "solved", grid[0][column]), (cost, "soc_over_lb", grid[1][column])):
             of_map = table[table["map"] == map_name]
+            step = side_step(axes, w_values, len(solvers))
             for solver in solvers:
                 lines = of_map[of_map["solver_name"] == solver].sort_values("w")
-                draw(axes, lines["w"], lines[value], solver, look[solver])
+                draw(axes, lines["w"], lines[value], solver, look[solver], step)
         percent(grid[0][column])
         # The guarantee of a bounded-suboptimal solver: sum-of-costs <= w x lower bound.
         grid[1][column].plot(w_values, w_values, color=MUTED, linewidth=1.5, linestyle=DASHED, label="_bound")
@@ -228,12 +248,14 @@ def make_figures(folder, settings=None, tag=""):
     }
     out_dir = folder / "figures"
     out_dir.mkdir(exist_ok=True)
-    written = []
+    prefix = tag + "_" if tag else ""
+    summary.to_csv(out_dir / f"{prefix}summary.csv", index=False)  # the numbers these figures show
+    written = [out_dir / f"{prefix}summary.csv"]
     for name, figure in figures.items():
         if figure is None:
             continue
         for kind in ("png", "pdf"):
-            path = out_dir / f"{tag + '_' if tag else ''}{name}.{kind}"
+            path = out_dir / f"{prefix}{name}.{kind}"
             figure.savefig(path, dpi=200)
             written.append(path)
     return written

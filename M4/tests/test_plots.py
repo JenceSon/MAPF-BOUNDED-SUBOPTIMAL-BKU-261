@@ -1,6 +1,7 @@
 import subprocess
 import sys
 
+import pandas as pd
 import pytest
 
 from M4.plots import make_figures, plot_by_w, plot_runtime, plot_success, plot_suboptimality
@@ -191,6 +192,28 @@ def test_agent_axes_are_ticked_at_the_agent_counts_that_were_run(folder):
         assert list(figure.axes[0].get_xticks()) == [10, 20]
 
 
+def test_markers_stay_nearer_to_their_own_agent_count_than_to_the_next(tmp_path):
+    # Ten agent counts: on a log axis the gaps between them shrink to the right,
+    # and a marker pushed too far sideways would seem to belong to the next count.
+    counts, names = list(range(10, 101, 10)), ["A", "B", "C", "D"]
+    rows = []
+    for name in names:
+        rows += rows_for(name, "x:solve", "", "m", {agents: [(OK, 1.0, 10, 10)] for agents in counts})
+    runs_file(tmp_path, rows)
+    summary = tables(tmp_path)[1]
+
+    for figure in (plot_runtime(summary, names, time_limit=60), plot_success(summary, names),
+                   plot_suboptimality(summary, names)):
+        figure.draw_without_rendering()   # settles the final layout
+        axes = figure.axes[0]
+        ticks = [axes.transData.transform((agents, 1.0))[0] for agents in counts]
+        smallest_gap = min(right - left for left, right in zip(ticks, ticks[1:]))
+        for name in names:
+            to_page = line(axes, name).get_transform()
+            for agents, tick in zip(counts, ticks):
+                assert abs(to_page.transform((agents, 1.0))[0] - tick) < smallest_gap / 2, (name, agents)
+
+
 def test_each_map_has_its_own_agent_axis(tmp_path):
     rows = rows_for("A", "x:solve", "", "small", {10: [(OK, 1.0, 10, 10)], 20: [(OK, 1.0, 20, 20)]})
     rows += rows_for("A", "x:solve", "", "large", {100: [(OK, 1.0, 10, 10)], 200: [(OK, 1.0, 20, 20)]})
@@ -224,12 +247,27 @@ def test_make_figures_writes_every_figure_as_png_and_pdf(folder):
     written = make_figures(folder, tag="trial")
 
     assert sorted(path.name for path in written) == sorted(
-        f"trial_{name}.{kind}" for name in ("success_rate", "runtime", "suboptimality", "by_w")
-        for kind in ("png", "pdf"))
+        [f"trial_{name}.{kind}" for name in ("success_rate", "runtime", "suboptimality", "by_w")
+         for kind in ("png", "pdf")] + ["trial_summary.csv"])
     for path in written:
         assert path.parent == folder / "figures"
-        start = path.read_bytes()[:4]
-        assert start == (b"\x89PNG" if path.suffix == ".png" else b"%PDF")
+        if path.suffix != ".csv":
+            assert path.read_bytes()[:4] == (b"\x89PNG" if path.suffix == ".png" else b"%PDF")
+
+
+def test_the_table_behind_the_figures_is_written_next_to_them(folder):
+    # Over all four settings no 20-agent scenario was solved by everyone. Over
+    # these two, both scenarios were, so the figure has a point there: the
+    # table beside the figures must show that same number.
+    chosen = ["ECBS w=1.2", "EECBS w=1.1"]
+    make_figures(folder, settings=chosen, tag="pair")
+
+    table = pd.read_csv(folder / "figures" / "pair_summary.csv")
+    assert sorted(table["setting"].unique()) == chosen
+    at_20 = table[(table["map"] == "alpha") & (table["agents"] == 20)].set_index("setting")
+    assert at_20.loc["ECBS w=1.2", "common_instances"] == 2
+    assert at_20.loc["ECBS w=1.2", "soc_over_lb_mean"] == pytest.approx(1.175)   # mean of 1.20 and 1.15
+    assert at_20.loc["EECBS w=1.1", "soc_over_lb_mean"] == pytest.approx(1.07)   # mean of 1.08 and 1.06
 
 
 def test_the_command_writes_the_figures(folder):
