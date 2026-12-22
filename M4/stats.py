@@ -13,10 +13,15 @@ summary.csv   one line per map, setting and agent count:
     soc_mean, soc_over_lb_mean,     averages over those common instances only,
     hl_expanded_mean                so that settings are compared on the same problems
 
-wilcoxon.csv  one line per map and pair of settings: the Wilcoxon signed-rank
-    test on their paired times (same instance, both settings). A small
-    p_value means the difference in time is unlikely to be chance. The
-    p-values are not corrected for the number of pairs tested.
+wilcoxon.csv  one line per map, agent count and pair of settings: the Wilcoxon
+    signed-rank test on their paired times (same scenario file, both
+    settings). A small p_value means the difference in time is unlikely to be
+    chance. Each agent count is tested on its own, because the instances of
+    one scenario file with 20 and with 40 agents share agents and are not
+    independent. The p-values are not corrected for the number of tests.
+
+The command also prints how the runs ended, and warns about "error" and
+"invalid" runs: in the tables they count as failures like a timeout does.
 """
 
 import argparse
@@ -27,7 +32,7 @@ from pathlib import Path
 import pandas as pd
 from scipy.stats import wilcoxon
 
-INSTANCE = ["map", "scen_id", "agents"]
+INSTANCE = ["map", "scen_set", "scen_id", "agents"]
 
 
 def load_runs(path):
@@ -69,14 +74,15 @@ def summarise(runs):
 
 
 def compare_runtimes(runs):
-    """Wilcoxon signed-rank test on the times of every pair of settings, per map."""
-    columns = ["map", "setting_a", "setting_b", "pairs", "a_faster", "b_faster", "ties",
+    """Wilcoxon signed-rank test on the times of every pair of settings, for
+    each map and agent count. A pair is one scenario file run by both settings."""
+    columns = ["map", "agents", "setting_a", "setting_b", "pairs", "a_faster", "b_faster", "ties",
                "median_a", "median_b", "statistic", "p_value"]
     lines = []
-    for map_name, of_map in runs.groupby("map"):
-        times = of_map.pivot(index=["scen_id", "agents"], columns="setting", values="time_s")
+    for (map_name, agents), group in runs.groupby(["map", "agents"]):
+        times = group.pivot(index=["scen_set", "scen_id"], columns="setting", values="time_s")
         for a, b in itertools.combinations(sorted(times.columns), 2):
-            both = times[[a, b]].dropna()  # instances that both settings have a row for
+            both = times[[a, b]].dropna()  # scenario files that both settings have a row for
             if both.empty:
                 continue
             x, y = both[a], both[b]
@@ -84,7 +90,7 @@ def compare_runtimes(runs):
                 statistic, p_value = float("nan"), 1.0  # no difference at all: nothing to test
             else:
                 statistic, p_value = wilcoxon(x, y)
-            lines.append([map_name, a, b, len(both), int((x < y).sum()), int((y < x).sum()),
+            lines.append([map_name, agents, a, b, len(both), int((x < y).sum()), int((y < x).sum()),
                           int((x == y).sum()), x.median(), y.median(), statistic, p_value])
     return pd.DataFrame(lines, columns=columns)
 
@@ -98,6 +104,13 @@ def main(argv=None):
     summarise(runs).to_csv(args.folder / "summary.csv", index=False)
     compare_runtimes(runs).to_csv(args.folder / "wilcoxon.csv", index=False)
     print(f"{len(runs)} runs -> {args.folder / 'summary.csv'} and {args.folder / 'wilcoxon.csv'}")
+    ended = runs["status"].value_counts().sort_index()
+    print("runs ended as: " + ", ".join(f"{count} {status}" for status, count in ended.items()))
+    suspect = int(ended.get("error", 0) + ended.get("invalid", 0))
+    if suspect:
+        print(f"WARNING: {suspect} runs ended as error or invalid. The tables count them as failures, "
+              f"but they point at a crash or a wrong solution, not at a slow solver: read their "
+              f"'detail' in runs.csv.")
     return 0
 
 

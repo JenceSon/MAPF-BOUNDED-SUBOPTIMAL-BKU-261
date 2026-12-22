@@ -10,12 +10,12 @@ from M4.stats import compare_runtimes, load_runs, summarise
 
 
 def run_row(setting, scen_id, status="solved", wall_s=1.0, soc="", lb="", hl_expanded="",
-            agents=10, map_name="m", timeout=60):
+            agents=10, map_name="m", timeout=60, scen_set="random"):
     """One line of runs.csv, with every column the runner writes."""
     solved = status == "solved"
     row = dict.fromkeys(COLUMNS, "")
     row.update(experiment="test", setting=setting, solver="x:solve", args="{}", map=map_name,
-               scen_set="random", scen_id=scen_id, agents=agents, status=status, success=int(solved),
+               scen_set=scen_set, scen_id=scen_id, agents=agents, status=status, success=int(solved),
                wall_s="" if status == "skipped" else wall_s, timeout=timeout, workers=1,
                soc=soc if solved else "", lb=lb, hl_expanded=hl_expanded if solved else "",
                soc_over_lb=soc / lb if solved and soc != "" and lb != "" else "")
@@ -106,6 +106,18 @@ def test_instances_are_matched_per_agent_count(tmp_path):
     assert line(table, setting="A", agents=20)["common_instances"] == 0
 
 
+def test_the_same_scenario_number_in_two_scenario_sets_is_two_instances(tmp_path):
+    rows = [run_row(setting, 1, soc=soc, lb=10, wall_s=wall, scen_set=scen_set)
+            for setting, soc, wall in (("A", 10, 1.0), ("B", 12, 2.0)) for scen_set in ("random", "even")]
+    rows.append(run_row("A", 2, soc=50, lb=50, scen_set="even"))        # only A solved this one
+    rows.append(run_row("B", 2, "timeout", 60.0, scen_set="even"))
+    runs = load_runs(runs_file(tmp_path, rows))
+
+    assert line(summarise(runs), setting="A")["common_instances"] == 2
+    assert line(summarise(runs), setting="A")["soc_mean"] == 10
+    assert line(compare_runtimes(runs), setting_a="A")["pairs"] == 3
+
+
 # ---- comparing two settings
 
 def test_wilcoxon_p_value_for_six_instances_all_won_by_the_same_setting(tmp_path):
@@ -153,6 +165,21 @@ def test_wilcoxon_pairs_only_instances_both_settings_ran_and_keeps_maps_apart(tm
     assert len(table) == 2
 
 
+def test_each_agent_count_is_tested_on_its_own(tmp_path):
+    # The instances of one scenario file with 10 and with 20 agents share agents,
+    # so they are not independent: they must not be pooled into one test.
+    rows = []
+    for agents, slower_by in ((10, 1.0), (20, 5.0)):
+        rows += [run_row("A", i, wall_s=1.0, agents=agents) for i in range(1, 4)]
+        rows += [run_row("B", i, wall_s=1.0 + slower_by + i, agents=agents) for i in range(1, 4)]
+
+    table = compare_runtimes(load_runs(runs_file(tmp_path, rows)))
+
+    assert list(table["agents"]) == [10, 20]
+    assert list(table["pairs"]) == [3, 3]
+    assert list(table["median_b"]) == [4.0, 8.0]
+
+
 def test_every_pair_of_settings_is_compared_once(tmp_path):
     rows = [run_row(setting, i, wall_s=wall) for setting, wall in (("A", 1.0), ("B", 2.0), ("C", 3.0))
             for i in range(1, 3)]
@@ -174,3 +201,24 @@ def test_the_command_writes_both_tables_next_to_the_runs(tmp_path):
     assert list(summary["setting"]) == ["A", "B"]
     assert list(summary["soc_mean"]) == [10, 12]
     assert list(pd.read_csv(tmp_path / "wilcoxon.csv")["pairs"]) == [1]
+
+
+def test_the_command_says_how_the_runs_ended_and_points_at_errors_and_invalid_solutions(tmp_path):
+    runs_file(tmp_path, [run_row("A", 1, soc=10, lb=10), run_row("A", 2, "timeout", 60.0),
+                         run_row("A", 3, "error", 0.1), run_row("A", 4, "invalid", 2.0)])
+
+    done = subprocess.run([sys.executable, "-m", "M4.stats", str(tmp_path)], capture_output=True, text=True)
+
+    assert done.returncode == 0, done.stderr
+    for part in ("1 solved", "1 timeout", "1 error", "1 invalid"):
+        assert part in done.stdout
+    assert "warning" in done.stdout.lower()
+
+
+def test_the_command_gives_no_warning_when_runs_are_only_solved_or_out_of_time(tmp_path):
+    runs_file(tmp_path, [run_row("A", 1, soc=10, lb=10), run_row("A", 2, "timeout", 60.0),
+                         run_row("A", 3, "skipped")])
+
+    done = subprocess.run([sys.executable, "-m", "M4.stats", str(tmp_path)], capture_output=True, text=True)
+
+    assert "warning" not in done.stdout.lower()
