@@ -116,3 +116,18 @@ def fails_above_two_agents(grid, starts, goals, timeout, **options):
 def bare(grid, starts, goals, timeout, **options):
     """Reports no numbers at all, and pads every path with two waits on the goal."""
     return [path + [path[-1]] * 2 for path in straight_paths(starts, goals)], {}
+
+
+def dies(grid, starts, goals, timeout, **options):
+    """The whole process ends without a result, as when the system kills it."""
+    note_call(starts, options)
+    os._exit(3)
+
+
+def dies_once(grid, starts, goals, timeout, **options):
+    """Dies the first time it is called (it leaves the file options["marker"]
+    behind), and works from then on."""
+    if not os.path.exists(options["marker"]):
+        open(options["marker"], "w").close()
+        os._exit(3)
+    return straight(grid, starts, goals, timeout, **options)

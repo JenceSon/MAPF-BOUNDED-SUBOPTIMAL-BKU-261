@@ -30,6 +30,8 @@ def make_data_dir(tmp_path):
     (data_dir / "scen-random" / "lanes-random-1.scen").write_text(scen_text(PARALLEL))
     (data_dir / "scen-random" / "lanes-random-2.scen").write_text(scen_text(HEAD_ON))
     (data_dir / "scen-random" / "lanes-random-3.scen").write_text(scen_text(PARALLEL))
+    (data_dir / "scen-even").mkdir()
+    (data_dir / "scen-even" / "lanes-even-1.scen").write_text(scen_text(PARALLEL))
     return data_dir
 
 

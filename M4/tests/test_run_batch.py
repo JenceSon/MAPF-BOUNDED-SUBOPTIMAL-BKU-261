@@ -9,7 +9,7 @@ import time
 
 import pytest
 
-from M4.run_batch import ConfigError, run_batch
+from M4.run_batch import ConfigError, run_batch, uncommitted_changes
 from .helpers import fake, make_data_dir
 
 
@@ -178,6 +178,72 @@ def test_results_made_with_another_time_limit_are_not_mixed_in(tmp_path, data_di
         run(config(setting("straight"), timeout=9), tmp_path, data_dir)
 
 
+def test_results_made_by_another_solver_under_the_same_name_are_not_reused(tmp_path, data_dir):
+    run(config({"name": "S", "solver": fake("straight"), "args": {}}), tmp_path, data_dir)
+
+    with pytest.raises(ConfigError, match="S"):
+        run(config({"name": "S", "solver": fake("bare"), "args": {}}), tmp_path, data_dir)
+
+
+def test_results_made_with_other_options_under_the_same_name_are_not_reused(tmp_path, data_dir):
+    run(config({"name": "S", "solver": fake("straight"), "args": {"w": 1.2}}), tmp_path, data_dir)
+
+    with pytest.raises(ConfigError, match="S"):
+        run(config({"name": "S", "solver": fake("straight"), "args": {"w": 2.0}}), tmp_path, data_dir)
+
+
+def test_results_of_another_scenario_set_are_not_mixed_in(tmp_path, data_dir):
+    run(config(setting("straight"), scen_set="random"), tmp_path, data_dir)
+
+    with pytest.raises(ConfigError, match="even"):
+        run(config(setting("straight"), scen_set="even"), tmp_path, data_dir)
+
+
+def test_a_setting_that_left_the_config_keeps_its_rows(tmp_path, data_dir):
+    run(config(setting("straight"), setting("bare")), tmp_path, data_dir)
+
+    table = run(config(setting("bare")), tmp_path, data_dir)
+
+    assert sorted({row["setting"] for row in table}) == ["bare", "straight"]
+
+
+# ---- runs that failed for a reason that is not the solver's
+
+def test_a_run_whose_process_dies_without_a_result_is_an_error(tmp_path, data_dir):
+    table = run(config(setting("dies"), maps={"lanes": [1]}), tmp_path, data_dir)
+
+    assert table[0]["status"] == "error"
+    assert "exit code 3" in table[0]["detail"]
+
+
+def test_retry_errors_runs_the_errors_and_what_was_skipped_after_them_again(tmp_path, data_dir):
+    cfg = config(setting("dies_once", marker=str(tmp_path / "marker")), maps={"lanes": [1, 2, 3]})
+    first = run(cfg, tmp_path, data_dir)
+    assert [by_agents(first)[n]["status"] for n in (1, 2, 3)] == ["error", "skipped", "skipped"]
+    assert run(cfg, tmp_path, data_dir) == first   # a plain restart leaves them as they are
+
+    table = run(cfg, tmp_path, data_dir, retry_errors=True)
+
+    assert [by_agents(table)[n]["status"] for n in (1, 2, 3)] == ["solved", "solved", "solved"]
+    assert len(table) == 3   # the old rows are gone, not doubled
+
+
+def test_retry_errors_leaves_timeouts_and_their_skipped_runs_alone(tmp_path, data_dir):
+    log = tmp_path / "calls.log"
+    cfg = config(setting("fails_above_two_agents", log=str(log)), setting("dies"), maps={"lanes": [2, 3, 4]})
+    run(cfg, tmp_path, data_dir)
+    assert calls(log) == [2, 3]
+
+    table = run(cfg, tmp_path, data_dir, retry_errors=True)
+
+    found = {(row["setting"], row["agents"]): row["status"] for row in table}
+    assert found[("fails_above_two_agents", "3")] == "timeout"
+    assert found[("fails_above_two_agents", "4")] == "skipped"
+    assert calls(log) == [2, 3]            # the timeout was not run again
+    assert found[("dies", "2")] == "error"  # this one was, and died again
+    assert len(table) == 6
+
+
 # ---- several at once
 
 def test_one_and_four_at_a_time_give_the_same_rows(tmp_path, data_dir):
@@ -218,6 +284,20 @@ def test_two_settings_with_the_same_name_are_refused(tmp_path, data_dir):
         run(config(setting("straight"), setting("straight", w=2)), tmp_path, data_dir)
 
 
+@pytest.mark.parametrize("name", [" padded", "padded ", "two  spaces", "a\ttab"])
+def test_a_setting_name_with_stray_whitespace_is_refused(tmp_path, data_dir, name):
+    log = tmp_path / "calls.log"
+
+    with pytest.raises(ConfigError, match="name"):
+        run(config({"name": name, "solver": fake("straight"), "args": {"log": str(log)}}), tmp_path, data_dir)
+    assert calls(log) == []
+
+
+def test_a_scenario_number_listed_twice_is_refused(tmp_path, data_dir):
+    with pytest.raises(ConfigError, match="scen_ids"):
+        run(config(setting("straight"), scen_ids=[1, 3, 1]), tmp_path, data_dir)
+
+
 # ---- the machine is recorded
 
 def test_the_machine_and_versions_are_recorded_for_every_session(tmp_path, data_dir):
@@ -231,6 +311,26 @@ def test_the_machine_and_versions_are_recorded_for_every_session(tmp_path, data_
     assert sessions[0]["cpu_count"] == os.cpu_count()
     assert (sessions[0]["workers"], sessions[0]["timeout"]) == (2, 5)
     assert "pandas" in sessions[0]["libraries"]
+
+
+def test_files_git_does_not_track_do_not_count_as_uncommitted_changes(tmp_path):
+    def git(*arguments):
+        subprocess.run(["git", "-c", "user.name=test", "-c", "user.email=test@example.com", *arguments],
+                       cwd=tmp_path, check=True, capture_output=True)
+
+    git("init")
+    (tmp_path / "code.py").write_text("x = 1\n")
+    git("add", "code.py")
+    git("commit", "-m", "first")
+    (tmp_path / "runs.csv").write_text("results, not code\n")   # like a results folder
+
+    assert uncommitted_changes(tmp_path) is False
+    (tmp_path / "code.py").write_text("x = 2\n")
+    assert uncommitted_changes(tmp_path) is True
+
+
+def test_outside_a_git_repo_uncommitted_changes_are_unknown(tmp_path):
+    assert uncommitted_changes(tmp_path) is None
 
 
 # ---- the command line
@@ -269,6 +369,19 @@ def test_progress_is_written_at_once_when_output_goes_to_a_file(tmp_path, data_d
         finally:
             batch.send_signal(signal.SIGTERM)
             batch.communicate(timeout=20)
+
+
+def test_the_command_can_retry_errors(tmp_path, data_dir):
+    path = write_config(tmp_path, config(setting("dies_once", marker=str(tmp_path / "marker")),
+                                         maps={"lanes": [1, 2]}))
+    command = [sys.executable, "-m", "M4.run_batch", str(path), "--out", str(tmp_path / "out"),
+               "--data-dir", str(data_dir)]
+    subprocess.run(command, capture_output=True, text=True)
+
+    done = subprocess.run([*command, "--retry-errors"], capture_output=True, text=True)
+
+    assert done.returncode == 0, done.stderr
+    assert [row["status"] for row in rows(tmp_path / "out")] == ["solved", "solved"]
 
 
 @pytest.mark.skipif(sys.platform == "win32", reason="sends a Unix interrupt signal")

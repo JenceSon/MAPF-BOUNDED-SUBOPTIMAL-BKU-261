@@ -13,6 +13,12 @@ How it works:
 - Skip rule: on one scenario file, agent counts go up from the smallest. After
   the first run that is not solved, the larger counts are not run; they are
   written with the status "skipped" and count as failures.
+- A run whose process died without a result (for example killed by the
+  system when memory ran out) is an "error". --retry-errors runs those again,
+  together with the runs that were skipped after them.
+- A results folder belongs to one config: rows made with another time limit,
+  scenario set, or another solver or options under the same setting name are
+  refused, not mixed in.
 - <out>/environment.json records the machine and library versions of every session.
 
 Config file (JSON):
@@ -41,6 +47,7 @@ import threading
 import time
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import TimeoutError as FutureTimeout
 from importlib import metadata
 from pathlib import Path
 
@@ -79,6 +86,12 @@ def check_config(config, data_dir):
     twice = sorted({name for name in names if names.count(name) > 1})
     if twice:
         raise ConfigError(f"setting names must differ; used twice: {', '.join(twice)}")
+    for name in names:
+        if name != one_line(name) or not name:
+            raise ConfigError(f"setting name {name!r} must not be empty, start or end with a space, "
+                              f"or hold a tab, a line break or two spaces in a row")
+    if len(set(config["scen_ids"])) != len(config["scen_ids"]):
+        raise ConfigError(f"scen_ids lists a scenario file twice: {config['scen_ids']}")
     problems = []
     for setting in config["settings"]:
         try:
@@ -105,6 +118,12 @@ def chains(config):
 
 
 # ---- the results file
+
+def one_line(value):
+    """The value as text on a single line: every run of spaces, tabs and line
+    breaks becomes one space. This is how every cell of runs.csv is written."""
+    return " ".join(str(value).split())
+
 
 def key_of(row):
     return tuple(str(row[column]) for column in KEY)
@@ -139,8 +158,22 @@ class ResultsFile:
             return file.read()
 
     def _write_text(self, text):
-        with open(self.path, "w", newline="") as file:
+        # Written next to the file and then moved over it, so that a crash at
+        # this moment cannot leave a half-written results file.
+        spare = self.path.with_name(self.path.name + ".tmp")
+        with open(spare, "w", newline="") as file:
             file.write(text)
+        os.replace(spare, self.path)
+
+    def keep(self, wanted):
+        """Drop every row for which wanted(row) is false."""
+        with self.lock:
+            self.rows = {key: row for key, row in self.rows.items() if wanted(row)}
+            lines = io.StringIO(newline="")
+            writer = csv.writer(lines, lineterminator="\n")
+            writer.writerow(COLUMNS)
+            writer.writerows([row[column] for column in COLUMNS] for row in self.rows.values())
+            self._write_text(lines.getvalue())
 
     def get(self, key):
         with self.lock:
@@ -148,10 +181,40 @@ class ResultsFile:
 
     def add(self, row):
         # Line breaks are removed so that one run is always exactly one line.
-        row = {column: " ".join(str(row[column]).split()) for column in COLUMNS}
+        row = {column: one_line(row[column]) for column in COLUMNS}
         with self.lock, open(self.path, "a", newline="") as file:
             csv.writer(file, lineterminator="\n").writerow(row[column] for column in COLUMNS)
             self.rows[key_of(row)] = row
+
+
+def check_results(results, config):
+    """Refuse rows on file that this config would not have produced: they
+    would otherwise be taken for results of this config."""
+    settings = {setting["name"]: setting for setting in config["settings"]}
+    for row in results.rows.values():
+        reason = None
+        if float(row["timeout"]) != float(config["timeout"]):
+            reason = f"a time limit of {row['timeout']} s, the config says {config['timeout']} s"
+        elif row["scen_set"] != config["scen_set"]:
+            reason = f"the scenario set '{row['scen_set']}', the config says '{config['scen_set']}'"
+        elif row["setting"] in settings:
+            setting = settings[row["setting"]]
+            now = (setting["solver"], one_line(json.dumps(setting.get("args", {}), sort_keys=True)))
+            if (row["solver"], row["args"]) != now:
+                reason = (f"setting '{row['setting']}' as {row['solver']} {row['args']}, "
+                          f"the config says {now[0]} {now[1]}")
+        if reason:
+            raise ConfigError(f"{results.path} was made with {reason}; use another --out folder")
+
+
+def forget_errors(results):
+    """Drop the runs that ended as "error", and the runs skipped after them,
+    so that they are run again."""
+    def chain(row):
+        return row["setting"], row["map"], row["scen_set"], row["scen_id"]
+
+    broken = {chain(row) for row in results.rows.values() if row["status"] == "error"}
+    results.keep(lambda row: not (chain(row) in broken and row["status"] in ("error", "skipped")))
 
 
 def make_row(config, setting, map_name, scen_id, agents, result, workers):
@@ -193,12 +256,20 @@ def memory_gb():
         return None
 
 
-def git(*arguments):
+def git(*arguments, root=REPO_ROOT):
     try:
-        done = subprocess.run(["git", *arguments], cwd=REPO_ROOT, capture_output=True, text=True)
+        done = subprocess.run(["git", *arguments], cwd=root, capture_output=True, text=True)
     except OSError:
         return None
     return done.stdout.strip() if done.returncode == 0 else None
+
+
+def uncommitted_changes(root=REPO_ROOT):
+    """True if a file that git tracks differs from the last commit; None
+    outside a git repo. Files git does not track (such as a results folder)
+    do not count: the question is whether the code is the committed code."""
+    changed = git("status", "--porcelain", "--untracked-files=no", root=root)
+    return None if changed is None else bool(changed)
 
 
 def library_version(name):
@@ -216,7 +287,7 @@ def environment(config, workers):
         "memory_gb": memory_gb(), "python": platform.python_version(),
         "libraries": {name: library_version(name) for name in ("numpy", "pandas", "matplotlib", "scipy")},
         "git_commit": git("rev-parse", "HEAD"),
-        "git_uncommitted_changes": bool(git("status", "--porcelain")),
+        "git_uncommitted_changes": uncommitted_changes(),
     }
 
 
@@ -259,11 +330,13 @@ class Batch:
         with self.running_lock:
             if self.stop.is_set():
                 return None
-            # Its own session: Ctrl-C in the terminal reaches this batch only,
-            # which then stops the runs itself and records nothing for them.
+            # Its own session (on Windows: its own process group): Ctrl-C in
+            # the terminal reaches this batch only, which then stops the runs
+            # itself and records nothing for them.
+            apart = ({"creationflags": subprocess.CREATE_NEW_PROCESS_GROUP} if sys.platform == "win32"
+                     else {"start_new_session": True})
             process = subprocess.Popen(command, cwd=REPO_ROOT, env=child_env, text=True,
-                                       stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-                                       start_new_session=True)
+                                       stdout=subprocess.PIPE, stderr=subprocess.PIPE, **apart)
             self.running.add(process)
         began = time.perf_counter()
         try:
@@ -318,10 +391,15 @@ class Batch:
 
     def run(self):
         pool = ThreadPoolExecutor(max_workers=self.workers)
-        futures = [pool.submit(self.run_chain, *chain) for chain in chains(self.config)]
         try:
+            futures = [pool.submit(self.run_chain, *chain) for chain in chains(self.config)]
             for future in futures:
-                future.result()
+                while True:  # wait in short steps: a long wait cannot be interrupted on Windows
+                    try:
+                        future.result(timeout=0.5)
+                        break
+                    except FutureTimeout:
+                        pass
         except BaseException:
             self.stop.set()
             with self.running_lock:
@@ -337,17 +415,16 @@ def say(line):
     print(line, flush=True)
 
 
-def run_batch(config, out_dir, workers=None, data_dir=None, echo=say):
+def run_batch(config, out_dir, workers=None, data_dir=None, echo=say, retry_errors=False):
     """Run every job of `config` that is not yet in <out_dir>/runs.csv."""
     out_dir = Path(out_dir)
     data_dir = str(Path(data_dir or DATA_DIR).resolve())
     check_config(config, data_dir)
     workers = int(workers or config.get("workers", 1))
     results = ResultsFile(out_dir / "runs.csv")
-    for row in results.rows.values():
-        if float(row["timeout"]) != float(config["timeout"]):
-            raise ConfigError(f"{results.path} was made with a time limit of {row['timeout']} s, the config "
-                              f"says {config['timeout']} s; use another --out folder")
+    check_results(results, config)
+    if retry_errors:
+        forget_errors(results)
     record_environment(out_dir / "environment.json", config, workers)
     batch = Batch(config, results, workers, data_dir, echo)
     echo(f"{batch.todo} runs to do, {workers} at a time; results in {results.path}")
@@ -363,6 +440,8 @@ def main(argv=None):
     parser.add_argument("--out", default=None, help="results folder (default: M4/results/<name>)")
     parser.add_argument("--workers", type=int, default=None, help="runs at the same time (default: from the config)")
     parser.add_argument("--data-dir", default=None, help="benchmark folder (default: M4/data)")
+    parser.add_argument("--retry-errors", action="store_true",
+                        help='run again the runs that ended as "error" and the runs skipped after them')
     args = parser.parse_args(argv)
 
     def interrupt(signum, frame):
@@ -372,7 +451,8 @@ def main(argv=None):
     try:
         config = load_config(args.config)
         out_dir = args.out or REPO_ROOT / "M4" / "results" / str(config.get("name", "experiment"))
-        run_batch(config, out_dir, workers=args.workers, data_dir=args.data_dir)
+        run_batch(config, out_dir, workers=args.workers, data_dir=args.data_dir,
+                  retry_errors=args.retry_errors)
     except ConfigError as error:
         print(f"cannot start: {error}", file=sys.stderr)
         return 2
