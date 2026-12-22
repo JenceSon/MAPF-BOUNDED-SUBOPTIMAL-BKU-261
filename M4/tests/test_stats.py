@@ -1,0 +1,176 @@
+import csv
+import subprocess
+import sys
+
+import pandas as pd
+import pytest
+
+from M4.run_batch import COLUMNS
+from M4.stats import compare_runtimes, load_runs, summarise
+
+
+def run_row(setting, scen_id, status="solved", wall_s=1.0, soc="", lb="", hl_expanded="",
+            agents=10, map_name="m", timeout=60):
+    """One line of runs.csv, with every column the runner writes."""
+    solved = status == "solved"
+    row = dict.fromkeys(COLUMNS, "")
+    row.update(experiment="test", setting=setting, solver="x:solve", args="{}", map=map_name,
+               scen_set="random", scen_id=scen_id, agents=agents, status=status, success=int(solved),
+               wall_s="" if status == "skipped" else wall_s, timeout=timeout, workers=1,
+               soc=soc if solved else "", lb=lb, hl_expanded=hl_expanded if solved else "",
+               soc_over_lb=soc / lb if solved and soc != "" and lb != "" else "")
+    return row
+
+
+def runs_file(tmp_path, rows):
+    path = tmp_path / "runs.csv"
+    with open(path, "w", newline="") as file:
+        writer = csv.DictWriter(file, fieldnames=COLUMNS)
+        writer.writeheader()
+        writer.writerows(rows)
+    return path
+
+
+def summary_of(tmp_path, rows):
+    return summarise(load_runs(runs_file(tmp_path, rows)))
+
+
+def line(table, **where):
+    for column, value in where.items():
+        table = table[table[column] == value]
+    assert len(table) == 1, table
+    return table.iloc[0]
+
+
+# ---- the summary table
+
+def test_success_rate_counts_every_unsolved_run_as_a_failure(tmp_path):
+    table = summary_of(tmp_path, [run_row("A", 1), run_row("A", 2), run_row("A", 3, "timeout", 60.0),
+                                  run_row("A", 4, "skipped"), run_row("A", 5, "invalid", 2.0)])
+
+    row = line(table, setting="A")
+    assert (row["runs"], row["solved"]) == (5, 2)
+    assert row["success_rate"] == 0.4
+
+
+def test_time_of_a_failed_run_is_the_time_limit(tmp_path):
+    # Solved in 1, 2 and 3 s; one run killed 70 s in. Times used: 1, 2, 3, 60.
+    table = summary_of(tmp_path, [run_row("A", 1, wall_s=1.0), run_row("A", 2, wall_s=2.0),
+                                  run_row("A", 3, wall_s=3.0), run_row("A", 4, "timeout", 70.0)])
+
+    row = line(table, setting="A")
+    assert row["time_median"] == 2.5
+    assert row["time_q1"] == 1.75
+    assert row["time_q3"] == 17.25
+
+
+def test_there_is_one_line_per_map_setting_and_agent_count(tmp_path):
+    table = summary_of(tmp_path, [run_row("B", 1, agents=20), run_row("A", 1, agents=20),
+                                  run_row("A", 1, agents=10), run_row("A", 1, map_name="k")])
+
+    assert list(zip(table["map"], table["setting"], table["agents"])) == [
+        ("k", "A", 10), ("m", "A", 10), ("m", "A", 20), ("m", "B", 20)]
+
+
+def test_costs_are_averaged_over_the_instances_every_setting_solved(tmp_path):
+    # A solves scenarios 1, 2 and 3; B solves 1 and 2 only. Costs are compared on 1 and 2.
+    table = summary_of(tmp_path, [
+        run_row("A", 1, soc=10, lb=10, hl_expanded=1), run_row("A", 2, soc=20, lb=20, hl_expanded=3),
+        run_row("A", 3, soc=30, lb=30, hl_expanded=50),
+        run_row("B", 1, soc=12, lb=10, hl_expanded=5), run_row("B", 2, soc=22, lb=20, hl_expanded=7),
+        run_row("B", 3, "timeout", 60.0, lb=28)])
+
+    a, b = line(table, setting="A"), line(table, setting="B")
+    assert (a["common_instances"], b["common_instances"]) == (2, 2)
+    assert (a["soc_mean"], b["soc_mean"]) == (15, 17)
+    assert a["soc_over_lb_mean"] == 1.0
+    assert b["soc_over_lb_mean"] == pytest.approx((1.2 + 1.1) / 2)
+    assert (a["hl_expanded_mean"], b["hl_expanded_mean"]) == (2, 6)
+
+
+def test_costs_are_empty_where_no_instance_was_solved_by_every_setting(tmp_path):
+    table = summary_of(tmp_path, [run_row("A", 1, soc=10, lb=10), run_row("B", 1, "timeout", 60.0)])
+
+    a = line(table, setting="A")
+    assert a["common_instances"] == 0
+    assert pd.isna(a["soc_mean"])
+
+
+def test_instances_are_matched_per_agent_count(tmp_path):
+    # With 20 agents only A solves scenario 1, so that count has no common instance.
+    table = summary_of(tmp_path, [
+        run_row("A", 1, soc=10, lb=10, agents=10), run_row("B", 1, soc=11, lb=10, agents=10),
+        run_row("A", 1, soc=40, lb=40, agents=20), run_row("B", 1, "timeout", 60.0, agents=20)])
+
+    assert line(table, setting="A", agents=10)["soc_mean"] == 10
+    assert line(table, setting="A", agents=20)["common_instances"] == 0
+
+
+# ---- comparing two settings
+
+def test_wilcoxon_p_value_for_six_instances_all_won_by_the_same_setting(tmp_path):
+    # B is slower by 1, 2, ..., 6 s. Exact two-sided signed-rank test: p = 2 / 2**6.
+    rows = [run_row("A", i, wall_s=1.0) for i in range(1, 7)]
+    rows += [run_row("B", i, wall_s=1.0 + i) for i in range(1, 7)]
+
+    table = compare_runtimes(load_runs(runs_file(tmp_path, rows)))
+
+    row = line(table, setting_a="A", setting_b="B")
+    assert row["p_value"] == pytest.approx(0.03125)
+    assert (row["pairs"], row["a_faster"], row["b_faster"], row["ties"]) == (6, 6, 0, 0)
+    assert (row["median_a"], row["median_b"]) == (1.0, 4.5)
+
+
+def test_wilcoxon_counts_a_failed_run_as_the_time_limit(tmp_path):
+    # A always needs 5 s. B fails on five of six instances, i.e. 60 s.
+    rows = [run_row("A", i, wall_s=5.0) for i in range(1, 7)]
+    rows += [run_row("B", 1, wall_s=1.0)] + [run_row("B", i, "skipped") for i in range(2, 7)]
+
+    row = line(compare_runtimes(load_runs(runs_file(tmp_path, rows))), setting_a="A")
+
+    assert (row["a_faster"], row["b_faster"]) == (5, 1)
+    assert row["median_b"] == 60.0
+
+
+def test_wilcoxon_reports_no_difference_when_all_times_are_equal(tmp_path):
+    rows = [run_row(setting, i, "timeout", 60.0) for setting in ("A", "B") for i in range(1, 4)]
+
+    row = line(compare_runtimes(load_runs(runs_file(tmp_path, rows))), setting_a="A")
+
+    assert (row["pairs"], row["ties"]) == (3, 3)
+    assert row["p_value"] == 1.0
+
+
+def test_wilcoxon_pairs_only_instances_both_settings_ran_and_keeps_maps_apart(tmp_path):
+    rows = [run_row("A", i, wall_s=1.0, map_name="m") for i in range(1, 5)]
+    rows += [run_row("B", i, wall_s=2.0 + i, map_name="m") for i in range(1, 4)]   # B never ran scenario 4
+    rows += [run_row("A", 1, wall_s=3.0, map_name="k"), run_row("B", 1, wall_s=1.0, map_name="k")]
+
+    table = compare_runtimes(load_runs(runs_file(tmp_path, rows)))
+
+    assert line(table, map="m")["pairs"] == 3
+    assert line(table, map="k")["b_faster"] == 1
+    assert len(table) == 2
+
+
+def test_every_pair_of_settings_is_compared_once(tmp_path):
+    rows = [run_row(setting, i, wall_s=wall) for setting, wall in (("A", 1.0), ("B", 2.0), ("C", 3.0))
+            for i in range(1, 3)]
+
+    table = compare_runtimes(load_runs(runs_file(tmp_path, rows)))
+
+    assert list(zip(table["setting_a"], table["setting_b"])) == [("A", "B"), ("A", "C"), ("B", "C")]
+
+
+# ---- the command line
+
+def test_the_command_writes_both_tables_next_to_the_runs(tmp_path):
+    runs_file(tmp_path, [run_row("A", 1, soc=10, lb=10), run_row("B", 1, soc=12, lb=10)])
+
+    done = subprocess.run([sys.executable, "-m", "M4.stats", str(tmp_path)], capture_output=True, text=True)
+
+    assert done.returncode == 0, done.stderr
+    summary = pd.read_csv(tmp_path / "summary.csv")
+    assert list(summary["setting"]) == ["A", "B"]
+    assert list(summary["soc_mean"]) == [10, 12]
+    assert list(pd.read_csv(tmp_path / "wilcoxon.csv")["pairs"]) == [1]
