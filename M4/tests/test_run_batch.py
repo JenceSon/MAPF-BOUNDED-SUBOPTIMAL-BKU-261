@@ -252,6 +252,25 @@ def test_the_command_runs_a_config_file(tmp_path, data_dir):
     assert "2 solved" in done.stdout
 
 
+def test_progress_is_written_at_once_when_output_goes_to_a_file(tmp_path, data_dir):
+    log = tmp_path / "calls.log"
+    path = write_config(tmp_path, config(setting("hangs", log=str(log)), timeout=60))
+    with open(tmp_path / "progress.txt", "w") as progress:
+        batch = subprocess.Popen([sys.executable, "-m", "M4.run_batch", str(path), "--out", str(tmp_path / "out"),
+                                  "--data-dir", str(data_dir)], stdout=progress, stderr=subprocess.PIPE)
+        try:
+            deadline = time.perf_counter() + 20
+            while not log.exists() and time.perf_counter() < deadline:
+                time.sleep(0.05)   # wait until the first run is going
+            assert log.exists()
+
+            # The batch is still busy, yet what it has printed so far can be read.
+            assert "2 runs to do" in (tmp_path / "progress.txt").read_text()
+        finally:
+            batch.send_signal(signal.SIGTERM)
+            batch.communicate(timeout=20)
+
+
 @pytest.mark.skipif(sys.platform == "win32", reason="sends a Unix interrupt signal")
 def test_an_interrupt_stops_the_runs_and_records_nothing_for_them(tmp_path, data_dir):
     log = tmp_path / "calls.log"

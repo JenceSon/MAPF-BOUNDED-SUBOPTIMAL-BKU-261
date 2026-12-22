@@ -332,7 +332,12 @@ class Batch:
             pool.shutdown(wait=True, cancel_futures=True)
 
 
-def run_batch(config, out_dir, workers=None, data_dir=None, echo=print):
+def say(line):
+    """Print a progress line at once, also when the output goes to a file."""
+    print(line, flush=True)
+
+
+def run_batch(config, out_dir, workers=None, data_dir=None, echo=say):
     """Run every job of `config` that is not yet in <out_dir>/runs.csv."""
     out_dir = Path(out_dir)
     data_dir = str(Path(data_dir or DATA_DIR).resolve())
