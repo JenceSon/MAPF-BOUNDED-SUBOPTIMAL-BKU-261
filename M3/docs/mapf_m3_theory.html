@@ -121,7 +121,7 @@ code{font-family:var(--mono);font-size:.9em;background:var(--sunken);padding:1px
 <section id="s6"><h2><span class="n">6</span>CBS chậm ở đâu, và M3 chen vào đâu</h2>
 <p>Mỗi lần rẽ là gấp đôi, nên rẽ sai chỗ rất tốn. CBS gốc rẽ ở conflict đầu tiên nó gặp. M3 thay đúng một quyết định: <b>chọn conflict nào để rẽ</b>.</p>
 <figure class="lab" style="margin-inline:0"><div class="scroll" id="loopFig"></div><figcaption class="cap">Ô viền đậm là phần của M3. MDD cho biết conflict nào chắc chắn làm tăng chi phí, prioritized conflicts chọn conflict đó trước.</figcaption></figure>
-<p class="say"><b>Phạm vi M3:</b> một cải tiến là <b>prioritized conflicts</b>, vì dễ hiểu nhất, cộng với <b>MDD</b> làm nền. Bảng phân công ban đầu còn ghi bypass và DG heuristic, nên cần nhóm xác nhận việc rút gọn.</p></section>
+<p class="say"><b>Phạm vi M3:</b> một cải tiến là <b>prioritized conflicts</b>, vì dễ hiểu nhất, cộng với <b>MDD</b> làm nền. Nhóm đã thống nhất M3 chỉ làm một cải tiến này.</p></section>
 
 <div class="part">Phần 2: Lý thuyết của M3</div>
 
@@ -139,7 +139,10 @@ code{font-family:var(--mono);font-size:.9em;background:var(--sunken);padding:1px
 <div class="lab"><p class="ttl">Edge conflict: đếm số cạnh giữa tầng t và t+1</p><div class="bar" id="ec8Tabs"></div><div class="cols grid-tree"><div><div id="ec8Grid"></div><div id="ec8Play"></div></div><div><p class="ttl">MDD của A</p><div class="scroll" id="ec8A"></div><p class="ttl" style="margin-top:14px">MDD của B</p><div class="scroll" id="ec8B"></div></div></div><div class="kids" id="ec8Kids"></div><p class="say" id="ec8Say" aria-live="polite"></p><p class="cap">Phải đếm cạnh, không đếm ô. Xem B trong tab Semi-cardinal: lúc t=0 chỉ có 1 ô (d1) nhưng đi được 2 hướng, nên B không bị ép ở đó.</p></div>
 <div class="lab twrap"><table><thead><tr><th>Loại</th><th>Ai bị ép</th><th>Sau khi tách</th><th>Ưu tiên</th></tr></thead><tbody>
 <tr><td><b>Cardinal</b></td><td>cả hai agent</td><td>cả hai nhánh đắt hơn</td><td>1</td></tr><tr><td><b>Semi-cardinal</b></td><td>một agent</td><td>một nhánh đắt hơn</td><td>2</td></tr><tr><td><b>Non-cardinal</b></td><td>không agent nào</td><td>không nhánh nào đắt hơn ngay</td><td>3</td></tr></tbody></table></div>
-<p class="cap">Bảng này dùng chung cho cả vertex và edge conflict. Nếu agent đã đến đích và đứng yên, tầng đó luôn rộng 1.</p></section>
+<p class="cap">Bảng này dùng chung cho cả vertex và edge conflict. Nếu agent đã đến đích và đứng yên, tầng đó luôn rộng 1.</p>
+<h3>Vì sao chỉ cần một cardinal là chắc chắn phải trả thêm?</h3>
+<div class="lab"><p class="ttl" id="ocTtl"></p><div class="bar" id="ocTabs"></div><div class="cols grid-tree"><div><div id="ocGrid"></div><div id="ocPlay"></div></div><div><div class="twrap"><table><thead><tr><th>Cặp</th><th>Loại lúc đầu</th><th>Ở cách đi này</th></tr></thead><tbody id="ocRows"></tbody></table></div><p class="say" id="ocSay" aria-live="polite"></p></div></div></div>
+<figure class="lab" style="margin-inline:0"><div class="scroll" id="ocFig"></div><p class="cap">Kết luận này chỉ đúng cho node đang xét và các node con của nó. Một node khác cùng giá mà không có cardinal vẫn có thể ra lời giải ở giá đó.</p></figure></section>
 
 <section id="s9"><h2><span class="n">9</span>Thuật toán: chọn conflict nào để tách</h2>
 <figure class="lab" style="margin-inline:0"><div class="scroll" id="algoFig"></div></figure>
@@ -147,8 +150,9 @@ code{font-family:var(--mono);font-size:.9em;background:var(--sunken);padding:1px
 <div class="lab"><div class="cols grid-tree"><div><div id="chGrid"></div><div id="chPlay"></div></div><div><div id="chCards"></div><p class="say" id="chSay" aria-live="polite"></p></div></div></div></section>
 
 <section id="s10"><h2><span class="n">10</span>Vì sao cây nhỏ hơn</h2>
-<p>CBS phải mở <b>mọi</b> node rẻ hơn lời giải tối ưu. Tách cardinal đẩy chi phí lên sớm, nên ít node "rẻ" hơn phải mở.</p>
-<div class="lab"><p class="ttl" id="trT0"></p><div class="scroll" id="tr0"></div><p class="ttl" id="trT1" style="margin-top:26px"></p><div class="scroll" id="tr1"></div><div class="keys" id="trKey"></div><p class="cap">Cùng một bài toán 4 agent, cùng chi phí tối ưu. Node nét đứt được sinh ra nhưng không bao giờ phải mở.</p></div></section>
+<p>Chi phí của node là <b>báo giá thấp nhất</b> cho mọi lời giải nằm dưới nó. Node báo giá thấp hơn lời giải thật là <b>rẻ giả</b>, và CBS phải mở hết chúng. Tách cardinal làm lộ giá thật sớm hơn.</p>
+<figure class="lab" style="margin-inline:0"><div class="scroll" id="whyFig"></div></figure>
+<div class="lab"><p class="ttl" id="trT0"></p><div class="scroll" id="tr0"></div><p class="ttl" id="trT1" style="margin-top:26px"></p><div class="scroll" id="tr1"></div><div class="keys" id="trKey"></div><p class="cap">Cùng một bài toán 4 agent, cùng chi phí tối ưu. Node nét đứt được sinh ra nhưng không bao giờ phải mở.</p><p class="cap">Có bỏ sót lời giải rẻ hơn không? Không. CBS luôn mở node rẻ nhất trước, nên nếu có lời giải 18 thì nó được lấy ra trước mọi node 19.</p></div></section>
 
 <section id="s11"><h2><span class="n">11</span>Thử trên nhiều bản đồ</h2>
 <p>Đổi bản đồ và so hai thanh. Bản đồ bên trái chạy lời giải tối ưu.</p>
@@ -543,8 +547,9 @@ const drawMdd = (host, g, M, agent, { ghosts = false, stage = 2, conflict = null
 };
 
 /* ---------- Constraint tree drawing ---------- */
+const FAKE = 'color-mix(in srgb,var(--door) 45%,var(--surface))';
 const TREE_KEY = [['background:var(--surface);border:1.5px dashed var(--muted)', 'đang chờ trong hàng đợi'], ['background:var(--accent-soft);border:1.5px solid var(--accent)', 'đã mở, số tròn là thứ tự'], ['background:var(--good-soft);border:2px solid var(--good)', 'lời giải']];
-const drawTree = (host, g, res, { step = Infinity, sel = null, onPick = null, kinds = false } = {}) => {
+const drawTree = (host, g, res, { step = Infinity, sel = null, onPick = null, kinds = false, optimal = 0 } = {}) => {
   const seen = new Set([0]), done = new Set(), split = new Set(); let goal = null;
   res.events.slice(0, step === Infinity ? undefined : step).forEach((e) => {
     if (e.type === 'pop') done.add(e.id);
@@ -562,10 +567,10 @@ const drawTree = (host, g, res, { step = Infinity, sel = null, onPick = null, ki
   const s = svg('svg', { viewBox: `0 0 ${W} ${H}`, width: W, role: onPick ? 'group' : 'img', 'aria-label': `Cây ràng buộc, ${res.nodes.length} node` });
   for (const id of split) for (const k of res.nodes[id].children) { const [x1, y1] = pos.get(id), [x2, y2] = pos.get(k); s.append(svg('line', { x1, y1: y1 + bh + (kinds ? 20 : 0), x2, y2: y2 - 20, 'stroke-width': 1.6, style: 'stroke:var(--muted)' })); }
   for (const id of seen) {
-    const n = res.nodes[id], [x, y] = pos.get(id), isGoal = goal === id, dn = done.has(id), c = n.conflicts.length;
+    const n = res.nodes[id], [x, y] = pos.get(id), isGoal = goal === id, dn = done.has(id), c = n.conflicts.length, fake = dn && n.cost < optimal;
     if (n.added) s.append(svg('rect', { x: x - bw / 2 - 1, y: y - 20, width: bw + 2, height: 17, style: 'fill:var(--surface)' }), text(x, y - 7, consText(g, n.added), { 'font-size': 11.5 }));
-    const box = svg('rect', { x: x - bw / 2, y, width: bw, height: bh, rx: 7, 'stroke-width': sel === id ? 3.5 : isGoal ? 3 : 1.5, 'stroke-dasharray': dn ? undefined : '5 4', style: `fill:${isGoal ? 'var(--good-soft)' : dn ? 'var(--accent-soft)' : 'var(--surface)'};stroke:${isGoal ? 'var(--good)' : sel === id || dn ? 'var(--accent)' : 'var(--muted)'}` });
-    const w = svg('g', { class: onPick ? 'figure-node' : undefined }, box, text(x, y + 19, `chi phí ${n.cost}`, { 'font-weight': 700, 'font-size': 14 }), text(x, y + 36, isGoal ? '✓ lời giải' : c ? `${c} conflict` : 'hết conflict', { 'font-size': 12.5, style: `fill:${isGoal ? 'var(--good)' : 'var(--muted)'}` }));
+    const box = svg('rect', { x: x - bw / 2, y, width: bw, height: bh, rx: 7, 'stroke-width': sel === id ? 3.5 : isGoal ? 3 : 1.5, 'stroke-dasharray': dn ? undefined : '5 4', style: `fill:${isGoal ? 'var(--good-soft)' : fake ? FAKE : dn ? 'var(--accent-soft)' : 'var(--surface)'};stroke:${isGoal ? 'var(--good)' : sel === id || dn ? 'var(--accent)' : 'var(--muted)'}` });
+    const w = svg('g', { class: onPick ? 'figure-node' : undefined }, box, text(x, y + 19, `chi phí ${n.cost}`, { 'font-weight': 700, 'font-size': 14 }), text(x, y + 36, isGoal ? '✓ lời giải' : fake ? 'rẻ giả' : c ? `${c} conflict` : 'hết conflict', { 'font-size': 12.5, style: `fill:${isGoal ? 'var(--good)' : fake ? 'var(--ink)' : 'var(--muted)'}` }));
     if (dn) w.append(svg('circle', { cx: x + bw / 2 - 11, cy: y + 11, r: 8.5, style: 'fill:var(--accent)' }), text(x + bw / 2 - 11, y + 15, n.order, { 'font-size': 11, 'font-weight': 700, style: 'fill:var(--bg)' }));
     if (kinds && split.has(id)) w.append(text(x, y + bh + 15, `tách: ${n.splitKind === 'cardinal' ? 'cardinal' : n.splitKind + '-cardinal'}`, { 'font-size': 12, 'font-weight': 700, style: `fill:var(--${n.splitKind === 'cardinal' ? 'accent' : 'ink'});paint-order:stroke;stroke:var(--surface);stroke-width:5px` }));
     if (onPick) { w.setAttribute('aria-label', `Xem node chi phí ${n.cost}, ${c} conflict`); keyAct(w, () => onPick(id)); }
@@ -711,6 +716,30 @@ conflictLab('ec8', [
   [instance(roomy, [['a1', 'd2'], ['d1', 'a2']]), 'Non-cardinal: mỗi agent có 3 cạnh. Cấm ai thì người đó cũng còn đường cùng giá.', ['a1 b1 c1 d1 d2', 'd1 c1 b1 a1 a2']],
 ]);
 
+/* ---------- 8b: one cardinal is enough ---------- */
+const mddPaths = (M) => M.edges.reduce((ps, es) => ps.flatMap((p) => es.filter((e) => e[0] === p.at(-1)).map((e) => [...p, e[1]])), [[...M.levels[0]]]);
+{
+  const inst = instance(['....', '....', '.#..', '#..#'], [['c4', 'b1'], ['a3', 'd1'], ['a2', 'd2']]), g = inst.grid, ps = solo(inst), M = soloMdds(inst, ps), cost = total(ps), best = E.solve(inst);
+  const roots = E.findConflicts(ps).map((c) => ({ c, kind: E.classify(c, M[c.a], M[c.b]) })), card = roots.find((r) => r.kind === 'cardinal').c;
+  // Every way to keep the current price: one shortest path per agent, the node's own paths first.
+  const ways = M.map(mddPaths).reduce((all, own) => all.flatMap((w) => own.map((p) => [...w, p])), [[]]), same = (w) => w.every((p, i) => p.join() === ps[i].join());
+  ways.sort((x, y) => same(y) - same(x));
+  const hits = ways.map((w) => E.findConflicts(w)), free = hits.filter((h) => !h.length).length, stuck = hits.filter((h) => h.some((c) => c.a === card.a && c.b === card.b && c.t === card.t)).length;
+  const view = new GridView($('ocGrid'), inst, { max: 300 }), player = new Player($('ocPlay'), view);
+  $('ocTtl').textContent = `Node giá ${cost} có ${roots.length} conflict. Đây là toàn bộ ${ways.length} cách đi cùng giá, thử xem có cách nào thoát không`;
+  choices($('ocTabs'), [...ways.map((_, i) => `Cách ${i + 1}`), `Trả thêm: giá ${best.cost}`], (i) => {
+    const paid = i === ways.length, paths = paid ? best.paths : ways[i], cs = E.findConflicts(paths), left = cs.find((c) => c.a === card.a && c.b === card.b);
+    view.setPaths(paths); player.reset(left ? when(left) : 0);
+    $('ocRows').replaceChildren(...roots.map(({ c, kind }) => { const now = cs.find((q) => q.a === c.a && q.b === c.b); return el('tr', {}, el('td', {}, el('b', {}, `${L[c.a]}-${L[c.b]}`)), el('td', {}, KIND[kind]), el('td', {}, el('span', { class: 'chip ' + (now ? 'bad' : 'ok') }, now ? `✕ ${conflictText(g, now)}` : '✓ hết va chạm'))); }));
+    $('ocSay').className = 'say ' + (paid ? 'ok' : 'bad');
+    $('ocSay').textContent = paid ? `Hết sạch va chạm, nhưng ${paths.flatMap((p, k) => (p.length > ps[k].length ? [`${L[k]} đi ${p.length - 1} bước thay vì ${ps[k].length - 1}`] : [])).join(', ')}. Giá ${cost} → ${best.cost}.`
+      : `Conflict khác có thể tự hết, còn ${L[card.a]}-${L[card.b]} thì không: nó còn trong ${stuck}/${ways.length} cách. Số cách thoát hết va chạm ở giá ${cost}: ${free}.`;
+  });
+}
+$('ocFig').append(flow(900, 210, 'Một cardinal là đủ để giá phải tăng',
+  [[5, 8, 235, 66, ['Muốn có lời giải', 'phải hết MỌI conflict']], [330, 8, 235, 66, ['Phải gỡ cả cardinal', 'không còn đường cùng giá để né'], 'm3'], [660, 72, 235, 66, ['Giá tăng ít nhất 1', 'tách theo thứ tự nào cũng vậy'], 'bad'], [5, 136, 235, 66, ['Gỡ conflict khác trước?', 'chỉ là thêm lệnh cấm']], [330, 136, 235, 66, ['Đường không thể ngắn lại', 'nên không ai bù được giá'], 'base']],
+  [['240,41 328,41'], ['240,169 328,169'], ['565,41 612,41 612,95 658,95'], ['565,169 612,169 612,115 658,115']]));
+
 /* ---------- 9: choosing a conflict ---------- */
 $('algoFig').append(flow(940, 226, 'Thuật toán chọn conflict',
   [[5, 80, 170, 66, ['Conflict của node', 'mỗi cái: hai agent, ô, t']], [225, 80, 160, 66, ['Độ rộng tầng t', 'trong MDD hai agent'], 'base'], [470, 4, 200, 58, ['Cardinal', 'cả hai rộng 1'], 'm3'], [470, 84, 200, 58, ['Semi-cardinal', 'một bên rộng 1'], 'm3'], [470, 164, 200, 58, ['Non-cardinal', 'không bên nào'], 'm3'], [775, 80, 160, 66, ['Tách conflict này'], 'ok']],
@@ -733,12 +762,15 @@ $('algoFig').append(flow(940, 226, 'Thuật toán chọn conflict',
 }
 
 /* ---------- 10: smaller tree ---------- */
+$('whyFig').append(flow(900, 210, 'Tách cardinal trước so với tách conflict khác trước',
+  [[5, 72, 190, 66, ['Node giá 18', 'có một cardinal']], [300, 8, 250, 66, ['Hai con vẫn 18', 'cardinal còn nguyên'], 'base'], [670, 8, 225, 66, ['Phải mở tiếp cả hai', 'rồi mới tách cardinal'], 'bad'], [300, 136, 250, 66, ['Hai con đều từ 19', 'giá thật lộ ra ngay'], 'm3'], [670, 136, 225, 66, ['Xong node 18 này', 'không đẻ thêm node 18'], 'ok']],
+  [['195,95 240,95 240,41 298,41', 'non trước', 236, 60, 'end'], ['195,115 240,115 240,169 298,169', 'cardinal trước', 236, 164, 'end'], ['550,41 668,41'], ['550,169 668,169']]));
 {
-  const inst = instance(['#....', '.#...', '#....', '..#..', '...#.'], [['e2', 'b4'], ['e4', 'b5'], ['e5', 'd1'], ['d3', 'e2']]); legend($('trKey'), TREE_KEY);
+  const inst = instance(['#....', '.#...', '#....', '..#..', '...#.'], [['e2', 'b4'], ['e4', 'b5'], ['e5', 'd1'], ['d3', 'e2']]); legend($('trKey'), [[`background:${FAKE};border:1.5px solid var(--accent)`, 'đã mở nhưng rẻ giả: không có lời giải ở giá này'], ...TREE_KEY]);
   [{}, { pc: 1 }].forEach((o, i) => {
     const r = E.solve(inst, o);
     r.events.filter((e) => e.type === 'split').forEach((e) => { const n = r.nodes[e.id], M = n.paths.map((p, k) => E.buildMdd(inst.grid, inst.starts[k], inst.goals[k], p.length - 1, E.constraintTable(n.cons, k))); n.splitKind = E.classify(e.conflict, M[e.conflict.a], M[e.conflict.b]); });
-    drawTree($(`tr${i}`), inst.grid, r, { kinds: true }); $(`trT${i}`).textContent = `${i ? 'Prioritized conflicts' : 'CBS gốc'}: mở ${r.expanded} node, sinh ${r.nodes.length} node, chi phí ${r.cost}`;
+    drawTree($(`tr${i}`), inst.grid, r, { kinds: true, optimal: r.cost }); $(`trT${i}`).textContent = `${i ? 'Prioritized conflicts' : 'CBS gốc'}: mở ${r.expanded} node (${r.nodes.filter((n) => n.order && n.cost < r.cost).length} node rẻ giả), sinh ${r.nodes.length} node, lời giải ${r.cost}`;
   });
 }
 
