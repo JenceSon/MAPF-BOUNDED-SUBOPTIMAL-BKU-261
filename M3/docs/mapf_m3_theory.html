@@ -134,11 +134,12 @@ code{font-family:var(--mono);font-size:.9em;background:var(--sunken);padding:1px
 <p><b>Ý cần nhớ:</b> tầng rộng 1 nghĩa là mọi đường chi phí <code>c</code> đều phải qua ô đó. Cấm ô đó thì agent chắc chắn phải trả thêm.</p></section>
 
 <section id="s8"><h2><span class="n">8</span>Ba loại conflict</h2>
-<p>Đặt hai MDD cạnh nhau, nhìn tầng xảy ra va chạm. Đếm xem có mấy agent đang ở tầng rộng 1.</p>
-<div class="lab"><div class="bar" id="pcTabs"></div><div class="cols grid-tree"><div><div id="pcGrid"></div><div id="pcPlay"></div></div><div><p class="ttl">MDD của A</p><div class="scroll" id="pcA"></div><p class="ttl" style="margin-top:14px">MDD của B</p><div class="scroll" id="pcB"></div></div></div><div class="kids" id="pcKids"></div><p class="say" id="pcSay" aria-live="polite"></p></div>
-<div class="lab twrap"><table><thead><tr><th>Loại</th><th>Tầng rộng 1</th><th>Sau khi tách</th><th>Ưu tiên</th></tr></thead><tbody>
+<p>Đặt hai MDD cạnh nhau, nhìn chỗ xảy ra va chạm. Agent chỉ còn đúng 1 lựa chọn ở đó thì <b>bị ép</b>. Đếm xem có mấy agent bị ép.</p>
+<div class="lab"><p class="ttl">Vertex conflict: đếm số ô ở tầng t</p><div class="bar" id="pcTabs"></div><div class="cols grid-tree"><div><div id="pcGrid"></div><div id="pcPlay"></div></div><div><p class="ttl">MDD của A</p><div class="scroll" id="pcA"></div><p class="ttl" style="margin-top:14px">MDD của B</p><div class="scroll" id="pcB"></div></div></div><div class="kids" id="pcKids"></div><p class="say" id="pcSay" aria-live="polite"></p></div>
+<div class="lab"><p class="ttl">Edge conflict: đếm số cạnh giữa tầng t và t+1</p><div class="bar" id="ec8Tabs"></div><div class="cols grid-tree"><div><div id="ec8Grid"></div><div id="ec8Play"></div></div><div><p class="ttl">MDD của A</p><div class="scroll" id="ec8A"></div><p class="ttl" style="margin-top:14px">MDD của B</p><div class="scroll" id="ec8B"></div></div></div><div class="kids" id="ec8Kids"></div><p class="say" id="ec8Say" aria-live="polite"></p><p class="cap">Phải đếm cạnh, không đếm ô. Xem B trong tab Semi-cardinal: lúc t=0 chỉ có 1 ô (d1) nhưng đi được 2 hướng, nên B không bị ép ở đó.</p></div>
+<div class="lab twrap"><table><thead><tr><th>Loại</th><th>Ai bị ép</th><th>Sau khi tách</th><th>Ưu tiên</th></tr></thead><tbody>
 <tr><td><b>Cardinal</b></td><td>cả hai agent</td><td>cả hai nhánh đắt hơn</td><td>1</td></tr><tr><td><b>Semi-cardinal</b></td><td>một agent</td><td>một nhánh đắt hơn</td><td>2</td></tr><tr><td><b>Non-cardinal</b></td><td>không agent nào</td><td>không nhánh nào đắt hơn ngay</td><td>3</td></tr></tbody></table></div>
-<p class="cap">Với edge conflict thì đếm số cạnh giữa hai tầng thay cho số ô. Nếu agent đã đến đích và đứng yên, tầng đó luôn rộng 1.</p></section>
+<p class="cap">Bảng này dùng chung cho cả vertex và edge conflict. Nếu agent đã đến đích và đứng yên, tầng đó luôn rộng 1.</p></section>
 
 <section id="s9"><h2><span class="n">9</span>Thuật toán: chọn conflict nào để tách</h2>
 <figure class="lab" style="margin-inline:0"><div class="scroll" id="algoFig"></div></figure>
@@ -509,16 +510,24 @@ const drawMdd = (host, g, M, agent, { ghosts = false, stage = 2, conflict = null
   const rows = Math.max(1, ...cols.map((c) => c.length)), W = T * cw + nw + 40, H = top + rows * rh + 30;
   const s = svg('svg', { viewBox: `0 0 ${W} ${H}`, width: W, role: onNode ? 'group' : 'img', 'aria-label': `MDD của agent ${L[agent]}, chi phí ${T}` });
   const P = (t, v) => [20 + nw / 2 + t * cw, top + rh / 2 + (cols[t].indexOf(v) + (rows - cols[t].length) / 2) * rh];
+  const byEdge = conflict?.type === 'e', swap = byEdge && [conflict.u, conflict.v][agent === conflict.a ? 'slice' : 'reverse']();
   cols.forEach((c, t) => {
     const x = 20 + nw / 2 + t * cw, band = { x: x - nw / 2 - 9, y: 22, width: nw + 18, height: H - 44, rx: 8 };
-    if (stage === 2 && !M.empty && M.levels[t].size === 1) s.append(svg('rect', { ...band, opacity: 0.5, style: 'fill:var(--door)' }));
+    if (stage === 2 && !byEdge && !M.empty && M.levels[t].size === 1) s.append(svg('rect', { ...band, opacity: 0.5, style: 'fill:var(--door)' }));
     if (level === t) s.append(svg('rect', { ...band, fill: 'none', 'stroke-width': 2, style: 'stroke:var(--accent)' }));
     s.append(text(x, 15, `t=${t}`, { class: 'm', 'font-size': 12.5, style: 'fill:var(--muted)' }));
-    if (stage === 2 && !M.empty) s.append(text(x, H - 5, `rộng ${M.levels[t].size}`, { 'font-size': 12.5, 'font-weight': M.levels[t].size === 1 ? 700 : 400 }));
+    if (stage === 2 && !byEdge && !M.empty) s.append(text(x, H - 5, `rộng ${M.levels[t].size}`, { 'font-size': 12.5, 'font-weight': M.levels[t].size === 1 ? 700 : 400 }));
+    if (byEdge && t < T) {
+      const n = M.edges[t].length, mid = x + cw / 2;
+      if (n === 1) s.append(svg('rect', { x: mid - 23, y: 22, width: 46, height: H - 44, rx: 8, opacity: 0.5, style: 'fill:var(--door)' }));
+      s.append(text(mid, H - 5, `${n} cạnh`, { 'font-size': 12.5, 'font-weight': n === 1 ? 700 : 400 }));
+    }
   });
   for (let t = 0; t < T; t++) for (const [u, v] of ghosts ? M.raw[t] : M.edges[t]) {
     const on = stage > 0 && M.edges[t].some((e) => e[0] === u && e[1] === v), [x1, y1] = P(t, u), [x2, y2] = P(t + 1, v);
-    s.append(svg('line', { x1: x1 + nw / 2, y1, x2: x2 - nw / 2, y2, 'stroke-width': on ? 2.2 : 1.2, opacity: on ? 0.85 : 0.35, style: `stroke:${on ? agentColor(agent) : 'var(--muted)'}` }));
+    const hit = byEdge && t === conflict.t && u === swap[0] && v === swap[1];
+    s.append(svg('line', { x1: x1 + nw / 2, y1, x2: x2 - nw / 2, y2, 'stroke-width': hit ? 3.5 : on ? 2.2 : 1.2, opacity: hit ? 1 : on ? 0.85 : 0.35, style: `stroke:${hit ? 'var(--alert)' : on ? agentColor(agent) : 'var(--muted)'}` }));
+    if (hit) s.append(svg('circle', { cx: (x1 + x2) / 2, cy: (y1 + y2) / 2, r: 8, style: 'fill:var(--alert)' }), text((x1 + x2) / 2, (y1 + y2) / 2 + 4.5, '!', { 'font-weight': 700, style: 'fill:var(--surface)' }));
   }
   cols.forEach((c, t) => c.forEach((v) => {
     const [x, y] = P(t, v), ban = bans.some((b) => b[0] === v && b[1] === t), live = M.levels[t].has(v), on = live || (stage === 0 && !ban), hit = conflict?.type === 'v' && conflict.v === v && conflict.t === t;
@@ -678,19 +687,29 @@ const childCards = (inst, paths, c) => [c.a, c.b].map((k) => {
 });
 const KIND = { cardinal: 'Cardinal', semi: 'Semi-cardinal', non: 'Non-cardinal' };
 const rect = (k) => { const n = k + 2, id = (x, y) => String.fromCharCode(97 + x) + (y + 1); return instance(Array(n).fill('.'.repeat(n)), [[id(0, 1), id(n - 1, n - 2)], [id(1, 0), id(n - 2, n - 1)]]); };
-{
-  const demo = [
-    [instance(['#.#', '...', '#.#'], [['a2', 'c2'], ['b1', 'b3']]), 'Cardinal: cả hai tầng đều rộng 1. Nhánh nào cũng phải trả thêm, nên chi phí tăng ngay. Tách trước tiên.'],
-    [instance(['....', '....', '....'], [['a2', 'd2'], ['b1', 'c3']]), 'Semi-cardinal: chỉ tầng của A rộng 1. Một nhánh phải trả thêm, nhánh kia thì không. Tách thứ nhì.'],
-    [instance(['....', '....', '....'], [['d2', 'b1'], ['c1', 'a3']]), 'Non-cardinal: cả hai tầng đều rộng hơn 1. Nhánh nào cũng còn đường cùng giá, nên tách ra chỉ thêm node. Để sau cùng.'],
-  ];
-  choices($('pcTabs'), demo.map(([i]) => { const p = solo(i), M = soloMdds(i, p); return KIND[E.classify(E.findConflicts(p)[0], M[0], M[1])]; }), (i) => {
-    const [inst, say] = demo[i], g = inst.grid, ps = solo(inst), M = soloMdds(inst, ps), c = E.findConflicts(ps)[0];
-    new Player($('pcPlay'), new GridView($('pcGrid'), inst, { max: 300 }), when(c));
-    drawMdd($('pcA'), g, M[0], 0, { conflict: c }); drawMdd($('pcB'), g, M[1], 1, { conflict: c });
-    $('pcKids').replaceChildren(...childCards(inst, ps, c)); $('pcSay').textContent = say;
+const conflictLab = (id, demo) => {
+  const cases = demo.map(([inst, say, routes]) => {
+    const ps = routes ? routes.map((r) => r.split(' ').map((n) => E.cellAt(inst.grid, n))) : solo(inst), M = soloMdds(inst, ps), c = E.findConflicts(ps)[0];
+    return { inst, say, ps, M, c, kind: KIND[E.classify(c, M[0], M[1])] };
   });
-}
+  choices($(id + 'Tabs'), cases.map((d) => d.kind), (i) => {
+    const { inst, say, ps, M, c } = cases[i];
+    const view = new GridView($(id + 'Grid'), inst, { max: 300 }); view.setPaths(ps); new Player($(id + 'Play'), view, when(c));
+    drawMdd($(id + 'A'), inst.grid, M[0], 0, { conflict: c }); drawMdd($(id + 'B'), inst.grid, M[1], 1, { conflict: c });
+    $(id + 'Kids').replaceChildren(...childCards(inst, ps, c)); $(id + 'Say').textContent = say;
+  });
+};
+conflictLab('pc', [
+  [instance(['#.#', '...', '#.#'], [['a2', 'c2'], ['b1', 'b3']]), 'Cardinal: cả hai tầng đều rộng 1. Nhánh nào cũng phải trả thêm, nên chi phí tăng ngay. Tách trước tiên.'],
+  [instance(['....', '....', '....'], [['a2', 'd2'], ['b1', 'c3']]), 'Semi-cardinal: chỉ tầng của A rộng 1. Một nhánh phải trả thêm, nhánh kia thì không. Tách thứ nhì.'],
+  [instance(['....', '....', '....'], [['d2', 'b1'], ['c1', 'a3']]), 'Non-cardinal: cả hai tầng đều rộng hơn 1. Nhánh nào cũng còn đường cùng giá, nên tách ra chỉ thêm node. Để sau cùng.'],
+]);
+const roomy = ['....', '....', '....'];
+conflictLab('ec8', [
+  [instance(roomy, [['a1', 'd1'], ['d1', 'a1']]), 'Cardinal: từ t=1 sang t=2, mỗi agent chỉ có 1 cạnh. Cấm cạnh đó của ai thì người đó phải trả thêm.', ['a1 b1 c1 d1', 'd1 c1 b1 a1']],
+  [instance(roomy, [['a1', 'd1'], ['d1', 'a2']]), 'Semi-cardinal: A chỉ có 1 cạnh, B có 3. Cấm A thì đắt lên, cấm B thì B đi cạnh khác cùng giá.', ['a1 b1 c1 d1', 'd1 c1 b1 a1 a2']],
+  [instance(roomy, [['a1', 'd2'], ['d1', 'a2']]), 'Non-cardinal: mỗi agent có 3 cạnh. Cấm ai thì người đó cũng còn đường cùng giá.', ['a1 b1 c1 d1 d2', 'd1 c1 b1 a1 a2']],
+]);
 
 /* ---------- 9: choosing a conflict ---------- */
 $('algoFig').append(flow(940, 226, 'Thuật toán chọn conflict',
