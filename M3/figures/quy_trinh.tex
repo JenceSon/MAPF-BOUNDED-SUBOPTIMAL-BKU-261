@@ -1,0 +1,20 @@
+% Where conflict prioritization sits in the high-level loop of CBS.
+\begin{tikzpicture}[
+  buoc/.style={draw=black!70, rounded corners=2pt, align=center, font=\footnotesize, minimum height=11mm, text width=26mm, inner sep=3pt},
+  moi/.style={buoc, draw=mbaA, line width=1.4pt, fill=mbaA!10},
+  noi/.style={-{Stealth[length=5pt]}, line width=0.7pt, draw=black!70}]
+  \node[buoc] (lay) at (0,0) {Lấy node $N$ có chi phí nhỏ nhất};
+  \node[buoc] (tim) at (3.9,0) {Tìm tập xung đột $\mathcal{F}(N)$};
+  \node[moi] (mdd) at (7.8,0) {Dựng MDD, phân loại xung đột};
+  \node[moi] (chon) at (11.7,0) {Chọn xung đột ưu tiên cao nhất};
+  \node[buoc] (tach) at (11.7,-2) {Tách thành hai node con};
+  \node[buoc] (plan) at (5.85,-2) {Tìm lại đường cho một agent ở mỗi node con};
+  \node[buoc, fill=mbaXong] (xong) at (3.9,2) {Trả về lời giải};
+  \draw[noi] (lay) -- (tim);
+  \draw[noi] (tim) -- node[right, font=\scriptsize] {$\mathcal{F}(N)=\emptyset$} (xong);
+  \draw[noi] (tim) -- (mdd);
+  \draw[noi] (mdd) -- (chon);
+  \draw[noi] (chon) -- (tach);
+  \draw[noi] (tach) -- (plan);
+  \draw[noi] (plan) -| (lay);
+\end{tikzpicture}%

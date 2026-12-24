@@ -1,0 +1,120 @@
+% M3 - Section 6.2: classifying and prioritizing conflicts
+\input{M3/figures/kieu}
+\subsubsection{Ba loại xung đột}
+Khi tách một xung đột, CBS sinh hai node con, mỗi node cấm một trong hai agent. Chi phí của node con bằng hoặc lớn hơn node cha. ICBS phân loại xung đột theo số node con bị tăng chi phí~\cite{boyarski2015icbs}.
+
+\begin{definition}[Loại xung đột]
+\label{m3:def:loai}
+Một xung đột tại node $N$ là \emph{cardinal} nếu cả hai node con đều có chi phí lớn hơn $\mathrm{cost}(N)$, là \emph{semi-cardinal} nếu đúng một node con như vậy, và là \emph{non-cardinal} nếu không node con nào như vậy. Node con không có đường đi hợp lệ được coi là có chi phí $+\infty$.
+\end{definition}
+
+Định nghĩa này không cho cách kiểm tra rẻ, vì phải tìm lại đường cho cả hai agent. MDD cho câu trả lời mà không cần tìm đường. Ta nói agent $i$ \emph{bị ép} tại một xung đột nếu MDD của nó không còn lựa chọn nào khác ở chỗ đó:
+\begin{itemize}[nosep]
+  \item Xung đột đỉnh tại $t$: $|L_t|=1$, hoặc $t>c_i$ (agent đã đứng yên ở đích).
+  \item Xung đột cạnh từ $t$ đến $t+1$: $|A_t|=1$.
+\end{itemize}
+
+\begin{proposition}
+\label{m3:prop:ep}
+Thêm vào $\mathcal{C}(N)$ ràng buộc của agent $i$ sinh từ một xung đột thì chi phí nhỏ nhất của agent $i$ tăng khi và chỉ khi agent $i$ bị ép tại xung đột đó.
+\end{proposition}
+\begin{proof}
+Chi phí không thể giảm, vì thêm ràng buộc chỉ loại bớt đường đi. Xét xung đột đỉnh $v$ tại $t\le c_i$. Đường đi hiện tại của $i$ có chi phí $c_i$ và qua $v$ tại $t$, nên $v\in L_t$.
+
+Nếu $|L_t|=1$ thì theo Định lý~\ref{m3:thm:mdd}, mọi đường đi chi phí $c_i$ đều qua $v$ tại $t$ và đều bị cấm, nên chi phí mới ít nhất là $c_i+1$. Nếu $|L_t|\ge 2$ thì có $v'\ne v$ trong $L_t$. Cũng theo Định lý~\ref{m3:thm:mdd}, có một đường đi chi phí $c_i$ qua $v'$ tại $t$. Đường đi này không vi phạm ràng buộc mới, nên chi phí giữ nguyên.
+
+Nếu $t>c_i$ thì $v=g_i$ và mọi đường đi chi phí $c_i$ đều đang đứng ở $g_i$ tại $t$, nên đều bị cấm. Xung đột cạnh được chứng minh như trên, thay $L_t$ bằng $A_t$.
+\end{proof}
+
+\begin{corollary}
+\label{m3:cor:loai}
+Một xung đột là cardinal, semi-cardinal hay non-cardinal khi và chỉ khi số agent bị ép lần lượt là 2, 1 hay 0.
+\end{corollary}
+
+\begin{figure}[H]
+\centering
+\input{M3/figures/ba_loai_dinh}
+\caption{Ba loại xung đột đỉnh. Hàng trên là đường đi hiện tại, vòng đỏ là chỗ va chạm. Hàng dưới là MDD của từng agent, số ghi bên dưới là độ rộng của tầng xảy ra xung đột.}
+\label{m3:fig:dinh}
+\end{figure}
+
+Với xung đột cạnh, phải đếm cạnh giữa hai tầng thay vì đếm đỉnh của một tầng. Ở ví dụ semi-cardinal trong Hình~\ref{m3:fig:canh}, agent B có 3 cạnh từ $t=1$ sang $t=2$, nên cấm một cạnh thì B vẫn còn đường khác cùng chi phí. Vì MDD không có đỉnh cụt, $|A_t|=1$ tương đương với $|L_t|=|L_{t+1}|=1$.
+
+\begin{figure}[H]
+\centering
+\input{M3/figures/ba_loai_canh}
+\caption{Ba loại xung đột cạnh. Hai agent đổi chỗ giữa b1 và c1 từ $t=1$ đến $t=2$. Số ghi bên dưới mỗi MDD là số cạnh giữa hai tầng này.}
+\label{m3:fig:canh}
+\end{figure}
+
+\subsubsection{Quy tắc chọn}
+Quy tắc ưu tiên là cardinal trước, rồi semi-cardinal, cuối cùng là non-cardinal (Thuật toán~\ref{m3:alg:chon}). Nếu nhiều xung đột cùng loại, ta lấy xung đột xảy ra sớm nhất. Nếu vẫn bằng nhau, xung đột đỉnh đứng trước xung đột cạnh, rồi đến thứ tự chỉ số agent, để kết quả tái lập được. Gặp cardinal thì dừng ngay, vì không có loại nào ưu tiên cao hơn.
+
+\begin{algorithm}[H]
+\DontPrintSemicolon
+\caption{Chọn xung đột để tách tại node $N$}
+\label{m3:alg:chon}
+\KwIn{Node $N$ có $\mathcal{F}(N)\neq\emptyset$, sắp theo thời điểm, loại đỉnh hoặc cạnh, rồi chỉ số agent}
+\KwOut{Xung đột được chọn}
+$\mathit{best}\gets$ rỗng; $r\gets -1$\;
+\ForEach{$f\in\mathcal{F}(N)$ giữa hai agent $i$ và $j$}{
+  lấy $M_i$, $M_j$ từ bộ nhớ đệm, dựng bằng Thuật toán~\ref{m3:alg:mdd} nếu chưa có\;
+  $q\gets$ số agent bị ép tại $f$, tính từ $M_i$ và $M_j$\;
+  \lIf{$q=2$}{\Return{$f$}}
+  \lIf{$q>r$}{$\mathit{best}\gets f$; $r\gets q$}
+}
+\Return{$\mathit{best}$}\;
+\end{algorithm}
+
+Lý do của thứ tự này là số node con còn giữ chi phí cũ. Tách cardinal không để lại node con nào như vậy, tách semi-cardinal để lại một, tách non-cardinal để lại cả hai. Node giữ chi phí cũ được lấy ra khỏi hàng đợi trước các node đắt hơn, nên càng ít node như vậy thì cận dưới của cả cây càng tăng sớm.
+
+\subsubsection{Vì sao chỉ cần một xung đột cardinal}
+\label{m3:sec:mot-cardinal}
+Một node có thể có nhiều xung đột, và chỉ một trong số đó là cardinal. Khi ấy vẫn chắc chắn rằng không lời giải nào dưới node này có chi phí $\mathrm{cost}(N)$. Hình~\ref{m3:fig:mot-cardinal} là một ví dụ có chi phí 12 với đủ ba loại xung đột.
+
+\begin{figure}[H]
+\centering
+\begin{minipage}[c]{0.34\linewidth}
+\centering
+\input{M3/figures/mot_cardinal}
+\end{minipage}\hfill
+\begin{minipage}[c]{0.63\linewidth}
+\centering\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{cccc}
+\toprule
+Cách đi & A--B (non) & B--C (semi) & A--C (cardinal)\\
+\midrule
+1 & c2$\leftrightarrow$b2, $t=2$ & d2, $t=4$ & \textbf{c2, $t=2$}\\
+2 & c2$\leftrightarrow$b2, $t=2$ & -- & \textbf{c2, $t=2$}\\
+3 & -- & -- & \textbf{c2, $t=2$}\\
+4 & -- & -- & \textbf{c2, $t=2$}\\
+5 & -- & d2, $t=4$ & \textbf{c2, $t=2$}\\
+6 & -- & -- & \textbf{c2, $t=2$}\\
+7 & c1$\leftrightarrow$b1, $t=3$ & -- & \textbf{c2, $t=2$}\\
+8 & c1$\leftrightarrow$b1, $t=3$ & -- & \textbf{c2, $t=2$}\\
+\bottomrule
+\end{tabular}
+\end{minipage}
+\caption{Ba agent với chi phí 12 ở node gốc. A có 2 đường đi tối ưu, B có 4, C có 1, nên có 8 cách đi cùng chi phí 12. Bảng ghi xung đột còn lại ở mỗi cách, dấu -- là không còn. Xung đột A--C ở c2 lúc $t=2$ có mặt trong cả 8 cách. Chi phí tối ưu là 13.}
+\label{m3:fig:mot-cardinal}
+\end{figure}
+
+Lý do là lời giải phải hết \emph{mọi} xung đột, kể cả xung đột cardinal. Hai agent của xung đột đó đều bị ép, nên muốn tránh nhau thì ít nhất một agent phải trả thêm chi phí. Gỡ các xung đột khác chỉ thêm ràng buộc, mà thêm ràng buộc không làm đường đi nào ngắn lại, nên không có gì bù được. Kết luận chỉ áp dụng cho node đang xét và các node con cháu của nó. Phát biểu chính xác nằm ở Mệnh đề~\ref{m3:prop:can-duoi}.
+
+\subsubsection{Ví dụ: cùng bài toán, hai cây ràng buộc}
+Hình~\ref{m3:fig:bon-agent} là một bài toán 4 agent. Node gốc có chi phí 18 và 5 xung đột, còn chi phí tối ưu là 19. CBS gốc tách xung đột sớm nhất, là một xung đột non-cardinal. Cả hai node con vẫn có chi phí 18 và vẫn chứa các xung đột cardinal cũ, nên công việc bị nhân đôi. Khi có ưu tiên, node gốc được tách bằng xung đột cardinal và chi phí tăng lên 19 ngay (Hình~\ref{m3:fig:hai-cay}).
+
+\begin{figure}[H]
+\centering
+\input{M3/figures/bon_agent}
+\caption{Bài toán 4 agent trên lưới $5\times 5$. Hình tròn là điểm xuất phát, ô nét đứt là đích, đường vẽ là đường đi ở node gốc.}
+\label{m3:fig:bon-agent}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\resizebox{\linewidth}{!}{\input{M3/figures/hai_cay}}
+\caption{Cây ràng buộc của bài toán ở Hình~\ref{m3:fig:bon-agent}. Trong mỗi node: số trong ngoặc là thứ tự mở, số đậm là chi phí, dòng dưới là xung đột được tách. Nhãn trên nhánh là ràng buộc thêm vào, ví dụ ``A: e3, 1'' cấm A ở e3 lúc $t=1$. Node vàng có chi phí nhỏ hơn $C^*=19$ nên CBS buộc phải mở. Cây bên trái có 5 node như vậy, cây bên phải chỉ có 1.}
+\label{m3:fig:hai-cay}
+\end{figure}

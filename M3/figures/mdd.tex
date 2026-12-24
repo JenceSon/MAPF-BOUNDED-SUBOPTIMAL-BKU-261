@@ -1,0 +1,70 @@
+% MDD of cost 3 for one agent going from a1 to c2 on an empty 3x3 map.
+\begin{tikzpicture}
+  \begin{scope}[shift={(0,0)}, scale=0.95]
+    \mbaLuoi{3}{3}{}
+    \node[mba dich=mbaA, fill=white] at (2,-1) {A};
+    \node[mba dau=mbaA] at (0,0) {A};
+  \end{scope}
+  \node[font=\small] at (0.95,-3.05) {(a) Bản đồ};
+  \begin{scope}[shift={(4.6,-0.95)}]
+    \node[mba ep=mbaA] (A0a1) at (0.00,0.00) {a1};
+    \node[font=\tiny, text=black!60] at (0.00,2.45) {$t=0$};
+    \node[mba nut=mbaA] (A1b1) at (1.75,0.56) {b1};
+    \node[mba nut=mbaA] (A1a2) at (1.75,0.00) {a2};
+    \node[mba loai] (A1a1) at (1.75,-0.56) {a1};
+    \node[font=\tiny, text=black!60] at (1.75,2.45) {$t=1$};
+    \node[mba nut=mbaA] (A2c1) at (3.50,1.40) {c1};
+    \node[mba nut=mbaA] (A2b2) at (3.50,0.84) {b2};
+    \node[mba loai] (A2a1) at (3.50,0.28) {a1};
+    \node[mba loai] (A2b1) at (3.50,-0.28) {b1};
+    \node[mba loai] (A2a2) at (3.50,-0.84) {a2};
+    \node[mba loai] (A2a3) at (3.50,-1.40) {a3};
+    \node[font=\tiny, text=black!60] at (3.50,2.45) {$t=2$};
+    \node[mba ep=mbaA] (A3c2) at (5.25,1.96) {c2};
+    \node[mba loai] (A3a1) at (5.25,1.40) {a1};
+    \node[mba loai] (A3b1) at (5.25,0.84) {b1};
+    \node[mba loai] (A3c1) at (5.25,0.28) {c1};
+    \node[mba loai] (A3a2) at (5.25,-0.28) {a2};
+    \node[mba loai] (A3b2) at (5.25,-0.84) {b2};
+    \node[mba loai] (A3a3) at (5.25,-1.40) {a3};
+    \node[mba loai] (A3b3) at (5.25,-1.96) {b3};
+    \node[font=\tiny, text=black!60] at (5.25,2.45) {$t=3$};
+    \draw[mba canh loai] (A0a1) -- (A1a1);
+    \draw[mba canh loai] (A1b1) -- (A2a1);
+    \draw[mba canh loai] (A1b1) -- (A2b1);
+    \draw[mba canh loai] (A1a2) -- (A2a3);
+    \draw[mba canh loai] (A1a2) -- (A2a1);
+    \draw[mba canh loai] (A1a2) -- (A2a2);
+    \draw[mba canh loai] (A1a1) -- (A2b1);
+    \draw[mba canh loai] (A1a1) -- (A2a2);
+    \draw[mba canh loai] (A1a1) -- (A2a1);
+    \draw[mba canh loai] (A2c1) -- (A3b1);
+    \draw[mba canh loai] (A2c1) -- (A3c1);
+    \draw[mba canh loai] (A2b2) -- (A3b3);
+    \draw[mba canh loai] (A2b2) -- (A3a2);
+    \draw[mba canh loai] (A2b2) -- (A3b1);
+    \draw[mba canh loai] (A2b2) -- (A3b2);
+    \draw[mba canh loai] (A2a1) -- (A3b1);
+    \draw[mba canh loai] (A2a1) -- (A3a2);
+    \draw[mba canh loai] (A2a1) -- (A3a1);
+    \draw[mba canh loai] (A2b1) -- (A3c1);
+    \draw[mba canh loai] (A2b1) -- (A3b2);
+    \draw[mba canh loai] (A2b1) -- (A3a1);
+    \draw[mba canh loai] (A2b1) -- (A3b1);
+    \draw[mba canh loai] (A2a3) -- (A3b3);
+    \draw[mba canh loai] (A2a3) -- (A3a2);
+    \draw[mba canh loai] (A2a3) -- (A3a3);
+    \draw[mba canh loai] (A2a2) -- (A3b2);
+    \draw[mba canh loai] (A2a2) -- (A3a3);
+    \draw[mba canh loai] (A2a2) -- (A3a1);
+    \draw[mba canh loai] (A2a2) -- (A3a2);
+    \draw[mba canh] (A0a1) -- (A1b1);
+    \draw[mba canh] (A0a1) -- (A1a2);
+    \draw[mba canh] (A1b1) -- (A2c1);
+    \draw[mba canh] (A1b1) -- (A2b2);
+    \draw[mba canh] (A1a2) -- (A2b2);
+    \draw[mba canh] (A2c1) -- (A3c2);
+    \draw[mba canh] (A2b2) -- (A3c2);
+  \end{scope}
+  \node[font=\small] at (7.2,-3.6) {(b) MDD chi phí 3 của A};
+\end{tikzpicture}%
