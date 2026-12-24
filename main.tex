@@ -314,22 +314,16 @@ CBS, ECBS, EECBS}\\
 \muc{M1}{do_phuc_tap_cbs}{Độ phức tạp của space-time A* và CBS}{(3.2-3) Thời gian và bộ nhớ, kích thước cây ràng buộc, gắn với cấu trúc dữ liệu.}
 \muc{M2}{chung_minh_can_w}{Cận w của ECBS và EECBS}{(3.2-2) Vì sao focal search đảm bảo chi phí không quá w lần tối ưu.}
 \muc{M2}{do_phuc_tap_ecbs}{Độ phức tạp của ECBS và EECBS}{(3.2-3) Thời gian và bộ nhớ; vì sao EECBS thường mở ít node hơn.}
-\muc{M3}{ky_thuat_thiet_ke}{Ưu tiên xung đột nhìn như kỹ thuật thiết kế thuật toán}{Ưu tiên xung đột giảm cây ràng buộc bằng cách nào, giữ được đảm bảo gì, đánh đổi gì.}
+\muc{M3}{prioritized_conflicts}{Cải tiến CBS: Prioritized Conflicts}{Phân tích cải tiến Prioritized Conflicts như một kỹ thuật thiết kế thuật toán: MDD, ba loại conflict, quy tắc chọn, tính đúng, độ phức tạp.}
 
 \section{Thực nghiệm}
 \label{sec:thuc-nghiem}
 \muc{M4}{thiet_lap}{Thiết lập thực nghiệm}{Bản đồ và scenario MovingAI, timeout 60 s, seed, tách tập chỉnh tham số và tập báo cáo, phần cứng, thư viện, metric, kiểm định.}
 \muc{M4}{ket_qua}{So sánh CBS, ECBS và EECBS}{Success rate, runtime, sum-of-costs, makespan, bộ nhớ theo số agent; Wilcoxon hoặc Mann--Whitney; đối chiếu với paper.}
+\muc{M3}{ablation}{Ablation: tắt và bật Prioritized Conflicts}{(3.2-5) CBS có và không có Prioritized Conflicts trên cùng instance: số node, runtime, success rate, kiểm định; khi nào không giúp được.}
 \muc{M4}{do_nhay_w}{Độ nhạy theo hệ số w}{(3.2-5) w = 1,01; 1,05; 1,1; 1,2: đánh đổi giữa thời gian và chất lượng lời giải.}
 \muc{M4}{optimality_gap}{Optimality gap}{(3.2-6) So với lời giải tối ưu của CBS hoặc lower bound trên instance nhỏ.}
 \muc{M4}{scaling_profiling}{Khả năng mở rộng và profiling}{(3.2-4) Đồ thị log--log runtime theo số agent so với độ phức tạp lý thuyết; phần tốn thời gian nhất.}
-
-\section{Mở rộng: cải tiến CBS bằng ưu tiên xung đột}
-\label{sec:mo-rong}
-\muc{M3}{mdd}{Multi-valued Decision Diagram (MDD)}{Định nghĩa, cách dựng hai chiều, độ rộng tầng, chứng minh MDD chứa đúng mọi đường có chi phí c.}
-\muc{M3}{uu_tien_xung_dot}{Phân loại và ưu tiên xung đột}{Cardinal, semi-cardinal, non-cardinal cho vertex và edge conflict; mã giả chọn xung đột.}
-\muc{M3}{chung_minh_cai_tien}{Tính đúng và độ phức tạp}{(3.2-2, 3.2-3) CBS vẫn complete và optimal; chi phí dựng MDD và phân loại.}
-\muc{M3}{ablation}{Ablation}{(3.2-5) CBS có và không có ưu tiên xung đột trên cùng instance: số node, runtime, success rate, kiểm định; khi nào không giúp được.}
 
 \section{Kết luận và hạn chế}
 \label{sec:ket-luan}
@@ -361,7 +355,7 @@ M1: \candien{họ tên} & Space-time A*, phát hiện xung đột, CBS, animatio
 \hline
 M2: \candien{họ tên} & Focal search, ECBS, EECBS & Hướng tiếp cận, thuật toán và phân tích ECBS, EECBS & Focal search, ECBS và EECBS, ảnh hưởng của w & \candien{\%}\\
 \hline
-M3: Đổng Hoàng Sơn & MDD, ưu tiên xung đột & Ưu tiên xung đột như kỹ thuật thiết kế, phần Mở rộng & Cải tiến CBS và ablation & \candien{\%}\\
+M3: Đổng Hoàng Sơn & MDD, Prioritized Conflicts & Phân tích Prioritized Conflicts, ablation & Prioritized Conflicts và ablation & \candien{\%}\\
 \hline
 M4: \candien{họ tên} & Đọc dữ liệu, validator, chạy thực nghiệm, thống kê, đồ thị & Thực nghiệm, Kết luận và hạn chế & Thiết lập, kết quả, kết luận & \candien{\%}\\
 \hline
@@ -380,7 +374,7 @@ M1 & \ref{muc:gioi_thieu}, \ref{muc:dinh_nghia}, \ref{muc:do_kho}, \ref{muc:spac
 \hline
 M2 & \ref{muc:huong_tiep_can}, \ref{muc:focal_search}, \ref{muc:ecbs}, \ref{muc:eecbs}, \ref{muc:chung_minh_can_w}, \ref{muc:do_phuc_tap_ecbs}\\
 \hline
-M3 & \ref{muc:ky_thuat_thiet_ke}, \ref{muc:mdd}, \ref{muc:uu_tien_xung_dot}, \ref{muc:chung_minh_cai_tien}, \ref{muc:ablation}\\
+M3 & \ref{muc:prioritized_conflicts}, \ref{muc:ablation}\\
 \hline
 M4 & \ref{muc:thiet_lap}, \ref{muc:ket_qua}, \ref{muc:do_nhay_w}, \ref{muc:optimality_gap}, \ref{muc:scaling_profiling}, \ref{muc:ket_luan}, \ref{muc:han_che}\\
 \hline

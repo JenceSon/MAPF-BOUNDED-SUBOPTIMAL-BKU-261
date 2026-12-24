@@ -1,0 +1,8 @@
+% Why one cardinal conflict rules out every solution of the current cost.
+\begin{tikzpicture}[o/.style={mba buoc, text width=33mm, minimum height=15mm}]
+  \node[o] (a) at (0,0) {Lời giải phải hết \textbf{mọi} conflict, kể cả cardinal conflict};
+  \node[o] (b) at (4.7,0) {A và C đều chỉ có một lựa chọn, nên một trong hai phải trả thêm};
+  \node[o] (c) at (9.4,0) {Gỡ conflict khác chỉ thêm constraint, không ai đi ngắn lại để bù};
+  \node[o, mba tang, text width=26mm, font=\footnotesize] (d) at (13.7,0) {Mọi lời giải bên dưới có cost ít nhất $12+1$};
+  \draw[mba noi] (a) -- (b); \draw[mba noi] (b) -- (c); \draw[mba noi] (c) -- (d);
+\end{tikzpicture}%

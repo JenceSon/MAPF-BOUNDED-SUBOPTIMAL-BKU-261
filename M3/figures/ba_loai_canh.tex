@@ -42,7 +42,11 @@
     \node[font=\scriptsize\bfseries, text=mbaB, anchor=east] at (-0.3,0) {B};
   \end{scope}
   \node[font=\scriptsize, text=mbaB] at (1.43,-7.05) {1 cạnh};
-  \node[font=\scriptsize, align=center] at (1.75,-7.7) {cả hai agent bị ép\\hai nhánh: $+1$ và $+1$};
+  \node[mba ct] (g0) at (1.75,-7.75) {node này: \textbf{6}};
+  \node[mba tang] (g00) at (0.70,-9.05) {\textbf{7} (đắt hơn)};
+  \draw[draw=black!60] (g0) -- node[font=\tiny, fill=white, inner sep=1pt] {cấm A} (g00);
+  \node[mba tang] (g01) at (2.80,-9.05) {\textbf{7} (đắt hơn)};
+  \draw[draw=black!60] (g0) -- node[font=\tiny, fill=white, inner sep=1pt] {cấm B} (g01);
   % Semi-cardinal
   \begin{scope}[shift={(6.02,0)}, scale=0.72]
     \mbaLuoi{4}{3}{}
@@ -97,7 +101,11 @@
     \node[font=\scriptsize\bfseries, text=mbaB, anchor=east] at (-0.3,0) {B};
   \end{scope}
   \node[font=\scriptsize, text=mbaB] at (6.69,-7.05) {3 cạnh};
-  \node[font=\scriptsize, align=center] at (7.10,-7.7) {chỉ A bị ép\\hai nhánh: $+1$ và $0$};
+  \node[mba ct] (g1) at (7.10,-7.75) {node này: \textbf{7}};
+  \node[mba tang] (g10) at (6.05,-9.05) {\textbf{8} (đắt hơn)};
+  \draw[draw=black!60] (g1) -- node[font=\tiny, fill=white, inner sep=1pt] {cấm A} (g10);
+  \node[mba ct] (g11) at (8.15,-9.05) {\textbf{7} (như cũ)};
+  \draw[draw=black!60] (g1) -- node[font=\tiny, fill=white, inner sep=1pt] {cấm B} (g11);
   % Non-cardinal
   \begin{scope}[shift={(11.37,0)}, scale=0.72]
     \mbaLuoi{4}{3}{}
@@ -164,5 +172,9 @@
     \node[font=\scriptsize\bfseries, text=mbaB, anchor=east] at (-0.3,0) {B};
   \end{scope}
   \node[font=\scriptsize, text=mbaB] at (12.04,-7.05) {3 cạnh};
-  \node[font=\scriptsize, align=center] at (12.45,-7.7) {không agent nào bị ép\\hai nhánh: $0$ và $0$};
+  \node[mba ct] (g2) at (12.45,-7.75) {node này: \textbf{8}};
+  \node[mba ct] (g20) at (11.40,-9.05) {\textbf{8} (như cũ)};
+  \draw[draw=black!60] (g2) -- node[font=\tiny, fill=white, inner sep=1pt] {cấm A} (g20);
+  \node[mba ct] (g21) at (13.50,-9.05) {\textbf{8} (như cũ)};
+  \draw[draw=black!60] (g2) -- node[font=\tiny, fill=white, inner sep=1pt] {cấm B} (g21);
 \end{tikzpicture}%

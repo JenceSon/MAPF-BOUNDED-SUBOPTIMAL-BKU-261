@@ -1,0 +1,331 @@
+% M3 - Section 4.5: Prioritized Conflicts, explained with examples and figures.
+% Formal proofs are kept in M3/report/chung_minh_chi_tiet.tex, which the report does not include.
+\input{M3/figures/kieu}
+Mục này phân tích Prioritized Conflicts (ưu tiên xung đột), một cải tiến của CBS được đề xuất trong ICBS~\cite{boyarski2015icbs}. Cải tiến này không đổi lời giải mà CBS tìm được, chỉ giúp CBS mở ít node hơn. Toàn bộ mục được trình bày qua ví dụ nhỏ trên lưới. Các ô được gọi theo cột và hàng, ví dụ c2 là cột c, hàng 2.
+
+\subsubsection{CBS chậm ở đâu?}
+Khi một node của constraint tree (cây ràng buộc) có nhiều conflict (xung đột), CBS phải chọn một conflict để tách. CBS gốc~\cite{sharon2015cbs} không quy định chọn cái nào, và cách cài đặt đơn giản nhất là lấy conflict xảy ra sớm nhất. Prioritized Conflicts thay đúng một bước này (Hình~\ref{m3:fig:quy-trinh}).
+
+\begin{figure}[H]
+\centering
+\resizebox{0.85\linewidth}{!}{\input{M3/figures/quy_trinh}}
+\caption{Vòng lặp của CBS. Prioritized Conflicts chỉ thay bước tô xanh.}
+\label{m3:fig:quy-trinh}
+\end{figure}
+
+Vì sao một bước nhỏ lại quan trọng? Cost của một node là \emph{mức giá thấp nhất} mà mọi lời giải nằm dưới nó phải trả. Gọi $C^*$ là cost của lời giải tối ưu. CBS luôn mở node rẻ nhất trước, nên nó phải mở hết các node đã sinh ra có cost nhỏ hơn $C^*$, dù không node nào trong đó là lời giải. Muốn nhanh hơn thì phải sinh ra ít node như vậy hơn. Nói cách khác, nên tách conflict nào làm lộ ra cost thật sớm nhất.
+
+Vậy làm sao biết tách một conflict có làm cost tăng hay không, mà không cần tách thử? Câu trả lời nằm ở MDD.
+
+\subsubsection{MDD: gom mọi đường ngắn nhất vào một sơ đồ}
+Một agent thường có nhiều đường đi cùng cost. Multi-valued Decision Diagram (MDD)~\cite{sharon2013icts} gom tất cả các đường đó vào một sơ đồ xếp tầng theo thời gian: tầng $t$ chứa các ô mà agent có thể đứng tại thời điểm $t$. Hình~\ref{m3:fig:mdd} dựng MDD cho một agent đi từ a1 đến c2 trong 3 bước, bằng hai lượt:
+\begin{itemize}[nosep]
+  \item \textbf{Lượt xuôi} (hình b) đi từ điểm xuất phát và ghi lại mọi ô đến được ở từng thời điểm. Vì vậy không đường nào bị bỏ sót.
+  \item \textbf{Lượt ngược} (hình c) đi từ đích trở về và chỉ bỏ các ô không kịp đến đích lúc $t=3$. Vì vậy không còn ô nào thừa.
+\end{itemize}
+Kết quả (hình d) chứa đúng và đủ các đường đi cần tìm. Nút tô đậm là tầng chỉ có một ô. Thuật toán~\ref{m3:alg:mdd} viết lại hai lượt này dưới dạng mã giả.
+
+\begin{figure}[H]
+\centering
+\resizebox{0.68\linewidth}{!}{\input{M3/figures/mdd}}
+\caption{Dựng MDD bằng hai lượt duyệt.}
+\label{m3:fig:mdd}
+\end{figure}
+
+\begin{algorithm}[H]
+\DontPrintSemicolon
+\caption{Dựng MDD của một agent với cost $c$}
+\label{m3:alg:mdd}
+\KwIn{Bản đồ, điểm xuất phát, đích, cost $c$, các constraint của agent}
+\KwOut{Các tầng $L_0,\dots,L_c$ và các bước đi giữa hai tầng liền nhau}
+$L_0\gets$ \{điểm xuất phát\}\;
+\For(\tcp*[f]{lượt xuôi}){$t\gets 0$ \KwTo $c-1$}{
+  \ForEach{ô $u$ trong $L_t$, và mỗi ô $v$ là chính $u$ hoặc ô kề $u$}{
+    \lIf{không constraint nào cấm bước $u\to v$ lúc $t$}{thêm $v$ vào $L_{t+1}$ và lưu bước $u\to v$}
+  }
+}
+chỉ giữ đích trong $L_c$\;
+\For(\tcp*[f]{lượt ngược}){$t\gets c-1$ \KwTo $0$}{
+  bỏ mọi bước từ $L_t$ đi tới ô không còn trong $L_{t+1}$\;
+  bỏ mọi ô trong $L_t$ không còn bước nào đi tiếp\;
+}
+\end{algorithm}
+
+Điều cần đọc từ MDD là \emph{độ rộng} của mỗi tầng, tức số ô trong tầng đó. Tầng rộng nghĩa là agent còn lựa chọn. Tầng chỉ có một ô nghĩa là mọi đường ngắn nhất đều phải qua ô đó, đúng lúc đó. Hình~\ref{m3:fig:cam} cho thấy hai trường hợp khác nhau thế nào khi agent bị cấm một ô. Bên trái là bản đồ của Hình~\ref{m3:fig:mdd}. Bên phải là một agent đi từ a2 đến c2 qua một lối hẹp.
+
+\begin{figure}[H]
+\centering
+\resizebox{0.86\linewidth}{!}{\input{M3/figures/cam_mot_o}}
+\caption{Cấm một ô ở tầng có hai ô (trái) và ở tầng chỉ có một ô (phải).}
+\label{m3:fig:cam}
+\end{figure}
+
+\begin{ychinh}
+Cấm một ô ở tầng còn lựa chọn thì cost giữ nguyên. Cấm ô duy nhất của một tầng thì cost chắc chắn tăng. Vì vậy chỉ cần đọc độ rộng tầng là biết trước kết quả, không cần tìm lại đường.
+\end{ychinh}
+
+\subsubsection{Ba loại conflict}
+Tách một conflict tạo ra hai node con: một node cấm agent thứ nhất, một node cấm agent thứ hai. Áp dụng nhận xét trên cho từng agent, ta biết node con nào sẽ đắt hơn. Ta nói một agent \emph{bị ép} nếu MDD của nó chỉ còn một lựa chọn tại chỗ va chạm. Có ba trường hợp, ứng với hai, một hoặc không agent nào bị ép:
+\begin{itemize}[nosep]
+  \item \textbf{Cardinal conflict}: cả hai agent bị ép, cả hai node con đều đắt hơn.
+  \item \textbf{Semi-cardinal conflict}: một agent bị ép, chỉ một node con đắt hơn.
+  \item \textbf{Non-cardinal conflict}: không agent nào bị ép, cả hai node con giữ nguyên cost.
+\end{itemize}
+Hình~\ref{m3:fig:dinh} cho mỗi loại một ví dụ. Mỗi cột đọc từ trên xuống: bản đồ với chỗ va chạm khoanh đỏ, MDD của A và của B kèm số ô ở tầng va chạm, rồi cost của node và hai node con.
+
+\begin{figure}[H]
+\centering
+\resizebox{0.88\linewidth}{!}{\input{M3/figures/ba_loai_dinh}}
+\caption{Ba loại vertex conflict: hai agent ở cùng một ô, cùng một lúc.}
+\label{m3:fig:dinh}
+\end{figure}
+
+Hai agent cũng có thể va chạm khi đổi chỗ cho nhau, gọi là edge conflict. Cách phân loại giống hệt, chỉ khác là đếm số \emph{cạnh} giữa hai tầng thay vì số ô trong một tầng (Hình~\ref{m3:fig:canh}). Trong cả ba ví dụ, A và B đổi chỗ giữa b1 và c1 từ $t=1$ đến $t=2$. Ở ví dụ semi-cardinal, B có 3 cạnh từ $t=1$ sang $t=2$, nên cấm một cạnh thì B vẫn còn đường khác cùng cost.
+
+\begin{figure}[H]
+\centering
+\resizebox{0.88\linewidth}{!}{\input{M3/figures/ba_loai_canh}}
+\caption{Ba loại edge conflict: hai agent đổi chỗ cho nhau.}
+\label{m3:fig:canh}
+\end{figure}
+
+Còn một trường hợp riêng: agent đã đến đích và đứng yên thì luôn bị ép, vì nó không còn lựa chọn nào khác. Do đó conflict với một agent đang đứng ở đích không bao giờ là non-cardinal.
+
+\subsubsection{Chỉ một cardinal conflict là đủ}
+Một node có thể có nhiều conflict thuộc nhiều loại. Chỉ cần một trong số đó là cardinal thì chắc chắn không còn lời giải nào ở cost hiện tại. Ta kiểm tra điều này bằng cách thử hết mọi khả năng trên một ví dụ ba agent (Hình~\ref{m3:fig:mot-cardinal}).
+
+\begin{figure}[H]
+\centering
+\resizebox{0.27\linewidth}{!}{\input{M3/figures/mot_cardinal}}
+\caption{Ba agent và đường đi hiện tại, tổng cost 12.}
+\label{m3:fig:mot-cardinal}
+\end{figure}
+
+\textbf{Bước 1: liệt kê đường ngắn nhất của từng agent.} Muốn giữ tổng cost 12 thì mỗi agent phải đi một đường ngắn nhất của mình. A có 2 đường, B có 4 đường, C chỉ có 1 đường (Hình~\ref{m3:fig:duong}).
+
+\begin{figure}[H]
+\centering
+\resizebox{\linewidth}{!}{\input{M3/figures/duong_ngan_nhat}}
+\caption{Mọi đường ngắn nhất của A, B và C.}
+\label{m3:fig:duong}
+\end{figure}
+
+\textbf{Bước 2: ghép lại.} Mỗi cách đi là một cách chọn đường cho cả ba agent, nên có $2\times 4\times 1=8$ cách có tổng cost 12. Hình~\ref{m3:fig:tam-cach} ghi conflict còn lại ở từng cách. Ví dụ, cách 3 cho A đi đường A1, B đi đường B3, C đi đường C1: B không còn va vào ai, nhưng A và C vẫn cùng ở c2 lúc $t=2$.
+
+\begin{figure}[H]
+\centering
+\resizebox{0.88\linewidth}{!}{\input{M3/figures/tam_cach_di}}
+\caption{Conflict còn lại ở cả 8 cách đi có tổng cost 12.}
+\label{m3:fig:tam-cach}
+\end{figure}
+
+\textbf{Bước 3: nhận xét.} Conflict của A với B và của B với C có cách tránh được. Riêng conflict của A với C còn nguyên trong cả 8 cách, vì đó là cardinal conflict: cả hai đường của A và đường duy nhất của C đều qua c2 lúc $t=2$. Không cách nào có cost 12 là lời giải, và lời giải tối ưu có cost 13. Hình~\ref{m3:fig:lap-luan} tóm tắt lập luận cho trường hợp chung.
+
+\begin{figure}[H]
+\centering
+\resizebox{\linewidth}{!}{\input{M3/figures/lap_luan_cardinal}}
+\caption{Vì sao một cardinal conflict quyết định cost của cả node.}
+\label{m3:fig:lap-luan}
+\end{figure}
+
+Kết luận này đúng cho node đang xét và các node bên dưới nó. Một node khác có cùng cost nhưng không có cardinal conflict vẫn có thể dẫn tới lời giải ở cost đó.
+
+\subsubsection{Quy tắc chọn}
+Từ đó có quy tắc: tách cardinal trước, rồi đến semi-cardinal, cuối cùng là non-cardinal. Bảng~\ref{m3:tab:nam-conflict} áp dụng quy tắc này cho node gốc của một bài toán 4 agent (Hình~\ref{m3:fig:bon-agent}). CBS gốc sẽ tách conflict đầu tiên trong bảng. Prioritized Conflicts bỏ qua hai dòng đầu và tách dòng thứ ba.
+
+\begin{figure}[H]
+\centering
+\begin{minipage}[c]{0.36\linewidth}\centering
+\resizebox{0.95\linewidth}{!}{\input{M3/figures/bon_agent}}
+\captionof{figure}{Bài toán 4 agent. Hình tròn là điểm xuất phát, ô nét đứt là đích.}
+\label{m3:fig:bon-agent}
+\end{minipage}\hfill
+\begin{minipage}[c]{0.6\linewidth}\centering\footnotesize\setlength{\tabcolsep}{4pt}
+\captionof{table}{Năm conflict ở node gốc, cost 18}
+\label{m3:tab:nam-conflict}
+\begin{tabular}{llll}
+\toprule
+Conflict & Lúc & Loại & Được chọn bởi\\
+\midrule
+A--D ở e3 & $t=1$ & non-cardinal & CBS gốc\\
+A--B ở d3 & $t=2$ & semi-cardinal & \\
+\textbf{A--B ở c3} & $t=3$ & \textbf{cardinal} & \textbf{Prioritized Conflicts}\\
+A--B ở b3 & $t=4$ & cardinal & \\
+A--B ở b4 & $t=5$ & cardinal & \\
+\bottomrule
+\end{tabular}
+\end{minipage}
+\end{figure}
+
+Thuật toán~\ref{m3:alg:chon} viết lại quy tắc dưới dạng mã giả. Nếu nhiều conflict cùng loại thì lấy cái xảy ra sớm nhất. Nếu vẫn bằng nhau thì vertex conflict đứng trước edge conflict, rồi theo thứ tự agent, để mỗi lần chạy cho cùng một kết quả.
+
+\begin{algorithm}[H]
+\DontPrintSemicolon
+\caption{Prioritized Conflicts: chọn conflict để tách}
+\label{m3:alg:chon}
+\KwIn{Danh sách conflict của node, xếp theo thời điểm}
+\KwOut{Conflict được chọn}
+$\mathit{best}\gets$ rỗng; $\mathit{max}\gets -1$\;
+\ForEach{conflict $f$ giữa hai agent $i$ và $j$}{
+  lấy MDD của $i$ và $j$, dựng nếu chưa có\;
+  $q\gets$ số agent bị ép tại $f$\tcp*{đọc độ rộng tầng của MDD}
+  \lIf(\tcp*[f]{cardinal: dừng ngay}){$q=2$}{\Return{$f$}}
+  \lIf{$q>\mathit{max}$}{$\mathit{best}\gets f$; $\mathit{max}\gets q$}
+}
+\Return{$\mathit{best}$}\;
+\end{algorithm}
+
+\subsubsection{Vì sao cây nhỏ hơn?}
+Hình~\ref{m3:fig:hai-cay} chạy cả hai cách trên bài toán 4 agent ở trên. Cả hai đều tìm ra lời giải cost 19, nhưng CBS gốc mở 6 node còn Prioritized Conflicts mở 4 node.
+
+\begin{figure}[!htbp]
+\centering
+\resizebox{\linewidth}{!}{\input{M3/figures/hai_cay}}
+\caption{Hai constraint tree của cùng một bài toán.}
+\label{m3:fig:hai-cay}
+\end{figure}
+
+Hãy so hai node gốc. Bên trái, CBS gốc tách một non-cardinal conflict, nên cả hai node con vẫn có cost 18. Các cardinal conflict giữa A và B chưa được xử lý, nên chúng xuất hiện lại ở \emph{cả hai} node con. Phần việc còn lại phải làm ở cả hai nhánh. Bên phải, cardinal conflict được tách trước nên cost lên 19 ngay, và chỉ có node gốc rẻ hơn lời giải tối ưu.
+
+Tác hại của việc hoãn lại lớn rất nhanh. Cardinal conflict không tự mất đi: chừng nào cost chưa tăng, hai agent vẫn chỉ có đúng lựa chọn cũ và vẫn va vào nhau. Mỗi lần tách một conflict khác trước, nó được chép sang cả hai nhánh. Trong Hình~\ref{m3:fig:nhan-ban}, hoãn nó sau hai conflict non-cardinal thì phải giải quyết nó 4 lần. Hoãn sau $m$ conflict như vậy thì có thể phải giải quyết tới $2^m$ lần.
+
+\begin{figure}[H]
+\centering
+\resizebox{0.97\linewidth}{!}{\input{M3/figures/nhan_ban}}
+\caption{Hoãn một cardinal conflict làm nó bị nhân bản.}
+\label{m3:fig:nhan-ban}
+\end{figure}
+
+\begin{ychinh}
+Tách cardinal conflict trước thì chỉ một mình node đó có cost hiện tại, mọi node bên dưới đều đắt hơn. Không thể ít hơn được nữa, vì node đó dù sao cũng phải mở.
+\end{ychinh}
+
+\subsubsection{Vì sao vẫn tìm được lời giải tối ưu?}
+CBS gốc complete và optimal (mục~\ref{muc:chung_minh_cbs}). Đổi thứ tự tách có làm mất các tính chất này không? Có ba điều cần kiểm tra.
+
+\textbf{Tách không làm mất lời giải.} Lấy conflict A--C ở c2 lúc $t=2$ làm ví dụ. Trong một lời giải đúng, A và C không thể cùng ở c2 lúc đó, nên ít nhất một trong hai phải tránh. Nếu A tránh thì lời giải nằm ở node con cấm A, nếu C tránh thì nằm ở node con cấm C (Hình~\ref{m3:fig:khong-mat}). Lập luận này đúng cho mọi conflict, nên chọn conflict nào để tách cũng an toàn.
+
+\begin{figure}[H]
+\centering
+\resizebox{0.92\linewidth}{!}{\input{M3/figures/khong_mat_loi_giai}}
+\caption{Mọi lời giải của node cha đều nằm trong ít nhất một node con.}
+\label{m3:fig:khong-mat}
+\end{figure}
+
+\textbf{Lời giải đầu tiên lấy ra là rẻ nhất.} CBS lấy node theo thứ tự cost tăng dần. Khi gặp node đầu tiên không còn conflict, các node còn chờ đều có cost bằng hoặc lớn hơn. Cost của node lại là mức giá thấp nhất cho mọi lời giải bên dưới, nên không thể có lời giải rẻ hơn bị bỏ sót (Hình~\ref{m3:fig:hang-doi}).
+
+\begin{figure}[H]
+\centering
+\input{M3/figures/hang_doi}
+\caption{Hàng đợi khi CBS dừng.}
+\label{m3:fig:hang-doi}
+\end{figure}
+
+\textbf{CBS có dừng.} Lập luận này cũng không phụ thuộc vào conflict nào được chọn:
+\begin{tungbuoc}{Vì sao CBS dừng khi bài toán có lời giải}
+\buoc Trong hàng đợi luôn có một node chứa lời giải tối ưu, vì tách không làm mất lời giải & Có node cost không quá $C^*$\\
+\buoc CBS luôn lấy node rẻ nhất & Chỉ mở node cost không quá $C^*$\\
+\buoc Trong các node đó, mọi agent đã đến đích trước hoặc tại thời điểm $C^*$ & Conflict chỉ xảy ra đến lúc $C^*$\\
+\buoc Số agent, số ô và số thời điểm đều hữu hạn & Số constraint khác nhau là hữu hạn\\
+\buoc Mỗi lần tách thêm một constraint chưa có ở node cha & Mỗi nhánh dài hữu hạn, CBS dừng\\
+\end{tungbuoc}
+Nếu bài toán không có lời giải thì CBS có thể chạy mãi, dù có Prioritized Conflicts hay không. Vì vậy thực nghiệm cần giới hạn thời gian.
+
+Vậy Prioritized Conflicts chỉ đổi số node phải mở, không đổi cost của lời giải. CBS vẫn complete (luôn tìm được lời giải nếu có) và optimal (lời giải có cost nhỏ nhất).
+
+\subsubsection{Độ phức tạp}
+Prioritized Conflicts làm thêm ba việc ở mỗi node: dựng MDD, phân loại conflict và chọn conflict. Phần này tính từng việc trong trường hợp xấu nhất. Ký hiệu: bản đồ có $|V|$ ô và $|E|$ cặp ô kề nhau, agent có cost $c$, bài toán có $k$ agent.
+
+\begin{tungbuoc}{Dựng một MDD (Thuật toán~\ref{m3:alg:mdd})}
+\buoc Lượt xuôi đi qua các thời điểm $t=0,\dots,c-1$ & $c$ vòng lặp\\
+\buoc Mỗi vòng xét mỗi ô nhiều nhất một lần & $\le |V|$ ô\\
+\buoc Từ các ô đó, agent đứng yên hoặc sang ô kề & $\le |V|+2|E|$ bước đi\\
+\buoc Tra constraint của một bước đi trong bảng băm & $O(1)$ trung bình\\
+\buoc Nhân lại cho cả lượt xuôi & $O(c\,(|V|+|E|))$\\
+\buoc Lượt ngược chỉ xem lại các bước đi đã lưu & $O(c\,(|V|+|E|))$\\
+\midrule
+\buoc \textbf{Thời gian}: cộng hai lượt & $\boldsymbol{O(c\,(|V|+|E|))}$\\
+\buoc \textbf{Bộ nhớ}: lưu các ô và bước đi của $c$ vòng & $\boldsymbol{O(c\,(|V|+|E|))}$\\
+\buoc Trên lưới 4 hướng, $|E|\le 2|V|$ & Cả hai còn $O(c\,|V|)$\\
+\end{tungbuoc}
+
+Ví dụ, trên bản đồ $32\times 32$ với $c=40$, lượt xuôi thử nhiều nhất $40\times 1024\times 5\approx 205$ nghìn bước đi. Con số thật thường nhỏ hơn nhiều, vì sau $t$ bước agent chỉ đến được các ô cách điểm xuất phát không quá $t$.
+
+\begin{tungbuoc}{Số conflict trong một node}
+\buoc Số cặp agent & $k(k-1)/2$\\
+\buoc Mỗi cặp có nhiều nhất một conflict ở mỗi thời điểm & $\le 1$\\
+\buoc Conflict chỉ xảy ra đến khi agent cuối cùng tới đích, lúc $c_{\max}$ & $\le c_{\max}+1$ thời điểm\\
+\midrule
+\buoc Nhân lại, gọi số conflict là $q$ & $\boldsymbol{q=O(k^2\,c_{\max})}$\\
+\end{tungbuoc}
+
+Để tính cho cả node, cần thêm một nhận xét: node con chỉ khác node cha ở constraint của \emph{một} agent, nên chỉ MDD của agent đó phải dựng lại (Hình~\ref{m3:fig:dung-lai}).
+
+\begin{figure}[H]
+\centering
+\resizebox{0.8\linewidth}{!}{\input{M3/figures/dung_lai_mdd}}
+\caption{Mỗi node con chỉ phải dựng lại một MDD.}
+\label{m3:fig:dung-lai}
+\end{figure}
+
+\begin{tungbuoc}{Việc thêm vào ở một node con, khi lưu MDD trong bộ nhớ đệm}
+\buoc Dựng lại MDD của agent vừa bị cấm & $O(c\,(|V|+|E|))$\\
+\buoc Phân loại một conflict: đọc độ rộng tầng của hai MDD & $O(1)$\\
+\buoc Phân loại và chọn trong $q$ conflict: quét một lượt & $O(q)$\\
+\midrule
+\buoc \textbf{Thời gian mỗi node con} & $\boldsymbol{O(c\,(|V|+|E|)+q)}$\\
+\buoc \textbf{Bộ nhớ đệm cho cây $m$ node}: $k$ MDD ở gốc, thêm nhiều nhất một MDD mỗi node & $\boldsymbol{O((k+m)\,c_{\max}(|V|+|E|))}$\\
+\end{tungbuoc}
+
+\textbf{Cả constraint tree.} Mỗi lần tách sinh hai node con, nên cây sâu $d$ tầng có thể có tới $2^d$ lá. Prioritized Conflicts không đổi được số mũ này trong trường hợp xấu nhất, chỉ làm cây nhỏ đi trong thực tế.
+
+\textbf{Khi nào có lợi?} Đây là một phép đánh đổi: thêm việc ở mỗi node để mở ít node hơn. Giả sử CBS gốc mở $n$ node, mỗi node tốn thời gian $\tau$, còn Prioritized Conflicts mở $n'$ node, mỗi node tốn thêm $\delta$. Cải tiến có lợi khi
+\[
+n'(\tau+\delta) < n\,\tau, \qquad\text{tức là}\qquad \frac{n}{n'} > 1+\frac{\delta}{\tau}.
+\]
+Ví dụ, nếu dựng MDD làm mỗi node chậm thêm 30\% thì số node phải giảm hơn 1,3 lần mới có lợi. Vì thế thực nghiệm ở mục~\ref{muc:ablation} phải đo cả số node lẫn thời gian chạy.
+
+\subsubsection{Khi nào không giúp được?}
+Prioritized Conflicts cần có conflict loại này và loại khác để chọn. Nếu mọi conflict cùng loại thì nó hoạt động như CBS gốc mà vẫn tốn công dựng MDD.
+
+Trường hợp khó nhất là hai agent cắt chéo nhau ở vùng trống (Hình~\ref{m3:fig:cat-cheo}). Mỗi agent có 4 đường ngắn nhất, và cả 16 cách ghép đều va chạm, nên cost chắc chắn phải tăng. Nhưng chỗ va chạm thay đổi theo từng cách ghép, tầng nào cũng còn lựa chọn, nên không conflict nào là cardinal. Quy tắc ưu tiên không nhận ra tình huống này.
+
+\begin{figure}[H]
+\centering
+\resizebox{0.86\linewidth}{!}{\input{M3/figures/cat_cheo}}
+\caption{Ba trong số 16 cách ghép đường ngắn nhất của A và B.}
+\label{m3:fig:cat-cheo}
+\end{figure}
+
+Hình~\ref{m3:fig:bieu-do} cho thấy hậu quả khi vùng cắt chéo lớn dần. Ở vùng $4\times 4$, Prioritized Conflicts giảm số node từ 622 xuống 344, gần một nửa. Nhưng cả hai đường đều tăng rất nhanh, và ở vùng $5\times 5$ cả hai cách đều chưa xong sau 6.000 node. Bài báo~\cite{li2021symmetry} cũng ghi nhận số node tăng theo hàm mũ trong tình huống này.
+
+\begin{figure}[H]
+\centering
+\input{M3/figures/bieu_do_cat_cheo}
+\caption{Số node phải mở khi hai agent cắt chéo nhau ở vùng trống.}
+\label{m3:fig:bieu-do}
+\end{figure}
+
+Số liệu trong Hình~\ref{m3:fig:bieu-do} lấy từ một mô phỏng nhỏ với hai agent, dùng để minh họa ý tưởng. Phần kiểm chứng bằng thực nghiệm nằm ở mục~\ref{sec:thuc-nghiem}, cụ thể là ablation ở mục~\ref{muc:ablation}.
+
+Do đó Prioritized Conflicts là một quy tắc chọn tốt chứ không phải một bảo đảm. Ngoài ra, cách phân loại bằng MDD cần mỗi đường đi trong node là ngắn nhất. Điều này đúng với CBS nhưng không đúng với ECBS và EECBS, nên báo cáo chỉ áp dụng cải tiến này cho CBS.
+
+\subsubsection{Bài học về thiết kế thuật toán}
+Prioritized Conflicts minh họa một ý tưởng chung cho các thuật toán tìm kiếm trên cây: \emph{khi được tự do chọn nhánh, hãy chọn nhánh cho biết nhiều thông tin nhất}. CBS được tự do chọn conflict vì cách chọn nào cũng đúng, và cải tiến này dùng chỗ tự do đó để làm cost tăng sớm. Bảng~\ref{m3:tab:thiet-ke} đặt nó cạnh hai kỹ thuật cùng ý tưởng ở các bài toán khác.
+
+\begin{table}[H]
+\centering\small
+\caption{Cùng một ý tưởng ở ba bài toán}
+\label{m3:tab:thiet-ke}
+\begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}p{0.25\linewidth} >{\raggedright\arraybackslash}p{0.25\linewidth} >{\raggedright\arraybackslash}X}
+\toprule
+\textbf{Kỹ thuật} & \textbf{Bài toán} & \textbf{Ưu tiên chọn}\\
+\midrule
+Prioritized Conflicts & MAPF với CBS & Conflict mà cả hai agent chỉ còn một lựa chọn\\
+Fail-first~\cite{haralick1980} & Thỏa mãn ràng buộc & Biến còn ít giá trị nhất\\
+Strong branching~\cite{achterberg2005branching} & Quy hoạch nguyên & Biến làm cận tăng nhiều nhất khi tách thử\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Điểm hay của Prioritized Conflicts so với strong branching là không phải tách thử. Muốn tách thử thì mỗi conflict cần hai lần tìm đường. MDD cho cùng câu trả lời, và một MDD dùng được cho mọi conflict của agent đó.

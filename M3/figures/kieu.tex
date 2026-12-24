@@ -25,7 +25,14 @@
   mba re/.style={mba ct, fill=mbaRe},
   mba cho/.style={mba ct, densely dashed, draw=black!45},
   mba xong/.style={mba ct, fill=mbaXong, line width=1.3pt},
+  mba tang/.style={mba ct, fill=mbaVa!15, draw=mbaVa, line width=1.1pt},
+  mba con/.style={fill=mbaVa!18, draw=mbaVa, text=mbaVa!80!black, font=\scriptsize, minimum width=6.6mm, minimum height=5mm, inner sep=0pt},
+  mba het/.style={fill=mbaXong, draw=black!30, font=\scriptsize, minimum width=6.6mm, minimum height=5mm, inner sep=0pt},
+  mba buoc/.style={draw=black!70, rounded corners=2pt, align=center, font=\footnotesize, inner sep=4pt},
+  mba noi/.style={-{Stealth[length=5pt]}, line width=0.7pt, draw=black!70},
 }
+% Highlighted takeaway at the end of an explanation.
+\newtcolorbox{ychinh}{colback=mbaA!6, colframe=mbaA!70, boxrule=0.6pt, arc=2pt, left=6pt, right=6pt, top=4pt, bottom=4pt, before skip=8pt, after skip=10pt}
 % \mbaLuoi{columns}{rows}{blocked cells as x/y,...}
 \newcommand{\mbaLuoi}[3]{%
   \foreach \x/\y in {#3} {\fill[mbaVat] (\x-0.5,-\y-0.5) rectangle ++(1,1);}
@@ -39,4 +46,10 @@
 \newcommand{\mbaCot}[1]{\ifcase#1\or a\or b\or c\or d\or e\or f\or g\or h\fi}
 % \mbaVaCham{x}{y}: conflict marker
 \newcommand{\mbaVaCham}[2]{\draw[mbaVa, line width=1.6pt] (#1,#2) circle[radius=0.36];}
+% One argument per line: \begin{tungbuoc}{heading} \buoc argument & result \\ ... \end{tungbuoc}
+\newcounter{mbabuoc}
+\newcommand{\buoc}{\stepcounter{mbabuoc}\arabic{mbabuoc}. & }
+\newenvironment{tungbuoc}[1]{\setcounter{mbabuoc}{0}\par\medskip\noindent\textbf{#1}\par\nobreak\smallskip
+  \small\renewcommand{\arraystretch}{1.25}\noindent\tabularx{\linewidth}{@{}r >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}p{0.33\linewidth}@{}}\toprule}
+  {\bottomrule\endtabularx\par\medskip}
 \fi

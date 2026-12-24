@@ -1,6 +1,6 @@
 # Checklist M3: Cải tiến CBS
 
-**Phiên bản:** 1.4.0
+**Phiên bản:** 1.6.0
 **Ngày cập nhật:** 2026-12-24
 **Tác giả:** M3, nhóm Topic 9
 
@@ -31,6 +31,8 @@ Phạm vi: một cải tiến duy nhất là prioritized conflicts, với MDD l�
 | v1.2.0 | 2026-12-21 | M3 | Chỉ giữ việc của M3 và các điểm ghép nối với M1, M4 |
 | v1.3.0 | 2026-12-24 | M3 | Thu gọn còn một cải tiến là prioritized conflicts; bỏ bypass, DG heuristic và symmetry reasoning |
 | v1.4.0 | 2026-12-24 | M3 | Đánh dấu phần lý thuyết đã viết xong trong báo cáo; cập nhật giao diện theo code của M2 và M4 |
+| v1.5.0 | 2026-12-24 | M3 | Gộp lý thuyết về mục 4.5, bỏ mục Mở rộng, chuyển ablation vào phần Thực nghiệm |
+| v1.6.0 | 2026-12-24 | M3 | Đưa độ phức tạp vào 4.5.8, bỏ phụ lục chứng minh khỏi báo cáo; thêm bài test cắt chéo |
 
 ## A. Giao diện M3 cần
 
@@ -69,6 +71,7 @@ File: `conflict_selection.py`
 - [ ] Phân loại edge conflict tương tự, theo số cạnh giữa tầng `t` và `t+1`.
 - [ ] `choose_conflict`: ưu tiên cardinal → semi-cardinal → non-cardinal; khi bằng nhau thì theo thời điểm, đỉnh trước cạnh, rồi chỉ số agent (đúng thứ tự `find_conflicts` của M2). Gặp cardinal thì dừng sớm.
 - [ ] Test: chạy lại ví dụ 4 agent trong báo cáo, CBS mở 6 node, CBS+PC mở 4 node, chi phí đều là 19.
+- [ ] Test: hai agent cắt chéo ở vùng k×k (Hình ở mục 4.5.9), CBS mở 2, 7, 45, 622 node và CBS+PC mở 2, 6, 32, 344 node với k = 1 đến 4; nếu code thật ra số khác vì cách phân xử khác thì cập nhật hình.
 - [ ] Test: mỗi loại ít nhất một ví dụ dựng tay, cộng trường hợp một agent đã đứng ở đích.
 
 ## C. Tích hợp và ablation
@@ -82,7 +85,7 @@ File: `conflict_selection.py`
 
 ## D. Lý thuyết
 
-Đã viết trong báo cáo: mục 4.5 (`ky_thuat_thiet_ke.tex`), 6.1 (`mdd.tex`), 6.2 (`uu_tien_xung_dot.tex`), 6.3 (`chung_minh_cai_tien.tex`), đều nằm trong `M3/report/`. Các ô ở D.1 để tự đánh dấu khi đã hiểu và giải thích lại được.
+Đã viết trong báo cáo: mục 4.5 giải thích bằng ví dụ và hình (`M3/report/prioritized_conflicts.tex`). Chứng minh kiểu toán không còn trong báo cáo, giữ ở `M3/report/chung_minh_chi_tiet.tex` kèm bảng đối chiếu với mục 4.5 và cách khôi phục. Các ô ở D.1 để tự đánh dấu khi đã hiểu và giải thích lại được.
 
 ### D.1. Kiến thức nền
 
@@ -107,7 +110,7 @@ Chỉ cần hiểu, không phải viết vào báo cáo phần M3. Mọi chứng
 - [x] Chứng minh: còn một cardinal thì không có lời giải ở chi phí của node đó, và cardinal không tự mất ở các node con cùng chi phí.
 - [x] Giải thích vì sao tách cardinal trước làm cây nhỏ hơn, và khi nào quy tắc không giúp được.
 - [x] Độ phức tạp của phân loại, chọn conflict và bộ nhớ đệm MDD.
-- [x] Phân tích như một kỹ thuật thiết kế thuật toán (mục 4.5).
+- [x] Phân tích như một kỹ thuật thiết kế thuật toán (mục 4.5.10).
 
 ### D.4. Đối chiếu 6 điểm bắt buộc
 
@@ -124,11 +127,11 @@ Mục 3.2 của đề yêu cầu báo cáo trả lời đủ 6 điểm. Phần M
 
 ## E. Báo cáo và video
 
-Báo cáo, phần Extensions:
+Báo cáo, mục 4.5 và 5.3:
 
 - [x] Đưa nội dung phần D vào báo cáo, theo bố cục: vấn đề, ý tưởng, mã giả, ví dụ, chứng minh, độ phức tạp.
 - [x] Vẽ hình cho ví dụ: một MDD, ba loại conflict, hai cây ràng buộc có và không có ưu tiên.
-- [ ] Viết `M3/report/ablation.tex` (mục 6.4) khi có số liệu: bàn luận kết quả, kèm kiểm định Wilcoxon khi kết luận CBS+PC tốt hơn CBS.
+- [ ] Viết `M3/report/ablation.tex` (mục 5.3) khi có số liệu: bàn luận kết quả, kèm kiểm định Wilcoxon khi kết luận CBS+PC tốt hơn CBS.
 - [x] Ghi nguồn paper.
 - [ ] Điền dòng M3 trong bảng khai báo sử dụng AI (phụ lục của `main.tex`).
 
