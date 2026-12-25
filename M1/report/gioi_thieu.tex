@@ -1,0 +1,36 @@
+% M1 - Section 1.1: the problem, why it matters, goals and scope of the report.
+\subsubsection{Bài toán}
+Multi-Agent Path Finding (MAPF, tìm đường cho nhiều agent) là bài toán tìm đường đi cho $k$ agent trên cùng một đồ thị. Mỗi agent có một điểm xuất phát và một đích riêng. Các agent di chuyển cùng lúc và không được va chạm nhau: không có hai agent nào ở cùng một đỉnh tại cùng một thời điểm, và không có hai agent nào đổi chỗ cho nhau qua cùng một cạnh~\cite{stern2019mapf}. Trong số các lời giải không va chạm, ta cần lời giải có chi phí nhỏ nhất. Báo cáo này dùng chi phí sum-of-costs, tức tổng thời gian đến đích của mọi agent. Định nghĩa hình thức được trình bày ở Mục~\ref{muc:dinh_nghia}.
+
+Tìm đường ngắn nhất cho một agent là bài toán dễ, giải được bằng BFS hoặc A*~\cite{hart1968astar}. Khó khăn của MAPF nằm ở chỗ các agent ràng buộc lẫn nhau. Đường ngắn nhất của agent này có thể chắn đường của agent khác, nên có agent phải chờ hoặc đi vòng. Chọn agent nào nhường, nhường ở đâu và lúc nào là một bài toán tổ hợp. Số trạng thái chung của $k$ agent trên đồ thị $n$ đỉnh có thể lên tới $n^k$.
+
+\subsubsection{Động lực}
+MAPF là mô hình lõi của nhiều hệ thống thực tế. Ví dụ quen thuộc nhất là kho hàng tự động, nơi hàng trăm robot chở kệ hàng di chuyển trên một mặt sàn dạng lưới~\cite{wurman2008warehouse}. Bài toán cũng xuất hiện trong trò chơi điện tử, điều phối giao thông và robot~\cite{stern2019mapf}. Trong các hệ thống này, đường đi ngắn hơn nghĩa là robot xong việc sớm hơn. Mặt khác, thời gian tính toán bị giới hạn, vì robot không thể đứng chờ lâu.
+
+Hai yêu cầu này mâu thuẫn nhau. Tìm lời giải tối ưu cho MAPF là bài toán NP-hard~\cite{yu2013structure} (Mục~\ref{muc:do_kho}), nên mọi thuật toán tối ưu đã biết đều có thời gian chạy tăng theo hàm mũ trong trường hợp xấu nhất. Vì vậy có hai hướng cùng được quan tâm:
+\begin{itemize}[nosep]
+  \item \textbf{Tối ưu.} Conflict-Based Search (CBS)~\cite{sharon2015cbs} luôn trả về lời giải có chi phí nhỏ nhất, nhưng chỉ giải kịp khi số agent còn ít.
+  \item \textbf{Bounded-suboptimal.} ECBS~\cite{barer2014ecbs} và EECBS~\cite{li2021eecbs} nhận một hệ số $w \ge 1$ và bảo đảm chi phí không quá $w$ lần tối ưu. Đổi lại, chúng giải được nhiều agent hơn trong cùng thời gian.
+\end{itemize}
+
+\subsubsection{Mục tiêu}
+Báo cáo có bốn mục tiêu:
+\begin{enumerate}[nosep]
+  \item Tự cài đặt CBS, ECBS và EECBS bằng Python, không dùng mã của tác giả cho phần lõi thuật toán.
+  \item Phân tích các thuật toán: độ khó của bài toán, tính complete (đầy đủ) và optimal (tối ưu) của CBS, lý do focal search cho cận $w$, độ phức tạp thời gian và bộ nhớ.
+  \item Đánh giá thực nghiệm trên MovingAI MAPF benchmark với ba bản đồ, số agent tăng dần và timeout 60 giây: success rate, runtime, sum-of-costs và độ lệch so với tối ưu.
+  \item Phân tích một cải tiến của CBS là Prioritized Conflicts~\cite{boyarski2015icbs} như một kỹ thuật thiết kế thuật toán, kèm ablation.
+\end{enumerate}
+
+\subsubsection{Phạm vi}
+Báo cáo giới hạn ở dạng MAPF cổ điển~\cite{stern2019mapf}:
+\begin{itemize}[nosep]
+  \item Bản đồ là lưới 4 hướng (lên, xuống, trái, phải), thời gian rời rạc. Mỗi bước, một agent chờ tại chỗ hoặc đi sang một ô kề.
+  \item Hai loại va chạm bị cấm là vertex conflict và edge conflict. Một agent được đi vào ô mà agent khác vừa rời đi trong cùng bước.
+  \item Agent đứng yên ở đích sau khi đến, và vẫn chiếm ô đó.
+  \item Hàm mục tiêu là sum-of-costs. Makespan được báo cáo như một số đo phụ.
+\end{itemize}
+Báo cáo không xét các biến thể như lifelong MAPF, $k$-robust hay agent có kích thước lớn.
+
+\subsubsection{Bố cục}
+Phần~\ref{sec:bai-toan} phát biểu bài toán và độ khó của nó. Phần~\ref{sec:thuat-toan} trình bày các thuật toán: space-time A*, CBS, focal search, ECBS và EECBS. Phần~\ref{sec:phan-tich} chứng minh tính đúng và phân tích độ phức tạp, gồm cả cải tiến Prioritized Conflicts. Phần~\ref{sec:thuc-nghiem} mô tả thiết lập và kết quả thực nghiệm. Phần~\ref{sec:ket-luan} nêu kết luận và hạn chế. Phụ lục ghi phân công và khai báo sử dụng công cụ AI.
