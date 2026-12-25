@@ -1,34 +1,31 @@
 % M2 - Section 1.2: related approaches to MAPF, a critical comparison, and why the report studies the CBS family.
-Các thuật toán MAPF được xếp theo loại bảo đảm về chất lượng lời giải: \emph{optimal} (cost đúng bằng $C^*$), \emph{bounded-suboptimal} (cost không quá $w\cdot C^*$ với một hệ số $w\ge 1$ cho trước) và \emph{không bảo đảm} (chỉ cần một lời giải hợp lệ). Hai khái niệm đầu được định nghĩa ở Mục~\ref{muc:dinh_nghia}. Một trục phân loại thứ hai là tính \emph{complete}: thuật toán có chắc chắn tìm ra lời giải khi instance có lời giải hay không. Mục này điểm qua ba nhóm, so sánh chúng, rồi giải thích vì sao báo cáo chọn họ thuật toán CBS.
+Một thuật toán MAPF trước hết được đánh giá qua điều nó \emph{bảo đảm} về chất lượng lời giải. Thuật toán \emph{tối ưu} (optimal) trả về lời giải có chi phí đúng bằng chi phí nhỏ nhất $C^*$. Thuật toán \emph{bounded-suboptimal} chấp nhận lời giải đắt hơn, nhưng không quá $w\cdot C^*$ với một hệ số $w\ge1$ cho trước. Nhóm thứ ba chỉ bảo đảm lời giải hợp lệ và không nói gì về chi phí. Lời giải và chi phí được định nghĩa ở Mục~\ref{muc:dinh_nghia}. Bên cạnh chất lượng, thuật toán còn được xét về tính \emph{đầy đủ} (complete): khi instance có lời giải, thuật toán có chắc chắn tìm ra hay không. Mục này lần lượt điểm qua ba nhóm, so sánh chúng, rồi giải thích vì sao báo cáo chọn họ thuật toán CBS.
 
-\subsubsection{Nhóm optimal}
+\subsubsection{Nhóm tối ưu}
+Các thuật toán tối ưu khác nhau chủ yếu ở chỗ chúng tìm kiếm trên không gian nào.
 \begin{itemize}[nosep]
-  \item \textbf{Tìm kiếm trên không gian chung.} Coi cả $k$ agent là một hệ duy nhất rồi chạy A*. Không gian có tới $n^k$ trạng thái, và mỗi trạng thái có tới $5^k$ trạng thái kề. Standley~\cite{standley2010finding} giảm số trạng thái kề bằng cách cho từng agent đi lần lượt (operator decomposition), và tách instance thành các nhóm agent không ảnh hưởng nhau (independence detection). M*~\cite{wagner2015subdimensional} lập kế hoạch riêng cho từng agent và chỉ ghép không gian của các agent tại chỗ chúng va chạm.
-  \item \textbf{ICTS}~\cite{sharon2013icts}. Tầng cao tìm trên các vector cost của từng agent; tầng thấp kiểm tra xem có bộ path nào không conflict với đúng các cost đó hay không, bằng Multi-valued Decision Diagram (MDD).
-  \item \textbf{CBS}~\cite{sharon2015cbs} (Mục~\ref{muc:cbs}). Tầng cao rẽ nhánh trên conflict, tầng thấp tìm path cho một agent. Các cải tiến như Prioritized Conflicts và bypass~\cite{boyarski2015icbs}, heuristic cho tầng cao~\cite{li2019improved} và symmetry reasoning~\cite{li2021symmetry} giảm mạnh kích thước cây ràng buộc mà vẫn giữ tính tối ưu.
-  \item \textbf{Quy về bài toán khác.} Dựng đồ thị mở rộng theo thời gian rồi giải bằng quy hoạch nguyên hoặc luồng~\cite{yu2013planning}, bằng SAT~\cite{surynek2016efficient}, hoặc bằng branch-and-cut-and-price~\cite{lam2019branch}.
+  \item \textbf{Tìm kiếm trên không gian trạng thái chung.} Cách trực tiếp nhất là coi cả $k$ agent như một hệ duy nhất rồi chạy A*. Mỗi trạng thái ghi vị trí của mọi agent, nên có tới $n^k$ trạng thái, và mỗi trạng thái có tới $5^k$ trạng thái kề, vì mỗi agent có năm lựa chọn: đứng chờ hoặc đi sang một trong bốn ô kề. Standley~\cite{standley2010finding} đề xuất hai kỹ thuật thu nhỏ không gian này. Kỹ thuật phân rã toán tử (operator decomposition) cho các agent lần lượt di chuyển trong một bước thời gian, nên mỗi trạng thái trung gian chỉ còn năm trạng thái kề. Kỹ thuật phát hiện độc lập (independence detection) tách các agent thành những nhóm không ảnh hưởng tới nhau rồi giải riêng từng nhóm. Thuật toán M*~\cite{wagner2015subdimensional} đi theo hướng ngược lại: lập kế hoạch riêng cho từng agent và chỉ ghép không gian của những agent thực sự va chạm.
+  \item \textbf{Increasing Cost Tree Search (ICTS)}~\cite{sharon2013icts}. Thay vì tìm trên vị trí, ICTS tìm trên chi phí. Tầng cao duyệt các vector chi phí, mỗi thành phần là chi phí cho phép của một agent. Tầng thấp kiểm tra xem có bộ path không va chạm nào với đúng các chi phí đó hay không, dựa trên Multi-valued Decision Diagram, một đồ thị biểu diễn gọn mọi path cùng chi phí của một agent.
+  \item \textbf{Conflict-Based Search (CBS)}~\cite{sharon2015cbs} (Mục~\ref{muc:cbs}). CBS tìm trên các conflict. Tầng thấp tìm path cho từng agent riêng lẻ. Mỗi khi hai agent va chạm, tầng cao rẽ thành hai nhánh, mỗi nhánh cấm một trong hai agent có mặt ở chỗ va chạm. Các cải tiến như ưu tiên conflict và bypass~\cite{boyarski2015icbs}, heuristic cho tầng cao~\cite{li2019improved} và symmetry reasoning~\cite{li2021symmetry} thu nhỏ đáng kể cây ràng buộc mà vẫn giữ tính tối ưu.
+  \item \textbf{Quy về bài toán khác.} Ta có thể dựng một đồ thị mở rộng theo thời gian, mỗi đỉnh là một cặp gồm ô và thời điểm, rồi giải MAPF như một bài toán quy hoạch nguyên hoặc bài toán luồng trên mạng~\cite{yu2013planning}, như một bài toán thỏa mãn mệnh đề logic~\cite{surynek2016efficient}, hoặc bằng phương pháp branch-and-cut-and-price~\cite{lam2019branch}.
 \end{itemize}
 
 \subsubsection{Nhóm bounded-suboptimal}
-Trong tìm kiếm cho một agent đã có hai cách kinh điển để đổi chất lượng lấy tốc độ, cả hai đều giữ cận $w$:
-\begin{itemize}[nosep]
-  \item \textbf{Weighted A*}~\cite{pohl1970heuristic} xếp node theo $g+w\cdot h$.
-  \item \textbf{Focal search}~\cite{pearl1982studies} giữ nguyên cận dưới $f_{\min}$ của A*, nhưng được phép chọn bất kỳ node nào có $f\le w\cdot f_{\min}$ theo một tiêu chí phụ tùy ý (Mục~\ref{muc:focal_search}).
-\end{itemize}
-Explicit Estimation Search (EES)~\cite{thayer2011bounded} mở rộng focal search bằng một ước lượng không admissible của chi phí còn lại.
+Ý tưởng của nhóm này bắt nguồn từ bài toán tìm đường cho một agent. A* phải chứng minh lời giải là tối ưu nên phải mở rất nhiều node. Nếu chỉ cần lời giải không quá $w$ lần tối ưu thì có thể dừng sớm hơn nhiều. Có hai cách kinh điển làm điều này, và cả hai đều giữ được cận $w$. Weighted A*~\cite{pohl1970heuristic} phóng đại heuristic, xếp node theo $g+w\cdot h$ thay vì $g+h$. Focal search~\cite{pearl1982studies} vẫn theo dõi thứ tự của A* để luôn biết một cận dưới của chi phí tối ưu, nhưng được phép mở rộng bất kỳ node nào có chi phí ước lượng không quá $w$ lần cận dưới đó, chọn theo một tiêu chí phụ tùy ý (Mục~\ref{muc:focal_search}). Explicit Estimation Search~\cite{thayer2011bounded} mở rộng focal search bằng một ước lượng thứ hai của chi phí còn lại, được phép đoán cao hơn thực tế.
 
-Áp vào MAPF, weighted A* trên không gian chung vẫn phải đối mặt với $5^k$ trạng thái kề. Barer và cộng sự~\cite{barer2014ecbs} đưa focal search vào CBS: BCBS dùng focal search ở cả hai tầng với hai hệ số riêng, còn ECBS dùng một hệ số chung và lấy tổng các cận dưới của tầng thấp làm cận dưới cho tầng cao (Mục~\ref{muc:ecbs}). EECBS~\cite{li2021eecbs} thay focal search ở tầng cao của ECBS bằng EES (Mục~\ref{muc:eecbs}), và kết hợp được với các cải tiến của CBS kể trên.
+Đưa các ý tưởng này vào MAPF không đơn giản, vì weighted A* trên không gian chung vẫn phải đối mặt với $5^k$ trạng thái kề. Barer và cộng sự~\cite{barer2014ecbs} chọn cách đưa focal search vào CBS. Thuật toán Bounded CBS của họ dùng focal search ở cả hai tầng với hai hệ số riêng. Thuật toán ECBS (Enhanced CBS) chỉ dùng một hệ số chung, và lấy tổng các cận dưới do tầng thấp tìm được làm cận dưới cho tầng cao (Mục~\ref{muc:ecbs}). Sau đó, EECBS (Explicit Estimation CBS)~\cite{li2021eecbs} thay focal search ở tầng cao của ECBS bằng Explicit Estimation Search (Mục~\ref{muc:eecbs}). EECBS cũng kết hợp được với các cải tiến của CBS kể trên.
 
 \subsubsection{Nhóm không bảo đảm chất lượng}
+Khi số agent lên tới hàng nghìn, người ta thường bỏ bảo đảm về chi phí để đổi lấy tốc độ.
 \begin{itemize}[nosep]
-  \item \textbf{Prioritized planning}~\cite{erdmann1987multiple,silver2005cooperative}. Lập kế hoạch cho từng agent theo một thứ tự ưu tiên; agent sau tránh path của các agent trước. Nhanh, nhưng chất lượng phụ thuộc thứ tự, và có thể thất bại dù instance có lời giải. PBS~\cite{ma2019searching} tìm kiếm trên chính các thứ tự ưu tiên.
-  \item \textbf{Dựa trên luật.} Push and Swap~\cite{luna2011push} di chuyển agent bằng các thao tác cục bộ (đẩy, đổi chỗ) và chạy trong thời gian đa thức, nhưng path thường dài hơn tối ưu nhiều.
-  \item \textbf{PIBT và LaCAM}~\cite{okumura2022priority,okumura2023lacam}. Quyết định từng bước thời gian một cho mọi agent, với cơ chế kế thừa độ ưu tiên. LaCAM bọc PIBT trong một tìm kiếm lười để có tính complete. Giải được instance có hàng nghìn agent trong vài giây.
-  \item \textbf{Large Neighborhood Search}~\cite{li2022mapf}. Bắt đầu từ một bộ path còn conflict hoặc chưa tốt, rồi lặp lại việc chọn một nhóm nhỏ agent và lập lại path cho nhóm đó.
+  \item \textbf{Lập kế hoạch theo thứ tự ưu tiên}~\cite{erdmann1987multiple,silver2005cooperative}. Các agent được lập kế hoạch lần lượt theo một thứ tự cố định, và agent sau phải tránh path của mọi agent trước. Cách này nhanh, nhưng chất lượng phụ thuộc vào thứ tự đã chọn, và thuật toán có thể thất bại dù instance có lời giải. Priority-Based Search~\cite{ma2019searching} khắc phục một phần bằng cách tìm kiếm trên chính các thứ tự ưu tiên.
+  \item \textbf{Thuật toán dựa trên luật.} Push and Swap~\cite{luna2011push} di chuyển agent bằng những thao tác cục bộ như đẩy một agent ra khỏi đường hoặc đổi chỗ hai agent. Thuật toán chạy trong thời gian đa thức, nhưng path thường dài hơn tối ưu nhiều.
+  \item \textbf{PIBT và LaCAM}~\cite{okumura2022priority,okumura2023lacam}. PIBT (Priority Inheritance with Backtracking) quyết định bước kế tiếp của mọi agent cùng lúc, từng bước thời gian một; khi một agent bị chặn, nó truyền độ ưu tiên của mình cho agent đang chắn đường. LaCAM (Lazy Constraints Addition search for MAPF) đặt PIBT bên trong một quá trình tìm kiếm lười để có tính đầy đủ. Hai thuật toán này giải được instance có hàng nghìn agent trong vài giây.
+  \item \textbf{Large Neighborhood Search}~\cite{li2022mapf}. Thuật toán bắt đầu từ một bộ path còn conflict hoặc còn đắt, rồi lặp lại việc chọn một nhóm nhỏ agent và lập lại path cho riêng nhóm đó.
 \end{itemize}
 
 \subsubsection{So sánh}
-Bảng~\ref{m2:tab:huong} tóm tắt ba nhóm. Cột quy mô chỉ mang tính định tính, theo các bài báo gốc trên MovingAI benchmark~\cite{stern2019mapf}: con số thật phụ thuộc mạnh vào bản đồ và giới hạn thời gian.
+Bảng~\ref{m2:tab:huong} đặt ba nhóm cạnh nhau. Cột quy mô chỉ mang tính định tính, lấy theo các bài báo gốc trên bộ benchmark MovingAI~\cite{stern2019mapf}; con số thật phụ thuộc nhiều vào bản đồ và giới hạn thời gian.
 
 \begin{table}[H]
 \centering\small
@@ -38,29 +35,29 @@ Bảng~\ref{m2:tab:huong} tóm tắt ba nhóm. Cột quy mô chỉ mang tính đ
 \hline
 \textbf{Nhóm} & \textbf{Ví dụ} & \textbf{Chất lượng} & \textbf{Quy mô} & \textbf{Điểm yếu chính}\\
 \hline
-Optimal & A*+OD+ID, M*, ICTS, CBS, SAT, BCP & $=C^*$ & hàng chục agent & Thời gian tăng theo hàm mũ khi agent tương tác nhiều\\
+Tối ưu & A* trên không gian chung, M*, ICTS, CBS, quy hoạch nguyên, thỏa mãn mệnh đề, branch-and-cut-and-price & $=C^*$ & hàng chục agent & Thời gian tăng theo hàm mũ khi các agent cản nhau nhiều\\
 \hline
-Bounded-suboptimal & ECBS, EECBS & $\le w\cdot C^*$ & hàng trăm agent & Vẫn hàm mũ trong trường hợp xấu nhất; phải chọn $w$\\
+Bounded-suboptimal & ECBS, EECBS & $\le w\cdot C^*$ & hàng trăm agent & Vẫn là hàm mũ trong trường hợp xấu nhất; người dùng phải chọn $w$\\
 \hline
-Không bảo đảm & Prioritized, PBS, PIBT, LaCAM, LNS & không biết & hàng nghìn agent & Không biết lời giải cách tối ưu bao xa; một số không complete\\
+Không bảo đảm & Theo thứ tự ưu tiên, Priority-Based Search, PIBT, LaCAM, Large Neighborhood Search & không biết & hàng nghìn agent & Không biết lời giải cách tối ưu bao xa; một số thuật toán không đầy đủ\\
 \hline
 \end{tabularx}
 \end{table}
 
-Một số nhận xét có phản biện:
+Từ bảng có thể rút ra bốn nhận xét.
 \begin{itemize}[nosep]
-  \item \textbf{Không có hướng nào thắng ở mọi nơi.} Bảo đảm chất lượng mạnh hơn thì phải trả bằng thời gian, vì MAPF tối ưu là NP-hard (Mục~\ref{muc:do_kho}). Với makespan, ngay cả việc xấp xỉ trong hệ số nhỏ hơn $4/3$ cũng là NP-hard~\cite{ma2016multi}. Như vậy chọn hướng nào là chọn một điểm trên đường đánh đổi giữa thời gian và chất lượng.
-  \item \textbf{Phương pháp quy về SAT hoặc quy hoạch nguyên} mạnh trên bản đồ nhỏ và đông agent, nơi các thuật toán tìm kiếm phải rẽ nhánh rất nhiều. Đổi lại, mô hình lớn dần theo kích thước bản đồ và số bước thời gian, nên khó dùng khi bản đồ lớn và path dài.
-  \item \textbf{Nhóm không bảo đảm} là lựa chọn duy nhất ở quy mô hàng nghìn agent. Tuy vậy, khi chỉ có một lời giải, ta không biết nó tốt tới đâu. Bounded-suboptimal trả lời được câu hỏi đó: cận dưới $\mathit{lb}$ đi kèm lời giải cho biết tỉ số $\mathrm{SoC}/C^*$ không quá $\mathrm{SoC}/\mathit{lb}\le w$.
-  \item \textbf{Weighted A* trên không gian chung} giữ được cận $w$ nhưng không bỏ được sự bùng nổ $5^k$. Cận $w$ chỉ thực sự có lợi khi đi cùng một cách phân rã bài toán, như cây ràng buộc của CBS.
+  \item \textbf{Không có hướng nào tốt nhất ở mọi nơi.} Bảo đảm chất lượng càng mạnh thì càng phải trả giá bằng thời gian, vì tìm lời giải MAPF tối ưu là bài toán NP-hard (Mục~\ref{muc:do_kho}). Với hàm mục tiêu makespan, ngay cả việc xấp xỉ trong hệ số nhỏ hơn $4/3$ cũng là NP-hard~\cite{ma2016multi}. Chọn một hướng vì thế là chọn một điểm trên đường đánh đổi giữa thời gian và chất lượng.
+  \item \textbf{Quy về bài toán khác mạnh ở nơi tìm kiếm yếu.} Các phương pháp này hiệu quả trên bản đồ nhỏ và đông agent, nơi các thuật toán tìm kiếm phải rẽ nhánh rất nhiều. Đổi lại, kích thước mô hình tăng theo kích thước bản đồ và số bước thời gian, nên chúng khó dùng khi bản đồ lớn và path dài.
+  \item \textbf{Biết được lời giải tốt tới đâu là một lợi thế thật.} Nhóm không bảo đảm là lựa chọn duy nhất ở quy mô hàng nghìn agent, nhưng khi chỉ có lời giải trong tay, ta không biết nó tốt tới đâu. ECBS và EECBS trả về thêm một cận dưới của $C^*$. Chia chi phí của lời giải cho cận dưới này cho một chặn trên của tỉ số với tối ưu, và chặn đó không vượt quá $w$.
+  \item \textbf{Cận $w$ chỉ có ích khi đi cùng một cách phân rã bài toán.} Weighted A* trên không gian chung giữ được cận $w$ nhưng không tránh được sự bùng nổ $5^k$ trạng thái kề. ECBS và EECBS hiệu quả vì chúng đặt cận $w$ lên cây ràng buộc của CBS, nơi bài toán đã được tách thành các bài toán tìm đường cho từng agent.
 \end{itemize}
 
 \subsubsection{Vì sao chọn họ CBS}
-Đề bài yêu cầu CBS và ECBS hoặc EECBS. Ngoài lý do đó, họ thuật toán này có bốn ưu điểm cho mục tiêu của báo cáo:
+Đề bài yêu cầu cài đặt CBS cùng với ECBS hoặc EECBS. Ngoài yêu cầu đó, họ thuật toán này có bốn ưu điểm phù hợp với mục tiêu của báo cáo.
 \begin{enumerate}[nosep]
-  \item \textbf{Phân rã theo conflict.} Chi phí của CBS phụ thuộc vào số conflict phải giải, không phụ thuộc trực tiếp vào $n^k$. Khi các agent ít cản nhau, thuật toán gần như chỉ chạy $k$ lần tìm đường cho một agent.
-  \item \textbf{Một khung, nhiều mức bảo đảm.} CBS, ECBS và EECBS cùng dựng một cây ràng buộc và chỉ khác nhau ở quy tắc chọn node để mở rộng. ECBS và EECBS còn dùng chung tầng thấp. So sánh ba thuật toán vì thế là một ablation có kiểm soát: mọi khác biệt về kết quả đến từ thiết kế của tầng cao.
-  \item \textbf{Cải tiến dùng lại được.} Các cải tiến của CBS (Phần~\ref{sec:mo-rong}) gắn được vào cả ECBS và EECBS~\cite{li2021eecbs}.
-  \item \textbf{Có cận dưới.} ECBS và EECBS trả về cả lời giải lẫn một cận dưới của $C^*$, kể cả khi hết thời gian. Nhờ đó đo được optimality gap trên cả những instance mà CBS không giải kịp (Mục~\ref{muc:optimality_gap}).
+  \item \textbf{Chi phí tỉ lệ với mức độ va chạm.} Chi phí của CBS phụ thuộc vào số conflict phải giải chứ không trực tiếp vào $n^k$. Khi các agent ít cản nhau, CBS gần như chỉ chạy $k$ lần tìm đường cho một agent.
+  \item \textbf{Một khung chung cho nhiều mức bảo đảm.} CBS, ECBS và EECBS dựng cùng một cây ràng buộc và chỉ khác nhau ở cách chọn node để mở rộng; ECBS và EECBS còn dùng chung tầng thấp. So sánh ba thuật toán vì thế là một thí nghiệm có kiểm soát: mọi khác biệt trong kết quả đều đến từ thiết kế của tầng cao.
+  \item \textbf{Các cải tiến dùng lại được.} Những cải tiến của CBS ở Phần~\ref{sec:mo-rong} gắn được vào cả ECBS và EECBS~\cite{li2021eecbs}.
+  \item \textbf{Luôn có cận dưới.} ECBS và EECBS trả về một cận dưới của $C^*$ ngay cả khi hết thời gian. Nhờ đó, báo cáo đo được khoảng cách tới tối ưu (optimality gap) cả trên những instance mà CBS không giải kịp (Mục~\ref{muc:optimality_gap}).
 \end{enumerate}
-Họ thuật toán này cũng có điểm yếu đã biết. Khi nhiều agent cùng đi qua một hành lang hẹp, các conflict đối xứng làm cây ràng buộc tăng theo hàm mũ; symmetry reasoning~\cite{li2021symmetry} được đề xuất chính cho trường hợp này. Ngoài ra, giống CBS, ECBS và EECBS không chứng minh được một instance là vô nghiệm (Mục~\ref{muc:chung_minh_can_w}).
+Họ thuật toán này cũng có những điểm yếu đã biết. Khi nhiều agent cùng đi qua một hành lang hẹp, các conflict đối xứng làm cây ràng buộc tăng theo hàm mũ; symmetry reasoning~\cite{li2021symmetry} được đề xuất chính cho trường hợp này. Ngoài ra, giống CBS, ECBS và EECBS nói chung không chứng minh được một instance là vô nghiệm (Mục~\ref{muc:chung_minh_can_w}).

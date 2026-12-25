@@ -1,103 +1,107 @@
 % M2 - Section 4.4: time and memory of ECBS and EECBS; why EECBS often expands fewer nodes (required point 3.2-3).
-Mục này phân tích thời gian và bộ nhớ của ECBS và EECBS, gắn với cấu trúc dữ liệu trong \texttt{M2/}, rồi so với CBS ở Mục~\ref{muc:do_phuc_tap_cbs}. Ký hiệu: $n$ là số ô đi được, $k$ là số agent, $W=w\cdot C^*$. Với một node $N$ của cây ràng buộc: $L=\sum_j c(\pi_j)$ là tổng độ dài các path, $h_c$ là số conflict, $\delta$ là độ sâu. $M$ là số node đã sinh ở tầng cao.
+Mục này phân tích thời gian và bộ nhớ của ECBS và EECBS dựa trên các cấu trúc dữ liệu trong thư mục \texttt{M2/}, rồi so sánh với CBS ở Mục~\ref{muc:do_phuc_tap_cbs}. Thông điệp chính như sau. Tổng thời gian bằng số node được mở rộng nhân với chi phí của một lần mở rộng. Chi phí một lần mở rộng là đa thức và chủ yếu nằm ở hai lần gọi tầng thấp. Số node được mở rộng thì có thể là hàm mũ trong trường hợp xấu nhất, và hệ số $w$ không cải thiện cận xấu nhất này. Lợi ích của $w$ nằm ở thực tế: thuật toán được phép dừng sớm hơn nhiều.
+
+Mục này dùng các ký hiệu sau: $n$ là số ô đi được, $k$ là số agent, và $W=w\cdot C^*$. Với một node $N$ của cây ràng buộc, $L=\sum_j c(\pi_j)$ là tổng độ dài các path, $h_c$ là số conflict và $\delta$ là độ sâu của node. $M$ là số node đã sinh ở tầng cao, và $m$ là số constraint của agent đang được lập path.
 
 \subsubsection{Tầng thấp}
-Theo chứng minh Định lý~\ref{m2:thm:day-du}, mọi node được mở rộng có $\mathit{cost}\le W$. Khi lập path cho một node con, mọi constraint có thời điểm $t_c\le W$, và mọi agent khác tới đích không muộn hơn $W$. Do đó $S\le W+1$, giới hạn thời gian $H=S+n\le W+n+1$, và số trạng thái của một lần gọi tầng thấp là
+Cận trên cho một lần gọi tầng thấp đến từ giới hạn thời gian $H$. Theo chứng minh Định lý~\ref{m2:thm:day-du}, mọi node được mở rộng có $\mathit{cost}\le W$. Vì vậy, khi lập path cho một node con, mọi constraint có thời điểm không quá $W$, và mọi agent khác tới đích không muộn hơn $W$. Do đó $S\le W+1$, $H=S+n\le W+n+1$, và số trạng thái mà một lần gọi sinh ra là
 \[
   Z\ \le\ 2n(H+1)\ =\ O\bigl(n(W+n)\bigr).
 \]
-Thừa số 2 đến từ node ``dừng ở đích'' tách riêng.
+Thừa số 2 tính cả các node ``dừng ở đích'' được sinh thêm. Bảng~\ref{m2:tab:pt-low} liệt kê chi phí của từng việc trong một lần gọi.
 
 \begin{table}[H]
 \centering\small
-\caption{Chi phí của một lần gọi tầng thấp. $Z$: số trạng thái được sinh; $L$: tổng độ dài path của các agent khác.}
+\caption{Chi phí của một lần gọi tầng thấp. $Z$ là số trạng thái được sinh, $L$ là tổng độ dài path của các agent khác.}
 \label{m2:tab:pt-low}
 \begin{tabularx}{\textwidth}{|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}p{4.2cm}|l|l|}
 \hline
 \textbf{Việc} & \textbf{Cấu trúc dữ liệu} & \textbf{Thời gian} & \textbf{Bộ nhớ}\\
 \hline
-Khoảng cách tới đích & BFS, lưu lại theo đích & $O(n)$, một lần mỗi agent & $O(n)$\\
+Khoảng cách tới đích & Tìm kiếm theo chiều rộng, lưu lại theo đích & $O(n)$, một lần mỗi agent & $O(n)$\\
 \hline
-Dựng CAT & bảng băm; mỗi ô một danh sách thời điểm đã sắp & $O(L\log L)$ & $O(L)$\\
+Dựng bảng tránh conflict & Bảng băm; mỗi ô có một danh sách thời điểm đã sắp xếp & $O(L\log L)$ & $O(L)$\\
 \hline
-Kiểm tra constraint & hai tập băm (đỉnh, cạnh) & $O(1)$ mỗi bước & $O(m)$\\
+Kiểm tra constraint & Hai tập băm, cho đỉnh và cho cạnh & $O(1)$ mỗi bước & $O(m)$\\
 \hline
-$\mathrm{vertex}$, $\mathrm{move}$ & tra bảng băm; mỗi ô có tối đa một agent đứng ở đích & $O(1)$ & --\\
+Phép đếm $\mathrm{vertex}$ và $\mathrm{move}$ & Tra bảng băm; mỗi ô có tối đa một agent đứng yên ở đích & $O(1)$ & --\\
 \hline
-$\mathrm{future}$ & tìm nhị phân trong danh sách thời điểm & $O(\log L)$ & --\\
+Phép đếm $\mathrm{future}$ & Tìm nhị phân trong danh sách thời điểm & $O(\log L)$ & --\\
 \hline
-OPEN, WAIT, FOCAL & ba binary heap, xóa lười & $O(\log Z)$ mỗi lần đẩy & $O(Z)$\\
+OPEN, WAIT, FOCAL & Ba binary heap, xóa lười & $O(\log Z)$ mỗi lần đẩy & $O(Z)$\\
 \hline
 \textbf{Cả lần gọi} & & $O\bigl(Z(\log Z+\log L)+L\log L\bigr)$ & $O(Z+L)$\\
 \hline
 \end{tabularx}
 \end{table}
 
-Mỗi trạng thái được mở rộng không quá một lần và có không quá 5 node con. Một trạng thái có thể được đẩy vào FOCAL nhiều lần, mỗi lần với số conflict nhỏ hơn; trên thực tế số lần đẩy lại rất ít. So với space-time A* của CBS, bậc của cận trên là như nhau, với $C^*$ thay bằng $W$. Khác biệt nằm ở thực tế: với $w>1$, focal search chạy theo số conflict nên có thể mở nhiều trạng thái hơn A* (đi vòng, chờ), đổi lại path ít conflict hơn và cây ràng buộc nhỏ hơn.
+Mỗi trạng thái được mở rộng không quá một lần và có không quá 5 node con. Một trạng thái có thể được đẩy vào FOCAL nhiều lần, mỗi lần với số conflict nhỏ hơn, nhưng trên thực tế số lần đẩy lại rất ít. So với space-time A* của CBS, cận trên có cùng bậc, chỉ khác ở chỗ $C^*$ được thay bằng $W$. Khác biệt nằm ở thực tế: với $w>1$, focal search đi theo số conflict nên có thể mở nhiều trạng thái hơn A*, chẳng hạn khi đi vòng hoặc đứng chờ. Đổi lại, path ít conflict hơn và cây ràng buộc nhỏ hơn.
 
 \subsubsection{Một lần mở rộng ở tầng cao}
+Bảng~\ref{m2:tab:pt-high} liệt kê chi phí của một lần mở rộng node ở tầng cao, khi node đó sinh ra hai node con.
+
 \begin{table}[H]
 \centering\small
-\caption{Chi phí một lần mở rộng node ở tầng cao (hai node con).}
+\caption{Chi phí một lần mở rộng node ở tầng cao, với hai node con.}
 \label{m2:tab:pt-high}
 \begin{tabularx}{\textwidth}{|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}p{4.4cm}|l|}
 \hline
 \textbf{Việc} & \textbf{Cấu trúc dữ liệu} & \textbf{Thời gian}\\
 \hline
-Chọn node (ECBS) & ba binary heap, xóa lười & $O(\log M)$ khấu hao\\
+Chọn node ở ECBS & Ba binary heap, xóa lười & $O(\log M)$ khấu hao\\
 \hline
-Chọn node (EECBS) & ba binary heap và danh sách sắp theo $\hat f$ & $O(\log M)$ khấu hao, cộng số node vào FOCAL\\
+Chọn node ở EECBS & Ba binary heap và danh sách sắp theo $\hat f$ & $O(\log M)$ khấu hao, cộng số node được thêm vào FOCAL\\
 \hline
-Lấy conflict sớm nhất & danh sách đã sắp & $O(1)$\\
+Lấy conflict sớm nhất & Danh sách đã sắp xếp & $O(1)$\\
 \hline
-Gom constraint của agent & con trỏ tới node cha & $O(\delta)$ mỗi node con\\
+Gom constraint của agent & Con trỏ tới node cha & $O(\delta)$ mỗi node con\\
 \hline
-Dựng CAT và gọi tầng thấp & Bảng~\ref{m2:tab:pt-low} & $O\bigl(Z(\log Z+\log L)+L\log L\bigr)$ mỗi node con\\
+Dựng bảng tránh conflict và gọi tầng thấp & Bảng~\ref{m2:tab:pt-low} & $O\bigl(Z(\log Z+\log L)+L\log L\bigr)$ mỗi node con\\
 \hline
-Sao chép mảng path và $\mathit{lb}_i$ & mảng $k$ phần tử & $O(k)$ mỗi node con\\
+Sao chép mảng path và mảng $\mathit{lb}_i$ & Mảng $k$ phần tử & $O(k)$ mỗi node con\\
 \hline
-Tìm conflict & bảng băm theo $(v,t)$, theo cạnh, theo đích & $O(L+h_c\log h_c)$ mỗi node con\\
+Tìm conflict & Bảng băm theo $(v,t)$, theo cạnh và theo ô đích & $O(L+h_c\log h_c)$ mỗi node con\\
 \hline
 Thêm node con & ECBS: ba heap; EECBS: ba heap và chèn vào danh sách & $O(\log M)$; EECBS thêm $O(M)$\\
 \hline
-Tính $\hat h$, cập nhật sai số (EECBS) & hai tổng và một bộ đếm & $O(1)$\\
+Tính $\hat h$ và cập nhật sai số ở EECBS & Hai tổng và một bộ đếm & $O(1)$\\
 \hline
 \end{tabularx}
 \end{table}
 
-Phần tốn nhất là hai lần gọi tầng thấp, giống CBS. Hàm tìm conflict đọc mỗi path một lần và đánh chỉ mục theo $(v,t)$ khi agent còn di chuyển, theo ô đích khi agent đã dừng. Chi phí $O(L)$ cùng bậc với việc dò lại một agent với $k-1$ agent kia ở Mục~\ref{muc:do_phuc_tap_cbs}. Phép chèn vào danh sách sắp theo $\hat f$ của EECBS là $O(M)$ vì phải dịch mảng; với $M$ tới khoảng $10^5$ node trong các lần chạy của nhóm, phép dịch này nhỏ so với một lần gọi tầng thấp.
+Giống CBS, phần tốn nhất là hai lần gọi tầng thấp. Hàm tìm conflict đọc mỗi path một lần, đánh chỉ mục theo $(v,t)$ khi agent còn di chuyển và theo ô đích khi agent đã dừng. Chi phí $O(L)$ của nó cùng bậc với việc dò một agent với $k-1$ agent còn lại ở Mục~\ref{muc:do_phuc_tap_cbs}. Phép chèn vào danh sách sắp theo $\hat f$ của EECBS tốn $O(M)$ vì phải dịch mảng; với $M$ tới khoảng $10^5$ node trong các lần chạy của nhóm, phép dịch này nhỏ so với một lần gọi tầng thấp.
 
-\paragraph{Profiling.} Ở bản đầu tiên, hàm tìm conflict duyệt mọi agent ở mọi thời điểm, tốn $O(k\cdot\max_j c(\pi_j))$ mỗi node, và chiếm 54\% thời gian chạy trên một instance 60 agent của lưới $32\times32$ có 20\% vật cản. Sau khi viết lại theo cách trên, tổng thời gian giảm từ 1,52~s xuống 0,90~s. Bản mới được so với cách duyệt ngây thơ trên 300 bộ path ngẫu nhiên trong \texttt{test\_conflicts.py}. Profiling đầy đủ theo số agent là phần của Mục~\ref{muc:scaling_profiling}.
+\paragraph{Đo thời gian từng phần.} Ở bản cài đặt đầu tiên, hàm tìm conflict duyệt mọi agent ở mọi thời điểm, tốn $O(k\cdot\max_j c(\pi_j))$ mỗi node. Profiling trên một instance 60 agent của lưới $32\times32$ có 20\% vật cản cho thấy hàm này chiếm 54\% thời gian chạy. Sau khi viết lại theo cách trên, tổng thời gian giảm từ 1,52 giây xuống 0,90 giây. Bản mới được đối chiếu với cách duyệt trực tiếp trên 300 bộ path ngẫu nhiên trong tệp \texttt{test\_conflicts.py}. Profiling đầy đủ theo số agent thuộc Mục~\ref{muc:scaling_profiling}.
 
-\paragraph{Bộ nhớ.} Một node lưu một constraint, một con trỏ tới node cha, mảng $k$ con trỏ path (path của agent không đổi được dùng chung với node cha), một path mới, mảng $k$ giá trị $\mathit{lb}_i$ và danh sách $h_c$ conflict: tổng $O(k+L_{\max}+h_c)$, với $L_{\max}$ là độ dài path dài nhất. Sau khi node được mở rộng, mảng path, mảng $\mathit{lb}_i$ và danh sách conflict được giải phóng (Mục~\ref{muc:ecbs}), nên node đã mở rộng chỉ còn $O(1)$. Tổng bộ nhớ tầng cao là $O\bigl(M_{\mathrm{open}}(k+L_{\max}+h_c)+M\bigr)$, với $M_{\mathrm{open}}$ là số node chưa mở rộng. EECBS lưu thêm mỗi node một mục trong danh sách sắp theo $\hat f$, tức $O(M)$.
+\paragraph{Bộ nhớ.} Một node lưu một constraint, một con trỏ tới node cha, một mảng $k$ con trỏ tới path, một path mới, một mảng $k$ giá trị $\mathit{lb}_i$ và danh sách $h_c$ conflict. Path của các agent không đổi được dùng chung với node cha, nên tổng bộ nhớ của một node là $O(k+L_{\max}+h_c)$, với $L_{\max}$ là độ dài của path dài nhất. Sau khi node được mở rộng, mảng path, mảng $\mathit{lb}_i$ và danh sách conflict được giải phóng (Mục~\ref{muc:ecbs}), nên node đã mở rộng chỉ còn chiếm $O(1)$. Tổng bộ nhớ ở tầng cao là $O\bigl(M_{\mathrm{open}}(k+L_{\max}+h_c)+M\bigr)$, với $M_{\mathrm{open}}$ là số node chưa mở rộng. EECBS lưu thêm cho mỗi node một mục trong danh sách sắp theo $\hat f$, tức thêm $O(M)$.
 
 \subsubsection{Kích thước cây ràng buộc}
-Tổng thời gian bằng số node được mở rộng nhân với chi phí một lần mở rộng; số node là phần quyết định. Chứng minh Định lý~\ref{m2:thm:day-du} cho cận
+Vì chi phí một lần mở rộng là đa thức, số node được mở rộng quyết định tổng thời gian. Chứng minh Định lý~\ref{m2:thm:day-du} cho cận
 \[
   \text{độ sâu}\ \le\ |U|\ \le\ 5kn(W+1),\qquad \text{số node}\ \le\ 2^{|U|+1}.
 \]
-Cận này hữu hạn nhưng là hàm mũ, và có cùng dạng với cận của CBS (Mục~\ref{muc:chung_minh_cbs}), với $C^*$ thay bằng $W\ge C^*$. Trong trường hợp xấu nhất, $w$ không giúp gì. Điều này phù hợp với lý thuyết: MAPF tối ưu là NP-hard (Mục~\ref{muc:do_kho}), và với makespan, ngay cả việc xấp xỉ trong hệ số nhỏ hơn $4/3$ cũng là NP-hard~\cite{ma2016multi}. Lợi ích của ECBS và EECBS là lợi ích thực nghiệm.
+Cận này hữu hạn nhưng là hàm mũ, và có cùng dạng với cận của CBS (Mục~\ref{muc:chung_minh_cbs}), với $C^*$ được thay bằng $W\ge C^*$. Trong trường hợp xấu nhất, $w$ không giúp gì. Điều này phù hợp với lý thuyết: tìm lời giải MAPF tối ưu là NP-hard (Mục~\ref{muc:do_kho}), và với hàm mục tiêu makespan, ngay cả việc xấp xỉ trong hệ số nhỏ hơn $4/3$ cũng là NP-hard~\cite{ma2016multi}. Lợi ích của ECBS và EECBS vì thế là lợi ích thực nghiệm.
 
-Lợi ích đó đến từ điều kiện dừng. CBS phải mở rộng \emph{mọi} node có cost nhỏ hơn $C^*$ trước khi được dừng. ECBS và EECBS có thể dừng ở node không conflict đầu tiên có $\mathit{cost}\le w\cdot\mathit{lb}_{\min}$, và không bắt buộc phải mở rộng node nào. Trường hợp tốt nhất là node gốc đã không còn conflict, như ví dụ $w=1{,}5$ ở Mục~\ref{muc:ecbs}. Khi $w$ tăng, FOCAL ở cả hai tầng rộng hơn: tầng thấp có thêm chỗ để đi vòng tránh conflict, node gốc ít conflict hơn, và tầng cao có nhiều node để chọn hơn. Bảng~\ref{m2:tab:sweep} cho thấy điều này: với 50 agent, trung vị số node ECBS mở rộng giảm từ 24,5 ($w=1{,}05$) xuống 13 ($w=1{,}1$) và 9,5 ($w=1{,}2$).
+Lợi ích đó đến từ điều kiện dừng. CBS phải mở rộng \emph{mọi} node có chi phí nhỏ hơn $C^*$ trước khi được dừng. ECBS và EECBS có thể dừng ở node không conflict đầu tiên có $\mathit{cost}\le w\cdot\mathit{lb}_{\min}$, và không bắt buộc phải mở rộng node nào. Trường hợp tốt nhất là node gốc đã không còn conflict, như ví dụ với $w=1{,}5$ ở Mục~\ref{muc:ecbs}. Khi $w$ tăng, FOCAL ở cả hai tầng rộng hơn: tầng thấp có thêm chỗ để đi vòng tránh conflict, node gốc ít conflict hơn, và tầng cao có nhiều node để chọn hơn. Bảng~\ref{m2:tab:sweep} cho thấy điều này: với 50 agent, trung vị số node mà ECBS mở rộng giảm từ 24,5 khi $w=1{,}05$ xuống 13 khi $w=1{,}1$ và 9,5 khi $w=1{,}2$.
 
 \subsubsection{Vì sao EECBS thường mở ít node hơn}
-Mỗi vòng lặp của EECBS chỉ tốn thêm một hằng số lần $O(\log M)$ so với ECBS, cộng phép chèn $O(M)$. Vì vậy EECBS chỉ nhanh hơn nếu nó mở rộng ít node hơn. Có ba cơ chế giúp điều đó.
+Mỗi vòng lặp của EECBS chỉ tốn thêm một hằng số lần $O(\log M)$ so với ECBS, cộng phép chèn $O(M)$. Vì vậy EECBS chỉ nhanh hơn khi nó mở rộng ít node hơn. Có ba cơ chế giúp điều đó.
 \begin{enumerate}[nosep,label=(\roman*)]
-  \item \emph{Nhìn cả chi phí tương lai.} ECBS chọn node chỉ theo $h_c$. Một node ít conflict nhưng có cost sát ngưỡng $w\cdot\mathit{lb}_{\min}$ thường sinh ra các node con vượt ngưỡng, vì mỗi lần giải conflict làm cost tăng. Các node con đó rời FOCAL, và ECBS phải quay lại chỗ khác. EECBS chỉ đưa vào FOCAL các node có lời giải \emph{dự đoán} $\hat f=\mathit{cost}+\hat h$ còn đủ rẻ, nên tránh được nhiều nhánh như vậy.
-  \item \emph{Nâng cận dưới trực tiếp.} Khi ngưỡng $w\cdot\mathit{lb}_{\min}$ là nút thắt, ECBS chỉ nâng $\mathit{lb}_{\min}$ một cách gián tiếp, khi node có $\mathit{lb}$ nhỏ nhất tình cờ được mở rộng. EECBS mở rộng ngay $N_C$, nâng $\mathit{lb}_{\min}$ và nới ngưỡng cho mọi node khác.
-  \item \emph{Học theo instance.} $\hat h$ được học từ chính lần chạy. Trên instance dễ, $\hat h$ nhỏ và EECBS gần như trùng ECBS; trên instance khó, $\hat h$ lớn và EECBS thận trọng hơn.
+  \item \emph{Nhìn cả chi phí tương lai.} ECBS chọn node chỉ theo $h_c$. Một node ít conflict nhưng có chi phí sát ngưỡng $w\cdot\mathit{lb}_{\min}$ thường sinh ra các node con vượt ngưỡng, vì mỗi lần giải conflict làm chi phí tăng. Các node con đó rời FOCAL, và ECBS phải quay sang nhánh khác. EECBS chỉ đưa vào FOCAL các node có chi phí lời giải \emph{dự đoán} $\hat f=\mathit{cost}+\hat h$ còn đủ rẻ, nên tránh được nhiều nhánh như vậy.
+  \item \emph{Nâng cận dưới trực tiếp.} Khi ngưỡng $w\cdot\mathit{lb}_{\min}$ là nút thắt, ECBS chỉ nâng $\mathit{lb}_{\min}$ một cách gián tiếp, khi node có $\mathit{lb}$ nhỏ nhất tình cờ được mở rộng. EECBS mở rộng ngay $N_C$, nhờ đó nâng $\mathit{lb}_{\min}$ và nới ngưỡng cho mọi node khác.
+  \item \emph{Học theo từng instance.} $\hat h$ được học từ chính lần chạy. Trên instance dễ, $\hat h$ nhỏ và EECBS gần như trùng với ECBS; trên instance khó, $\hat h$ lớn và EECBS thận trọng hơn.
 \end{enumerate}
-Lợi thế mất đi khi instance dễ hoặc $w$ lớn: mọi lần chọn đều từ FOCAL, và FOCAL của hai thuật toán gần như trùng nhau. Lợi thế cũng nhỏ đi khi $\hat h$ đoán kém: mô hình $\hat h$ tỉ lệ thuận với $h_c$ là thô, và node đầu OPEN (có $\hat f$ nhỏ nhất) không nhất thiết ít conflict. Bài báo gốc đánh giá EECBS khi đã kết hợp các cải tiến của CBS như bypass, ưu tiên conflict, heuristic tầng cao và symmetry reasoning~\cite{li2021eecbs}. Bản cài đặt của nhóm là bản cơ bản, không có các cải tiến này.
+Lợi thế này mất đi khi instance dễ hoặc $w$ lớn, vì khi đó mọi lần chọn đều từ FOCAL, và FOCAL của hai thuật toán gần như trùng nhau. Lợi thế cũng nhỏ đi khi $\hat h$ đoán kém: mô hình cho $\hat h$ tỉ lệ thuận với $h_c$ là thô, và node đầu OPEN, có $\hat f$ nhỏ nhất, không nhất thiết ít conflict. Bài báo gốc đánh giá EECBS khi đã kết hợp các cải tiến của CBS như bypass, ưu tiên conflict, heuristic tầng cao và symmetry reasoning~\cite{li2021eecbs}. Bản cài đặt của nhóm là bản cơ bản, không có các cải tiến này.
 
-\paragraph{Chạy thử sơ bộ.} Để kiểm tra các nhận định trên, nhóm chạy hai thuật toán trên bản đồ \texttt{random-32-32-20} của MovingAI, 10 scenario \texttt{even} đầu tiên, lấy $k$ agent đầu, timeout 60~s, Python 3.11, 6 lần chạy song song trên một máy. Mọi lời giải đều qua bộ kiểm tra độc lập của Mục~\ref{muc:chung_minh_can_w}. Đây là số liệu sơ bộ để minh họa phân tích; so sánh chính thức có kiểm định thống kê ở Mục~\ref{muc:ket_qua} và~\ref{muc:do_nhay_w}.
+\paragraph{Chạy thử sơ bộ.} Để kiểm tra các nhận định trên, nhóm chạy hai thuật toán trên bản đồ \texttt{random-32-32-20} của MovingAI, với 10 scenario đầu tiên thuộc loại \texttt{even} và $k$ agent đầu tiên của mỗi scenario. Giới hạn thời gian là 60 giây; chương trình chạy bằng Python 3.11, sáu tiến trình song song trên cùng một máy. Mọi lời giải đều qua bộ kiểm tra độc lập của Mục~\ref{muc:chung_minh_can_w}. Đây là số liệu sơ bộ để minh họa phân tích; so sánh chính thức có kiểm định thống kê nằm ở Mục~\ref{muc:ket_qua} và Mục~\ref{muc:do_nhay_w}.
 
 \begin{table}[H]
 \centering\small
-\caption{Chạy thử trên \texttt{random-32-32-20}, 10 scenario mỗi dòng. Mỗi ô ghi ECBS\,/\,EECBS. Số node và thời gian là trung vị trên các instance mà thuật toán đó giải được.}
+\caption{Chạy thử trên \texttt{random-32-32-20}, 10 scenario mỗi dòng. Mỗi ô ghi kết quả của ECBS\,/\,EECBS. Số node và thời gian là trung vị trên các instance mà thuật toán đó giải được.}
 \label{m2:tab:sweep}
 \begin{tabular}{|c|c|c|c|c|c|}
 \hline
-$k$ & $w$ & \textbf{Giải được} & \textbf{Node mở rộng} & \textbf{Thời gian (s)} & $\max\ \mathrm{SoC}/\mathit{lb}$\\
+$k$ & $w$ & \textbf{Giải được} & \textbf{Node mở rộng} & \textbf{Thời gian (giây)} & $\max\ c(\Pi)/\mathit{lb}_{\min}$\\
 \hline
 30 & 1,01 & 9\,/\,10 & 16\,/\,16 & 0,23\,/\,0,21 & 1,010\,/\,1,010\\
 30 & 1,05 & 10\,/\,10 & 7\,/\,7 & 0,10\,/\,0,11 & 1,047\,/\,1,050\\
@@ -119,7 +123,7 @@ $k$ & $w$ & \textbf{Giải được} & \textbf{Node mở rộng} & \textbf{Thờ
 
 \begin{table}[H]
 \centering\small
-\caption{Số lần EECBS chọn node từ mỗi danh sách, cộng trên 10 scenario (kể cả lần chạy hết thời gian).}
+\caption{Số lần EECBS chọn node từ mỗi danh sách, cộng trên 10 scenario, kể cả các lần chạy hết thời gian.}
 \label{m2:tab:chon}
 \begin{tabular}{|c|rrr|rrr|}
 \hline
@@ -134,11 +138,11 @@ $w$ & FOCAL & OPEN & CLEANUP & FOCAL & OPEN & CLEANUP\\
 \end{tabular}
 \end{table}
 
-Đọc kết quả:
+Kết quả cho thấy bốn điều.
 \begin{itemize}[nosep]
-  \item \emph{Cận $w$ luôn đúng.} Ở cả 240 lần chạy, mọi lời giải có $\mathrm{SoC}/\mathit{lb}_{\min}\le w$. Tỉ số trung bình thấp hơn $w$ nhiều, chẳng hạn 1,058 khi $k=70$, $w=1{,}2$. Vì $\mathit{lb}_{\min}\le C^*$, độ lệch thật so với tối ưu còn nhỏ hơn tỉ số này.
-  \item \emph{$w$ lớn thì dễ hơn.} Khi $w$ tăng, số instance giải được tăng và số node giảm. Với $w\ge1{,}1$, 119 trên 120 lần chạy giải được, 111 lần trong dưới 1~s.
-  \item \emph{EECBS giải được nhiều hơn khi $w$ chặt.} Với $w\in\{1{,}01;1{,}05\}$, EECBS giải được 39 trên 60 instance, ECBS 32. Khi $k=50$, $w=1{,}01$, trên instance duy nhất cả hai cùng giải được, ECBS mở 2804 node (41,5~s), EECBS chỉ 69 node (1,2~s). Bảng~\ref{m2:tab:chon} cho thấy ở $w=1{,}01$ EECBS chọn CLEANUP hàng nghìn lần, tức cơ chế (ii) đang hoạt động. Ở các lần chạy hết thời gian, $\mathit{lb}_{\min}$ của EECBS cao hơn: trung vị $\mathit{lb}_{\min}/\sum_i d(s_i,g_i)$ là 1,0056 so với 1,0009 của ECBS khi $k=50$, và 1,0038 so với 1,0006 khi $k=70$.
-  \item \emph{Nhưng không ít node hơn một cách đều đặn.} Trên các instance cả hai cùng giải được, EECBS thường mở bằng hoặc nhiều hơn ECBS một chút. Ví dụ $k=50$, $w=1{,}05$: 8 cặp, trung vị 24,5 so với 26, EECBS nhiều hơn ở 5 cặp và bằng ở 3 cặp. Khi $k=70$, $w=1{,}05$, EECBS kém hơn rõ ở 3 trên 4 cặp. Ở các trường hợp này EECBS chọn chủ yếu từ OPEN (Bảng~\ref{m2:tab:chon}): node đầu FOCAL đã vượt ngưỡng $w\cdot\mathit{lb}_{\min}$, và node đầu OPEN không nhất thiết ít conflict, nên số conflict giảm chậm. Khi $w=1{,}2$, mọi lần chọn đều từ FOCAL và hai thuật toán gần như trùng nhau.
+  \item \emph{Cận $w$ luôn đúng.} Ở cả 240 lần chạy, mọi lời giải có $c(\Pi)/\mathit{lb}_{\min}\le w$. Tỉ số trung bình thấp hơn $w$ nhiều, chẳng hạn 1,058 khi $k=70$ và $w=1{,}2$. Vì $\mathit{lb}_{\min}\le C^*$, độ lệch thật so với tối ưu còn nhỏ hơn tỉ số này.
+  \item \emph{$w$ lớn thì bài toán dễ hơn.} Khi $w$ tăng, số instance giải được tăng và số node giảm. Với $w\ge1{,}1$, 119 trên 120 lần chạy giải được, trong đó 111 lần mất dưới 1 giây.
+  \item \emph{EECBS giải được nhiều hơn khi $w$ gần 1.} Với $w\in\{1{,}01;1{,}05\}$, EECBS giải được 39 trên 60 instance, còn ECBS giải được 32. Khi $k=50$ và $w=1{,}01$, trên instance duy nhất cả hai cùng giải được, ECBS mở 2804 node trong 41,5 giây, còn EECBS chỉ mở 69 node trong 1,2 giây. Bảng~\ref{m2:tab:chon} cho thấy ở $w=1{,}01$, EECBS chọn từ CLEANUP hàng nghìn lần, tức cơ chế (ii) đang hoạt động. Ở các lần chạy hết thời gian, $\mathit{lb}_{\min}$ của EECBS cũng cao hơn: trung vị của $\mathit{lb}_{\min}/\sum_i d(s_i,g_i)$ là 1,0056 so với 1,0009 của ECBS khi $k=50$, và 1,0038 so với 1,0006 khi $k=70$.
+  \item \emph{EECBS không ít node hơn một cách đều đặn.} Trên các instance cả hai cùng giải được, EECBS thường mở bằng hoặc nhiều hơn ECBS một chút. Chẳng hạn, khi $k=50$ và $w=1{,}05$ có 8 cặp, trung vị là 24,5 node so với 26 node; EECBS mở nhiều hơn ở 5 cặp và bằng ở 3 cặp. Khi $k=70$ và $w=1{,}05$, EECBS kém hơn rõ ở 3 trên 4 cặp. Trong các trường hợp này, EECBS chọn chủ yếu từ OPEN (Bảng~\ref{m2:tab:chon}): node đầu FOCAL đã vượt ngưỡng $w\cdot\mathit{lb}_{\min}$, còn node đầu OPEN không nhất thiết ít conflict, nên số conflict giảm chậm. Khi $w=1{,}2$, mọi lần chọn đều từ FOCAL và hai thuật toán gần như trùng nhau.
 \end{itemize}
-Tóm lại, trên bản cài đặt cơ bản này, lợi thế của EECBS thể hiện ở các instance khó với $w$ chặt, chủ yếu nhờ cơ chế (ii). Nó không thể hiện ở mọi instance. Mẫu 10 scenario chưa đủ để kết luận thuật toán nào tốt hơn; kết luận đó thuộc về Mục~\ref{muc:ket_qua}.
+Tóm lại, trên bản cài đặt cơ bản này, lợi thế của EECBS thể hiện ở các instance khó với $w$ gần 1, chủ yếu nhờ cơ chế (ii), và không thể hiện ở mọi instance. Mẫu 10 scenario chưa đủ để kết luận thuật toán nào tốt hơn; kết luận đó thuộc về Mục~\ref{muc:ket_qua}.
