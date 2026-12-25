@@ -1,0 +1,13 @@
+# LaTeX build output of main.tex
+/main.pdf
+/main.synctex.gz
+*.aux
+*.bbl
+*.blg
+*.fdb_latexmk
+*.fls
+*.lof
+*.lot
+*.out
+*.toc
+/main.log
