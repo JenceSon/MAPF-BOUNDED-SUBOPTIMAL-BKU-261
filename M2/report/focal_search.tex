@@ -66,7 +66,7 @@ ECBS và EECBS dùng chung tầng thấp này với cùng hệ số $w$ như t�
 \[
   h(v,t)=\max\bigl(d(v,g_i),\ t_{\mathrm{stop}}-t\bigr).
 \]
-Thành phần thứ nhất, $d(v,g_i)$, là khoảng cách ngắn nhất từ $v$ tới đích $g_i$ trên bản đồ tĩnh, tính một lần cho mỗi đích bằng tìm kiếm theo chiều rộng rồi lưu lại. Thành phần thứ hai xử lý các constraint đặt trên chính ô đích: $t_{\mathrm{stop}}$ bằng 1 cộng thời điểm muộn nhất mà $a_i$ bị cấm đứng ở $g_i$, hoặc bằng 0 nếu không có constraint nào như vậy, và agent không thể dừng hẳn ở đích trước thời điểm đó. Heuristic này admissible và consistent (Mục~\ref{muc:chung_minh_cbs}).
+Thành phần thứ nhất, $d(v,g_i)$, là khoảng cách ngắn nhất từ $v$ tới đích $g_i$ trên bản đồ tĩnh, tính một lần cho mỗi đích bằng BFS (breadth-first search) rồi lưu lại. Thành phần thứ hai xử lý các constraint đặt trên chính ô đích: $t_{\mathrm{stop}}$ bằng 1 cộng thời điểm muộn nhất mà $a_i$ bị cấm đứng ở $g_i$, hoặc bằng 0 nếu không có constraint nào như vậy, và agent không thể dừng hẳn ở đích trước thời điểm đó. Heuristic này admissible và consistent (Mục~\ref{muc:chung_minh_cbs}).
 
 \paragraph{Đếm conflict bằng bảng tránh conflict.} Tiêu chí phụ là số conflict giữa path đang dựng và path của các agent khác, vốn được giữ cố định trong lần gọi này. Để đếm nhanh, trước mỗi lần gọi tầng thấp, bản cài đặt dựng một \emph{bảng tránh conflict} (conflict-avoidance table) từ path của các agent khác. Bảng hỗ trợ ba phép đếm:
 \begin{itemize}[nosep]
