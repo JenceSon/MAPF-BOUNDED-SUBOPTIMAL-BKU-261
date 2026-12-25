@@ -1,0 +1,140 @@
+% M1 - Section 2.1: formal definition (required point 3.2-1).
+Mục này định nghĩa bài toán theo dạng MAPF cổ điển của Stern và cộng sự~\cite{stern2019mapf}. Mọi thuật toán, chứng minh và mã nguồn trong báo cáo đều dùng đúng các quy ước ở đây.
+
+\subsubsection{Input}
+Một instance của MAPF gồm:
+\begin{itemize}[nosep]
+  \item Một đồ thị vô hướng $G=(V,E)$. Trong báo cáo, $G$ là lưới 4 hướng: $V$ là tập các ô đi được, và hai ô được nối bằng một cạnh khi chúng kề nhau theo hàng hoặc theo cột. Một ô được gọi theo (hàng, cột), đếm từ 0, hàng 0 ở trên cùng. Đặt $n=|V|$.
+  \item $k$ agent $a_0,\dots,a_{k-1}$. Agent $a_i$ có điểm xuất phát $s_i\in V$ và đích $g_i\in V$. Các điểm xuất phát đôi một khác nhau, các đích đôi một khác nhau.
+\end{itemize}
+
+\subsubsection{Output}
+Thời gian là rời rạc: $t=0,1,2,\dots$ Tại mỗi bước, một agent hoặc \emph{chờ} tại ô đang đứng, hoặc \emph{đi} sang một ô kề. Cả hai hành động đều tốn một bước thời gian.
+
+\begin{definition}[Path]
+Một path của agent $a_i$ là một dãy ô $\pi_i=(\pi_i(0),\pi_i(1),\dots,\pi_i(T_i))$ thỏa:
+\begin{itemize}[nosep]
+  \item $\pi_i(0)=s_i$ và $\pi_i(T_i)=g_i$;
+  \item với mọi $t<T_i$: $\pi_i(t+1)=\pi_i(t)$ hoặc $\{\pi_i(t),\pi_i(t+1)\}\in E$.
+\end{itemize}
+Sau khi hết path, agent đứng yên ở đích: quy ước $\pi_i(t)=g_i$ với mọi $t>T_i$.
+\end{definition}
+
+Output của bài toán là một bộ $k$ path $\Pi=(\pi_0,\dots,\pi_{k-1})$, mỗi agent một path, thỏa các ràng buộc dưới đây.
+
+\subsubsection{Ràng buộc: không có conflict}
+\begin{definition}[Conflict]
+Cho hai agent $a_i\ne a_j$ với path $\pi_i$, $\pi_j$.
+\begin{itemize}[nosep]
+  \item \textbf{Vertex conflict} $\langle a_i,a_j,v,t\rangle$: hai agent cùng ở ô $v$ tại thời điểm $t$, tức $\pi_i(t)=\pi_j(t)=v$.
+  \item \textbf{Edge conflict} $\langle a_i,a_j,(u,v),t\rangle$: giữa thời điểm $t$ và $t+1$ hai agent đổi chỗ cho nhau qua cạnh $\{u,v\}$, tức $\pi_i(t)=\pi_j(t+1)=u$ và $\pi_i(t+1)=\pi_j(t)=v$, với $u\ne v$.
+\end{itemize}
+\end{definition}
+
+\begin{definition}[Lời giải]
+Một bộ path $\Pi$ là một \emph{lời giải} nếu không có cặp agent nào có vertex conflict hay edge conflict, tại mọi thời điểm $t\ge 0$.
+\end{definition}
+
+Có hai điểm cần lưu ý, vì chúng quyết định cách cài đặt:
+\begin{itemize}[nosep]
+  \item \textbf{Agent ở đích vẫn chiếm chỗ.} Vì $\pi_i(t)=g_i$ với mọi $t>T_i$, một agent khác đi qua $g_i$ sau khi $a_i$ đã đến sẽ gây vertex conflict. Điều kiện ``mọi thời điểm $t\ge 0$'' vì thế không có giới hạn trên.
+  \item \textbf{Được đi nối đuôi.} Agent $a_j$ được đi vào ô $v$ đúng lúc $a_i$ rời $v$, miễn là $a_i$ không đi ngược lại vào ô của $a_j$. Trường hợp này không thuộc loại conflict nào ở trên.
+\end{itemize}
+
+Hình~\ref{m1:fig:conflict} minh họa hai loại conflict và trường hợp đi nối đuôi.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[scale=0.95,
+  o/.style={draw=black!45, minimum size=0.95cm, inner sep=0pt},
+  ag/.style={circle, draw=black, inner sep=1.2pt, font=\scriptsize\bfseries, text=white},
+  mv/.style={->, >=stealth, line width=1.1pt}]
+  % (a) vertex conflict
+  \begin{scope}
+    \foreach \c in {0,1,2} \node[o] at (\c,0) {};
+    \node[ag, fill=blue!70!black] (a) at (0,0) {0};
+    \node[ag, fill=orange!85!black] (b) at (2,0) {1};
+    \draw[mv, blue!70!black] (a) to[bend left=35] (0.9,0.08);
+    \draw[mv, orange!85!black] (b) to[bend right=35] (1.1,0.08);
+    \node[font=\small, text=red] at (1,0) {$\times$};
+    \node[font=\small] at (1,-0.95) {(a) Vertex conflict, $t=1$};
+  \end{scope}
+  % (b) edge conflict
+  \begin{scope}[xshift=5.6cm]
+    \foreach \c in {0,1} \node[o] at (\c,0) {};
+    \node[ag, fill=blue!70!black] (a) at (0,0) {0};
+    \node[ag, fill=orange!85!black] (b) at (1,0) {1};
+    \draw[mv, blue!70!black] (a) to[bend left=50] (b);
+    \draw[mv, orange!85!black] (b) to[bend left=50] (a);
+    \node[font=\small] at (0.5,-0.95) {(b) Edge conflict, $t=0$};
+  \end{scope}
+  % (c) following is allowed
+  \begin{scope}[xshift=10.2cm]
+    \foreach \c in {0,1,2} \node[o] at (\c,0) {};
+    \node[ag, fill=blue!70!black] (a) at (0,0) {0};
+    \node[ag, fill=orange!85!black] (b) at (1,0) {1};
+    \draw[mv, blue!70!black] (a) to[bend left=50] (0.85,0.2);
+    \draw[mv, orange!85!black] (b) to[bend left=50] (2,0.2);
+    \node[font=\small] at (1,-0.95) {(c) Đi nối đuôi: hợp lệ};
+  \end{scope}
+\end{tikzpicture}
+\caption{Hai loại conflict bị cấm và trường hợp đi nối đuôi được phép.}
+\label{m1:fig:conflict}
+\end{figure}
+
+\subsubsection{Hàm mục tiêu}
+\begin{definition}[Cost của một path]
+Cost của path $\pi_i$ là thời điểm agent đến đích và không rời đi nữa:
+\[
+  c(\pi_i)=\min\{\,T\ge 0 : \pi_i(t)=g_i \text{ với mọi } t\ge T\,\}.
+\]
+\end{definition}
+Chờ ở một ô chưa phải đích có tốn chi phí. Nếu agent đến đích, rời đi rồi quay lại, cost tính đến lần quay lại cuối cùng. Chờ thêm ở đích sau lần đến cuối cùng thì không tốn gì.
+
+Hai hàm mục tiêu thường dùng là:
+\[
+  \text{sum-of-costs: } \mathrm{SoC}(\Pi)=\sum_{i=0}^{k-1} c(\pi_i),
+  \qquad
+  \text{makespan: } \mathrm{MS}(\Pi)=\max_{0\le i<k} c(\pi_i).
+\]
+Sum-of-costs đo tổng thời gian làm việc của mọi agent. Makespan đo thời điểm agent cuối cùng xong việc. Hai hàm này không tương đương: một lời giải tối ưu theo hàm này có thể không tối ưu theo hàm kia~\cite{yu2013structure}.
+
+\begin{dinhly}{Bài toán MAPF tối ưu (dạng dùng trong báo cáo)}
+Cho $G=(V,E)$ và $k$ cặp $(s_i,g_i)$. Tìm một lời giải $\Pi$ có $\mathrm{SoC}(\Pi)$ nhỏ nhất, hoặc kết luận rằng không có lời giải nào.
+\end{dinhly}
+
+Ký hiệu $C^*$ là sum-of-costs tối ưu. Một thuật toán là \emph{optimal} nếu lời giải nó trả về có chi phí đúng bằng $C^*$, và là \emph{bounded-suboptimal} với hệ số $w\ge 1$ nếu chi phí không quá $w\cdot C^*$.
+
+\subsubsection{Một cận dưới đơn giản}
+Gọi $d(u,v)$ là số cạnh trên đường ngắn nhất từ $u$ đến $v$ trong $G$. Bỏ qua mọi agent khác, $a_i$ cần ít nhất $d(s_i,g_i)$ bước. Do đó
+\[
+  C^*\ \ge\ \sum_{i=0}^{k-1} d(s_i,g_i).
+\]
+Dấu bằng xảy ra khi các đường ngắn nhất không cản nhau. Khoảng cách giữa $C^*$ và cận dưới này cho biết các agent phải nhường nhau nhiều hay ít. Mục~\ref{muc:do_phuc_tap_cbs} cho thấy chính khoảng cách này quyết định CBS chạy nhanh hay chậm.
+
+\subsubsection{Ví dụ}
+Xét lưới $2\times 3$ không có vật cản ở Hình~\ref{m1:fig:vi-du}. Agent $a_0$ đi từ ô $(0,0)$ đến ô $(0,2)$, agent $a_1$ đi ngược lại từ $(0,2)$ đến $(0,0)$. Đường ngắn nhất của mỗi agent dài 2, nên cận dưới là $2+2=4$. Nhưng nếu cả hai cùng đi thẳng theo hàng trên, chúng gặp nhau ở ô $(0,1)$ tại $t=1$: một vertex conflict. Một lời giải là để $a_0$ đi vòng xuống hàng dưới:
+\[
+  \pi_0=\big((0,0),(1,0),(1,1),(0,1),(0,2)\big),\qquad
+  \pi_1=\big((0,2),(0,1),(0,0)\big).
+\]
+Lời giải này có $c(\pi_0)=4$, $c(\pi_1)=2$, sum-of-costs bằng 6 và makespan bằng 4. Tại $t=3$, $a_0$ đi vào ô $(0,1)$ mà $a_1$ đã rời đi từ trước, nên không có conflict. Mục~\ref{muc:cbs} dùng lại ví dụ này và cho thấy 6 chính là chi phí tối ưu.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[scale=1.15,
+  o/.style={draw=black!45, minimum size=1.15cm, inner sep=0pt},
+  ag/.style={circle, draw=black, inner sep=1.5pt, font=\scriptsize\bfseries, text=white}]
+  \foreach \r in {0,1} \foreach \c in {0,1,2} {
+    \node[o] at (\c,-\r) {};
+    \node[font=\tiny, text=black!55, anchor=south east] at (\c+0.5,-\r-0.5) {(\r,\c)};
+  }
+  \draw[line width=1.6pt, blue!70!black, ->, >=stealth, rounded corners=3pt]
+    (0,-0.12) -- (0,-1) -- (1,-1) -- (1,-0.12) -- (1.85,-0.12);
+  \draw[line width=1.6pt, orange!85!black, ->, >=stealth] (2,0.14) -- (0.2,0.14);
+  \node[ag, fill=blue!70!black] at (0,0) {0};
+  \node[ag, fill=orange!85!black] at (2,0) {1};
+\end{tikzpicture}
+\caption{Ví dụ trên lưới $2\times3$: $a_0$ (xanh) và $a_1$ (cam) đổi chỗ cho nhau ở hai đầu hàng trên. Lời giải tối ưu có sum-of-costs bằng 6.}
+\label{m1:fig:vi-du}
+\end{figure}
