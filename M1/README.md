@@ -73,10 +73,27 @@ Giống M2 và M4:
 | `conflicts.py` | `find_conflicts`, `split` (conflict → 2 constraint), `path_cost` |
 | `low_level.py` | Space-time A* cho một agent, có vertex và edge constraint |
 | `cbs.py` | Tầng cao: node CT, OPEN, ba hook, `solve` |
+| `animate.py` | Animation đường đi và CBS từng bước |
 
 ## Ghi lại từng bước
 
 `solve_cbs(..., trace=True)` thêm `stats["trace"]`: danh sách sự kiện `generate` (node mới, kèm path và conflict), `expand` (conflict được tách), `bypass`, `solution`. Dùng để vẽ cây ràng buộc cho demo.
+
+## Animation
+
+Cần `matplotlib` (đã có trong `M4/requirements.txt`). Tên file quyết định định dạng: `.gif`, hoặc `.mp4` nếu máy có `ffmpeg`.
+
+```
+python -m M1.animate paths --demo --out demo_paths.gif
+python -m M1.animate cbs --demo --out demo_cbs.gif
+python -m M1.animate paths --map random-32-32-20 --scen-set even --scen-id 1 --agents 20 --out cbs_20.gif
+python -m M1.animate paths --map warehouse-10-20-10-2-1 --agents 20 --solver M2:solve_eecbs --arg w=1.2 --out eecbs_20.gif
+```
+
+- `paths`: các agent đi theo lời giải. Ô vuông viền màu là đích của agent cùng màu.
+- `cbs`: CBS từng bước trên instance nhỏ. Bên trái là đường đi của node vừa lấy khỏi OPEN, conflict được tô đỏ; bên phải là cây ràng buộc. Tên file `.png` hoặc `.pdf` thì chỉ lưu hình của bước cuối.
+- `--demo` dùng instance nhỏ có sẵn (hai agent đổi chỗ trên lưới 2×3). `--map` đọc instance của benchmark bằng code của M4, nên cần M4 trên nhánh.
+- `--solver` nhận solver bất kỳ theo giao diện chung, nên dùng được cho ECBS và EECBS của M2.
 
 ## Test
 
