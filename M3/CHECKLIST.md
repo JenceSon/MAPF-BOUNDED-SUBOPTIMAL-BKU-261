@@ -1,7 +1,7 @@
 # Checklist M3: Cải tiến CBS
 
-**Phiên bản:** 1.6.0
-**Ngày cập nhật:** 2026-12-24
+**Phiên bản:** 1.8.0
+**Ngày cập nhật:** 2026-12-25
 **Tác giả:** M3, nhóm Topic 9
 
 Phạm vi: một cải tiến duy nhất là prioritized conflicts, với MDD làm nền (nhóm đã thống nhất). Ngôn ngữ: Python 3.10+.
@@ -33,6 +33,8 @@ Phạm vi: một cải tiến duy nhất là prioritized conflicts, với MDD l�
 | v1.4.0 | 2026-12-24 | M3 | Đánh dấu phần lý thuyết đã viết xong trong báo cáo; cập nhật giao diện theo code của M2 và M4 |
 | v1.5.0 | 2026-12-24 | M3 | Gộp lý thuyết về mục 4.5, bỏ mục Mở rộng, chuyển ablation vào phần Thực nghiệm |
 | v1.6.0 | 2026-12-24 | M3 | Đưa độ phức tạp vào 4.5.8, bỏ phụ lục chứng minh khỏi báo cáo; thêm bài test cắt chéo |
+| v1.7.0 | 2026-12-25 | M3 | Xong B.1 (MDD); cập nhật giao diện theo CBS của M1 trên nhánh `m1/cbs`; mục 4.5.2 thêm phần bỏ sớm các ô không kịp về đích |
+| v1.8.0 | 2026-12-25 | M3 | Xong B.2 và ghép vào CBS của M1; thêm config ablation; còn chạy số liệu chính thức và viết mục 5.3 |
 
 ## A. Giao diện M3 cần
 
@@ -42,11 +44,11 @@ Các giả định để code M3 ghép được vào CBS của M1. Xác nhận v
 - [x] Quy ước chi phí: thời điểm agent đến đích và không rời đi nữa. Sum-of-costs là tổng trên mọi agent. Khớp với M2 và M4.
 - [x] Kiểu dữ liệu đang có ở nhánh `m2/ecbs-eecbs`: ô là `(row, col)`, `Conflict(a1, a2, loc, t)`, `Constraint(agent, loc, t)`; `loc` là một ô hoặc một cạnh `(u, v)`.
 - [x] Chữ ký M4 cần: `solve(grid, starts, goals, timeout, **options) -> (paths, stats)`, `stats` có `status`, `soc`, `hl_expanded`, `hl_generated`.
-- [ ] Hỏi M1 về CBS: ngày 2026-12-24 chưa có code M1 trên GitHub. Thống nhất M1 dùng chung `Conflict`, `Constraint`, `find_conflicts` của M2.
-- [ ] Hook truy cập được `grid`, `starts`, `goals`, vì chỉ `paths`, `constraints`, `cost` thì không đủ để dựng MDD.
-- [ ] `CTNode` lưu sẵn danh sách conflict, để bước chọn conflict không phải tính lại.
-- [ ] Có cờ bật/tắt prioritized conflicts, để chạy ablation.
-- [ ] Tự viết `CTNode` giả và vài bản đồ nhỏ, để code và test M3 độc lập.
+- [x] CBS của M1 đã có ở nhánh `m1/cbs`. `Conflict`, `Constraint`, `find_conflicts` ở `M1/conflicts.py`, cùng quy ước với M2.
+- [x] Hook truy cập được `grid`, `starts`, `goals`: qua `node.problem`; constraint của một agent qua `node.constraints_for(agent)`.
+- [x] `CTNode` lưu sẵn danh sách conflict, để bước chọn conflict không phải tính lại: `node.conflicts`.
+- [x] Bật/tắt prioritized conflicts để chạy ablation: truyền hoặc không truyền `choose_conflict` cho `solve_cbs`.
+- [x] Vài bản đồ nhỏ dựng tay để test. Không cần `CTNode` giả nữa, test dùng thẳng `CTNode` của M1.
 
 ## B. Cài đặt
 
@@ -54,33 +56,34 @@ Thứ tự B.1 → B.2. Mỗi mục là một branch và một pull request, com
 
 ### B.1. MDD
 
-File: `mdd.py`. Prioritized conflicts dựa vào MDD.
+File: `mdd.py`, test: `tests/test_mdd.py`. Prioritized conflicts dựa vào MDD.
 
-- [ ] Dựng MDD của một agent với chi phí `c`: BFS xuôi từ start, rồi loại ngược các node không đến được đích đúng thời điểm `c`.
-- [ ] Tuân thủ vertex và edge constraint của node CT hiện tại.
-- [ ] Lưu cả node theo tầng và cạnh giữa hai tầng (cần cho edge conflict).
-- [ ] Xử lý `t > c`: agent đứng yên ở đích, coi như tầng chỉ có một node.
-- [ ] Cache theo khóa `(agent, c, tập constraint của agent)`.
-- [ ] Test: so với liệt kê vét cạn mọi đường đi có chi phí `c` trên lưới nhỏ, có và không có constraint.
+- [x] Dựng MDD của một agent với chi phí `c`: BFS xuôi từ start, rồi loại ngược các node không đến được đích đúng thời điểm `c`.
+- [x] Tuân thủ vertex và edge constraint của node CT hiện tại.
+- [x] Lưu cả node theo tầng và cạnh giữa hai tầng (cần cho edge conflict).
+- [x] Xử lý `t > c`: agent đứng yên ở đích, coi như tầng chỉ có một node.
+- [x] Cache theo khóa `(agent, c, tập constraint của agent)`.
+- [x] Test: so với liệt kê vét cạn mọi đường đi có chi phí `c` trên lưới nhỏ, có và không có constraint.
 
 ### B.2. Prioritized conflicts
 
-File: `conflict_selection.py`
+File: `conflict_selection.py`, test: `tests/test_conflict_selection.py`, `tests/test_cbs_pc.py`.
 
-- [ ] Phân loại vertex conflict theo độ rộng tầng `t` của hai MDD: cả hai bằng 1 là cardinal, một bằng 1 là semi-cardinal, còn lại là non-cardinal.
-- [ ] Phân loại edge conflict tương tự, theo số cạnh giữa tầng `t` và `t+1`.
-- [ ] `choose_conflict`: ưu tiên cardinal → semi-cardinal → non-cardinal; khi bằng nhau thì theo thời điểm, đỉnh trước cạnh, rồi chỉ số agent (đúng thứ tự `find_conflicts` của M2). Gặp cardinal thì dừng sớm.
-- [ ] Test: chạy lại ví dụ 4 agent trong báo cáo, CBS mở 6 node, CBS+PC mở 4 node, chi phí đều là 19.
-- [ ] Test: hai agent cắt chéo ở vùng k×k (Hình ở mục 4.5.9), CBS mở 2, 7, 45, 622 node và CBS+PC mở 2, 6, 32, 344 node với k = 1 đến 4; nếu code thật ra số khác vì cách phân xử khác thì cập nhật hình.
-- [ ] Test: mỗi loại ít nhất một ví dụ dựng tay, cộng trường hợp một agent đã đứng ở đích.
+- [x] Phân loại vertex conflict theo độ rộng tầng `t` của hai MDD: cả hai bằng 1 là cardinal, một bằng 1 là semi-cardinal, còn lại là non-cardinal.
+- [x] Phân loại edge conflict tương tự, theo số cạnh giữa tầng `t` và `t+1`.
+- [x] `choose_conflict`: ưu tiên cardinal → semi-cardinal → non-cardinal; khi bằng nhau thì theo thời điểm, đỉnh trước cạnh, rồi chỉ số agent (đúng thứ tự `find_conflicts` của M2). Gặp cardinal thì dừng sớm.
+- [x] Test: chạy lại ví dụ 4 agent trong báo cáo, chi phí đều là 19. Với các đường trong hình thì mở 6 và 4 node, đúng như báo cáo; với đường mà A* của M1 chọn thì mở 7 và 5 node (đã ghi vào 4.5.6).
+- [x] Test: hai agent cắt chéo ở vùng k×k (Hình ở mục 4.5.9), CBS mở 2, 7, 45, 622 node và CBS+PC mở 2, 6, 32, 344 node với k = 1 đến 4; nếu code thật ra số khác vì cách phân xử khác thì cập nhật hình.
+- [x] Test: mỗi loại ít nhất một ví dụ dựng tay, cộng trường hợp một agent đã đứng ở đích.
 
 ## C. Tích hợp và ablation
 
-- [ ] Ghép `choose_conflict` vào CBS của M1.
-- [ ] **Test quan trọng nhất:** bật hay tắt prioritized conflicts, sum-of-costs phải giống hệt CBS gốc trên các instance nhỏ ngẫu nhiên. Lệch là có bug.
-- [ ] Trả số liệu qua `stats`: số node CT sinh ra và mở rộng, thời gian dựng MDD, thời gian phân loại, số conflict mỗi loại đã tách.
-- [ ] Hai cấu hình ablation, khớp với bộ chạy thực nghiệm của M4: CBS và CBS+PC.
-- [ ] Profile bằng `cProfile`, tối ưu phần chậm nhất.
+- [x] Ghép vào CBS của M1: `solve_cbs_pc` trong `cbs_pc.py`.
+- [x] **Test quan trọng nhất:** bật hay tắt prioritized conflicts, sum-of-costs phải giống hệt CBS gốc trên các instance nhỏ ngẫu nhiên. Lệch là có bug.
+- [x] Trả số liệu qua `stats`: số node CT sinh ra và mở rộng, thời gian dựng MDD, thời gian phân loại, số conflict mỗi loại đã tách.
+- [x] Hai cấu hình ablation, khớp với bộ chạy thực nghiệm của M4: CBS và CBS+PC (`configs/ablation.json`).
+- [ ] Chạy ablation chính thức sau khi M1, M3 và M4 cùng nằm trên một nhánh.
+- [x] Profile bằng `cProfile`: trên một bài warehouse 40 agent, chậm nhất là BFS tính bảng khoảng cách của M1, phần của M3 nhỏ nên chưa cần tối ưu thêm.
 - [ ] Kiểm tra cải tiến có lợi về runtime, không chỉ giảm số node. Nếu không lợi thì ghi nhận và giải thích trong báo cáo.
 
 ## D. Lý thuyết
