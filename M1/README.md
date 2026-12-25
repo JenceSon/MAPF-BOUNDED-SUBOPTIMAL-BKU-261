@@ -95,6 +95,11 @@ python -m M1.animate paths --map warehouse-10-20-10-2-1 --agents 20 --solver M2:
 - `--demo` dùng instance nhỏ có sẵn (hai agent đổi chỗ trên lưới 2×3). `--map` đọc instance của benchmark bằng code của M4, nên cần M4 trên nhánh.
 - `--solver` nhận solver bất kỳ theo giao diện chung, nên dùng được cho ECBS và EECBS của M2.
 
+## Báo cáo và video
+
+- `report/`: 7 mục của M1 trong báo cáo, được `main.tex` tự chèn vào: `gioi_thieu`, `dinh_nghia`, `do_kho`, `space_time_astar`, `cbs`, `chung_minh_cbs`, `do_phuc_tap_cbs`.
+- `VIDEO.md`: dàn ý phần video 6 phút của M1 và các lệnh tạo animation.
+
 ## Test
 
 Chạy từ thư mục gốc của repo:
