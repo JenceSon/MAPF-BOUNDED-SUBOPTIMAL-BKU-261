@@ -1,0 +1,178 @@
+% M2 - Section 4.3: why ECBS and EECBS return solutions within w times the optimum (required point 3.2-2).
+Mục này chứng minh đảm bảo \emph{bounded-suboptimal} của ECBS và EECBS: nếu thuật toán trả về một lời giải thì sum-of-costs của nó không quá $w\cdot C^*$. Chứng minh đi theo hai chuỗi bất đẳng thức, một ở mỗi tầng:
+\[
+  \underbrace{f_{\min}\ \le\ C_i^*\ \le\ c(\pi_i)\ \le\ w\cdot f_{\min}}_{\text{tầng thấp, cho một agent}}
+  \qquad\qquad
+  \underbrace{\mathit{lb}_{\min}\ \le\ C^*\ \le\ \mathrm{SoC}\ \le\ w\cdot \mathit{lb}_{\min}}_{\text{tầng cao, cho cả bài toán}}
+\]
+Chuỗi bên trái nói rằng tầng thấp trả về path dài không quá $w$ lần path ngắn nhất, kèm một cận dưới $f_{\min}$. Chuỗi bên phải ghép các cận dưới đó thành cận dưới $\mathit{lb}_{\min}$ của cả bài toán. Ký hiệu theo Mục~\ref{muc:chung_minh_cbs}: $\mathrm{Sol}(N)$ là tập các lời giải (bộ path không có conflict) thỏa mọi constraint của node $N$. Ngoài ra, $C_i^*(N)$ là cost nhỏ nhất của một path của $a_i$ thỏa các constraint của $a_i$ trong $N$ (bằng $+\infty$ nếu không có path nào).
+
+\subsubsection{Focal search tổng quát}
+\begin{lemma}[Cận của focal search]
+\label{m2:lem:focal}
+Xét focal search (Thuật toán~\ref{m2:alg:focal}) với $h$ admissible, trên một không gian mà mọi đường tới cùng một node có cùng $g$. Giả sử có đường tới đích, với chi phí tối ưu $C^*$. Khi đó, ở mọi bước trước khi dừng, $f_{\min}\le C^*$. Hơn nữa, nếu thuật toán dừng ở node đích $n$ thì $g(n)\le w\cdot f_{\min}\le w\cdot C^*$, với bất kỳ tiêu chí phụ $d$ nào.
+\end{lemma}
+\begin{proof}
+Gọi $n_0,n_1,\dots,n_m$ là một đường tối ưu, $n_m$ là đích. Xét một bước bất kỳ trước khi dừng. Nếu $n_0$ chưa được mở rộng thì nó nằm trong OPEN. Ngược lại, gọi $j$ là chỉ số nhỏ nhất sao cho $n_j$ chưa được mở rộng. Node $n_j$ tồn tại, vì $n_m$ là đích và thuật toán chưa dừng. Node $n_{j-1}$ đã được mở rộng, nên $n_j$ đã được sinh ra và vẫn nằm trong OPEN. Theo giả thiết, $g(n_j)$ bằng chi phí của đoạn $n_0\to n_j$ trên đường tối ưu. Vì $h$ admissible, $h(n_j)$ không vượt quá chi phí đoạn còn lại $n_j\to n_m$. Do đó $f(n_j)\le C^*$, và $f_{\min}\le f(n_j)\le C^*$.
+
+Node đích $n$ được chọn từ FOCAL nên $f(n)\le w\cdot f_{\min}$. Ở node đích $h(n)=0$, vì $h$ admissible, nên $g(n)=f(n)\le w\cdot f_{\min}\le w\cdot C^*$.
+\end{proof}
+
+Lập luận không hề dùng thứ tự mở rộng, nên $d$ được chọn tùy ý mà không ảnh hưởng tới cận. Giả thiết ``cùng $g$'' đúng ở cả hai chỗ dùng focal search trong báo cáo: trong không gian $(v,t)$, mọi đường tới $(v,t)$ có $g=t$; còn cây ràng buộc là một cây, nên mỗi node chỉ có một đường từ gốc. Không có giả thiết này, focal search phải mở lại node khi tìm được đường rẻ hơn, giống A* với heuristic không consistent.
+
+\subsubsection{Tầng thấp}
+Nhắc lại ký hiệu ở Mục~\ref{m2:sec:low-level}: $t_c$ là thời điểm muộn nhất trong các constraint của $a_i$ (bằng $-1$ nếu không có constraint), $S=\max(t_c+1,T_{\mathrm{last}})$, và $H=S+n$. Tầng thấp không mở rộng node có $t\ge H$.
+
+\begin{lemma}[Giới hạn thời gian an toàn]
+\label{m2:lem:horizon}
+Nếu $a_i$ có path thỏa $\mathcal{C}_i$ thì $C_i^*\le t_c+n\le H-1$. Hơn nữa, tầng thấp luôn dừng, sau khi sinh không quá $2n(H+1)$ trạng thái.
+\end{lemma}
+\begin{proof}
+Gọi $\pi^*$ là một path tối ưu, cost $T$. Nếu $T\le t_c+1$ thì xong. Giả sử $T>t_c+1$, và gọi $u=\pi^*(t_c+1)$. Vì $\pi^*$ đi từ $u$ tới $g_i$, ô $g_i$ tới được từ $u$, và một đường ngắn nhất từ $u$ tới $g_i$ có $d(u,g_i)\le n-1$ bước. Dựng path $\pi'$: đi theo $\pi^*$ tới thời điểm $t_c+1$, rồi theo đường ngắn nhất tới $g_i$, rồi đứng yên. Phần đầu trùng $\pi^*$ nên thỏa mọi constraint. Phần sau không bị constraint nào chặn: vertex constraint có thời điểm $\le t_c$, còn edge constraint chỉ cấm các bước bắt đầu ở thời điểm $\le t_c$. Agent dừng ở đích lúc $t_c+1+d(u,g_i)\ge t_c+1\ge t_{\mathrm{stop}}$, nên cũng không vi phạm constraint nào trên $g_i$. Vậy $\pi'$ hợp lệ, có cost không quá $t_c+n$, và $T\le t_c+n$ vì $\pi^*$ tối ưu. Cuối cùng $t_c+n\le S+n-1=H-1$.
+
+Mỗi trạng thái là một bộ $(v,t,\text{dừng hay chưa})$ với $t\le H$, nên có không quá $2n(H+1)$ trạng thái. Mỗi trạng thái được đóng không quá một lần; số lần đẩy vào heap cũng hữu hạn, vì mỗi lần đẩy lại phải giảm số conflict, một số nguyên không âm. Vậy vòng lặp dừng.
+\end{proof}
+
+Nhờ bổ đề này, mọi node trên $\pi^*$ có $t\le C_i^*-1<H$, nên không bị giới hạn cắt bỏ. Việc chọn $T_{\mathrm{last}}$ vào $S$ không cần cho tính đúng; nó chỉ cho tầng thấp thêm chỗ để chờ cho tới khi các agent khác đã dừng, nhờ đó tránh được conflict.
+
+\begin{lemma}[Tầng thấp]
+\label{m2:lem:low-level}
+Gọi tầng thấp (Thuật toán~\ref{m2:alg:low-level}) cho $a_i$ với tập constraint $\mathcal{C}_i$ và hệ số $w\ge1$.
+\begin{enumerate}[nosep]
+  \item Nếu có path thỏa $\mathcal{C}_i$ thì tầng thấp trả về một path $\pi_i$ thỏa $\mathcal{C}_i$ và một số $f_{\min}$ sao cho
+  \[
+    f_{\min}\ \le\ C_i^*\ \le\ c(\pi_i)\ \le\ w\cdot f_{\min}.
+  \]
+  \item Nếu không có path thì tầng thấp báo ``không có path''.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+\emph{Path trả về hợp lệ.} Mỗi bước chuyển được kiểm tra với vertex constraint và edge constraint trước khi sinh node. Node ``dừng ở đích'' chỉ được sinh khi $t\ge t_{\mathrm{stop}}$, nên agent đứng ở $g_i$ từ $t$ trở đi không vi phạm constraint nào. Bỏ bước chờ thừa ở đích không đổi vị trí của agent ở bất kỳ thời điểm nào. Vậy mọi path trả về đều thỏa $\mathcal{C}_i$, và do đó $C_i^*\le c(\pi_i)$. Điều này cũng chứng minh ý 2: khi không có path, tầng thấp không thể trả về path nào, và nó dừng theo Bổ đề~\ref{m2:lem:horizon}.
+
+\emph{$f_{\min}\le C_i^*$.} Heuristic $h=\max(d(v,g_i),t_{\mathrm{stop}}-t)$ admissible (Mục~\ref{muc:chung_minh_cbs}), và node ``dừng'' có $h=0$, $f=t$ bằng đúng cost của path. Theo Bổ đề~\ref{m2:lem:horizon}, có một path tối ưu $\pi^*$ mà mọi node trên nó đều được sinh ra khi node đứng trước được mở rộng. Áp dụng Bổ đề~\ref{m2:lem:focal} cho dãy node của $\pi^*$, kết thúc bằng node ``dừng ở $(g_i,C_i^*)$'': ở mỗi vòng lặp trước khi dừng, OPEN chứa một node có $f\le C_i^*$. Giá trị $f_{\min}$ trả về được đọc ở đầu vòng lặp cuối, nên $f_{\min}\le C_i^*$. Cũng vì vậy, OPEN không bao giờ rỗng trước khi tầng thấp trả về; mà tầng thấp luôn dừng, nên nó phải dừng bằng cách trả về một path.
+
+\emph{$c(\pi_i)\le w\cdot f_{\min}$.} Ngưỡng của FOCAL là $w\cdot f_{\min}$. Vì $h$ consistent, $f$ không giảm dọc mọi đường, nên $f_{\min}$ và ngưỡng chỉ tăng. Node ``dừng'' được lấy ra từ FOCAL nên có $f\le w\cdot f_{\min}$. Path tới nó có cost bằng $f$, và việc bỏ bước chờ thừa chỉ làm cost giảm.
+\end{proof}
+
+\subsubsection{Cận dưới ở tầng cao}
+Phần này dùng chung cho ECBS và EECBS, vì hai thuật toán sinh node theo cùng một cách (\texttt{M2/ct.py}). Chúng chỉ khác nhau ở cách chọn node để mở rộng.
+
+\begin{lemma}[Cận dưới của từng agent]
+\label{m2:lem:lb}
+Với mọi node $N$ được sinh ra và mọi agent $a_i$: $N.\mathit{lb}_i\le C_i^*(N)$. Hơn nữa, nếu $N'$ là node con của $N$ thì $N'.\mathit{lb}\ge N.\mathit{lb}$.
+\end{lemma}
+\begin{proof}
+Quy nạp theo độ sâu. Ở node gốc, $\mathit{lb}_i$ là $f_{\min}$ do tầng thấp trả về, nên $\mathit{lb}_i\le C_i^*$ theo Bổ đề~\ref{m2:lem:low-level}. Giả sử $N'$ là node con của $N$, sinh ra bằng cách thêm một constraint cho $a_i$ và lập lại path cho $a_i$. Tập constraint của $a_i$ trong $N'$ chứa tập constraint của $a_i$ trong $N$, nên mọi path thỏa constraint ở $N'$ cũng thỏa constraint ở $N$, và $C_i^*(N')\ge C_i^*(N)\ge N.\mathit{lb}_i$. Tầng thấp cho $f_{\min}\le C_i^*(N')$. Vậy
+\[
+  N'.\mathit{lb}_i=\max\bigl(f_{\min},N.\mathit{lb}_i\bigr)\le C_i^*(N').
+\]
+Với $j\ne i$, constraint của $a_j$ không đổi và $N'.\mathit{lb}_j=N.\mathit{lb}_j$. Phép lấy max cho $N'.\mathit{lb}_i\ge N.\mathit{lb}_i$, nên $N'.\mathit{lb}\ge N.\mathit{lb}$.
+\end{proof}
+
+\begin{lemma}[Hai bất biến của node]
+\label{m2:lem:bat-bien}
+Với mọi node $N$ được sinh ra:
+\begin{enumerate}[nosep,label=(B\arabic*)]
+  \item $N.\mathit{cost}\le w\cdot N.\mathit{lb}$;
+  \item $N.\mathit{lb}\le\mathrm{SoC}(\Pi)$ với mọi $\Pi\in\mathrm{Sol}(N)$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+(B2). Lấy $\Pi\in\mathrm{Sol}(N)$. Path $\pi_i$ của $a_i$ trong $\Pi$ thỏa các constraint của $a_i$ trong $N$, nên $c(\pi_i)\ge C_i^*(N)\ge N.\mathit{lb}_i$ theo Bổ đề~\ref{m2:lem:lb}. Cộng theo mọi agent được $\mathrm{SoC}(\Pi)\ge N.\mathit{lb}$.
+
+(B1). Xét agent $a_i$, và gọi $M$ là node mà path hiện tại của $a_i$ trong $N$ được tính ra: $M$ là node gốc, hoặc là tổ tiên gần nhất của $N$ (có thể chính là $N$) nhận một constraint mới cho $a_i$. Giữa $M$ và $N$, mỗi node con chỉ thêm constraint và lập lại path cho một agent khác $a_i$. Vì vậy constraint, path và $\mathit{lb}_i$ của $a_i$ ở $N$ giống hệt ở $M$. Tại $M$, tầng thấp trả về path $\pi_i$ cùng $f_{\min}$ với $c(\pi_i)\le w\cdot f_{\min}$ (Bổ đề~\ref{m2:lem:low-level}), và $M.\mathit{lb}_i\ge f_{\min}$ theo cách gán. Do đó $c(\pi_i)\le w\cdot M.\mathit{lb}_i=w\cdot N.\mathit{lb}_i$. Cộng theo mọi agent được $N.\mathit{cost}\le w\cdot N.\mathit{lb}$.
+\end{proof}
+
+Hai bất biến cho thấy $\mathit{cost}$ và $\mathit{lb}$ của một node không bao giờ cách nhau quá $w$ lần. (B1) đến từ vế phải của Bổ đề~\ref{m2:lem:low-level} ($c(\pi_i)\le w\cdot f_{\min}$), còn (B2) đến từ vế trái ($f_{\min}\le C_i^*$).
+
+\begin{lemma}[Lời giải tối ưu không bị mất]
+\label{m2:lem:open}
+Giả sử instance có lời giải, và $\Pi^*$ là một lời giải tối ưu. Ở đầu mỗi vòng lặp của ECBS hoặc EECBS, tập các node đã sinh nhưng chưa mở rộng chứa một node $N$ với $\Pi^*\in\mathrm{Sol}(N)$. Do đó $\mathit{lb}_{\min}\le N.\mathit{lb}\le C^*$.
+\end{lemma}
+\begin{proof}
+Quy nạp như bất biến của CBS ở Mục~\ref{muc:chung_minh_cbs}. Node gốc không có constraint, nên $\Pi^*\in\mathrm{Sol}(R)$; mỗi agent có path khi đi một mình, nên node gốc được sinh ra. Giả sử vòng lặp mở rộng một node $N$ có $\Pi^*\in\mathrm{Sol}(N)$. Theo bổ đề tách conflict ở Mục~\ref{muc:chung_minh_cbs}, $\Pi^*$ nằm trong $\mathrm{Sol}$ của một trong hai node con, chẳng hạn node $N'$ thêm constraint cho $a_i$. Khi đó path của $a_i$ trong $\Pi^*$ thỏa mọi constraint của $a_i$ trong $N'$, nên tầng thấp tìm được path (Bổ đề~\ref{m2:lem:low-level}, ý 1) và $N'$ được sinh ra. Tầng cao không loại node nào khác, nên $N'$ ở lại cho tới khi được mở rộng. Bất đẳng thức cuối suy ra từ (B2): $\mathit{lb}_{\min}\le N.\mathit{lb}\le\mathrm{SoC}(\Pi^*)=C^*$.
+\end{proof}
+
+\subsubsection{ECBS}
+\begin{theorem}[Cận $w$ của ECBS]
+\label{m2:thm:ecbs}
+Xét ECBS (Thuật toán~\ref{m2:alg:ecbs}) với $w\ge1$.
+\begin{enumerate}[nosep]
+  \item Khi OPEN khác rỗng, FOCAL cũng khác rỗng.
+  \item $\mathit{lb}_{\min}$ không giảm, và nếu instance có lời giải thì ở mọi thời điểm $\mathit{lb}_{\min}\le C^*$, kể cả lúc hết thời gian.
+  \item Nếu ECBS trả về $N.\mathit{paths}$ thì đó là một lời giải, và
+  \[
+    \mathrm{SoC}\ \le\ w\cdot\mathit{lb}_{\min}\ \le\ w\cdot C^*.
+  \]
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+(1) Node $N_{\min}$ có $\mathit{lb}$ nhỏ nhất trong OPEN thỏa $N_{\min}.\mathit{cost}\le w\cdot N_{\min}.\mathit{lb}=w\cdot\mathit{lb}_{\min}$ theo (B1), nên nó thuộc FOCAL.
+
+(2) Khi một node bị lấy khỏi OPEN, các node con của nó có $\mathit{lb}$ không nhỏ hơn nó (Bổ đề~\ref{m2:lem:lb}), nên không nhỏ hơn $\mathit{lb}_{\min}$ cũ. Vậy $\mathit{lb}_{\min}$ không giảm. Bất đẳng thức $\mathit{lb}_{\min}\le C^*$ là Bổ đề~\ref{m2:lem:open}.
+
+(3) ECBS chỉ trả về $N.\mathit{paths}$ khi $N.h_c=0$, nên đó là một lời giải, có $\mathrm{SoC}=N.\mathit{cost}$. Node $N$ vào FOCAL khi $N.\mathit{cost}$ không vượt ngưỡng lúc đó; ngưỡng $w\cdot\mathit{lb}_{\min}$ chỉ tăng theo (2), nên $N.\mathit{cost}\le w\cdot\mathit{lb}_{\min}$ cả lúc $N$ được lấy ra. Kết hợp với (2) được điều phải chứng minh.
+\end{proof}
+
+Hệ quả: tỉ số $\mathrm{SoC}/\mathit{lb}_{\min}$ mà ECBS trả về là một chứng nhận hợp lệ, $\mathrm{SoC}/C^*\le\mathrm{SoC}/\mathit{lb}_{\min}\le w$. Khi $w=1$, chứng nhận bằng 1, nên lời giải tối ưu. Khi đó FOCAL ở tầng thấp chỉ nhận node có $f=f_{\min}$, nên tầng thấp là A* với phân xử theo số conflict, và ECBS là CBS với cùng cách phân xử.
+
+\subsubsection{EECBS}
+\begin{theorem}[Cận $w$ của EECBS]
+\label{m2:thm:eecbs}
+Xét EECBS (Thuật toán~\ref{m2:alg:eecbs}) với $w\ge1$ và \emph{bất kỳ} cách tính $\hat h\ge0$ nào.
+\begin{enumerate}[nosep]
+  \item Mọi node được chọn để mở rộng hoặc trả về đều có $\mathit{cost}\le w\cdot\mathit{lb}_{\min}$, với $\mathit{lb}_{\min}$ là $\mathit{lb}$ nhỏ nhất trong CLEANUP lúc chọn.
+  \item $\mathit{lb}_{\min}$ không giảm, và nếu instance có lời giải thì $\mathit{lb}_{\min}\le C^*$ ở mọi thời điểm.
+  \item Nếu EECBS trả về một bộ path thì đó là một lời giải với $\mathrm{SoC}\le w\cdot\mathit{lb}_{\min}\le w\cdot C^*$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+(1) Ở nhánh thứ nhất và thứ hai của quy tắc chọn node, điều kiện $\mathit{cost}\le w\cdot\mathit{lb}_{\min}$ được kiểm tra trực tiếp. Ở nhánh thứ ba, node được chọn là $N_C$, có $N_C.\mathit{lb}=\mathit{lb}_{\min}$, nên $N_C.\mathit{cost}\le w\cdot\mathit{lb}_{\min}$ theo (B1).
+
+(2) CLEANUP chứa mọi node đã sinh nhưng chưa mở rộng, nên lập luận giống Định lý~\ref{m2:thm:ecbs} và Bổ đề~\ref{m2:lem:open}.
+
+(3) EECBS chỉ trả về node không có conflict, và node đó đã được chọn theo (1). Kết hợp với (2).
+\end{proof}
+
+Chứng minh không dùng tới $\hat h$, $\hat f$ hay nội dung của FOCAL: chúng chỉ quyết định \emph{node nào} được mở rộng trước. Đây là lý do EECBS được phép dùng một heuristic không admissible, học trong lúc chạy, mà vẫn giữ cận $w$. Phép kiểm tra $\mathit{cost}\le w\cdot\mathit{lb}_{\min}$ là không thể bỏ: một node thuộc FOCAL chỉ có $\hat f\le w\cdot\hat f_{\min}$, mà $\hat f_{\min}$ không phải cận dưới của $C^*$. Ở tình huống 2 của Bảng~\ref{m2:tab:vi-du-eecbs}, node A không còn conflict, nhưng $A.\mathit{cost}=112>1{,}1\cdot100$. Nếu trả về A ngay, ta chỉ chứng nhận được $112/100=1{,}12>w$. EECBS mở rộng D để nâng $\mathit{lb}_{\min}$ trước.
+
+\subsubsection{Tính đầy đủ}
+\begin{theorem}[Complete]
+\label{m2:thm:day-du}
+Nếu instance có lời giải thì ECBS và EECBS, khi không giới hạn thời gian, dừng và trả về một lời giải.
+\end{theorem}
+\begin{proof}
+Đặt $W=w\cdot C^*$. Theo Định lý~\ref{m2:thm:ecbs} và~\ref{m2:thm:eecbs}, mọi node được mở rộng có $\mathit{cost}\le w\cdot\mathit{lb}_{\min}\le W$. Xét một node $N$ như vậy. Mỗi path của $N$ có cost không quá $W$, nên mọi conflict của $N$ xảy ra ở thời điểm $t\le W$: sau đó mọi agent đã đứng yên ở các đích khác nhau. Mọi constraint trong cây đều được tách từ conflict của một node đã mở rộng, nên đều thuộc tập
+\[
+  U=\bigl\{\langle a_i,v,t\rangle,\ \langle a_i,(u,v),t\rangle\ :\ t\le W\bigr\},\qquad |U|\le k\,(n+2|E|)\,(W+1)\le 5kn(W+1).
+\]
+Trên một nhánh không constraint nào lặp lại, vì constraint mới bị vi phạm bởi path hiện tại của agent, trong khi path đó thỏa mọi constraint đã có. Vậy cây có độ sâu không quá $|U|$, và vì là cây nhị phân nên có không quá $2^{|U|+1}$ node. Mỗi vòng lặp mở rộng một node khác nhau, mỗi lần gọi tầng thấp đều dừng (Bổ đề~\ref{m2:lem:horizon}), và theo Bổ đề~\ref{m2:lem:open} tập node chưa mở rộng không bao giờ rỗng. Vậy thuật toán dừng, và chỉ có thể dừng bằng cách trả về một lời giải.
+\end{proof}
+
+Khác với chứng minh cho CBS, ở đây $\mathit{cost}$ không đơn điệu dọc một nhánh (Mục~\ref{muc:ecbs}), nên không thể lập luận theo ``mọi tổ tiên có cost nhỏ hơn''. Lập luận dùng một điều yếu hơn nhưng đủ: mọi tổ tiên của một node đã sinh đều đã được mở rộng, nên đều có $\mathit{cost}\le W$. Khi instance không có lời giải, kết luận giống CBS. Nếu có agent không tới được đích khi đi một mình, node gốc phát hiện ngay và trả về ``không có lời giải''. Ngược lại, cây ràng buộc có thể vô hạn và thuật toán chạy tới khi hết thời gian; khi đó $\mathit{lb}_{\min}$ vẫn được trả về, và là cận dưới một cách hiển nhiên vì $C^*=+\infty$.
+
+\subsubsection{Kiểm chứng và tóm tắt}
+Các bổ đề trên được kiểm tra bằng test tự động trong \texttt{M2/tests}. Lời giải tối ưu dùng để so sánh được tính bằng Dijkstra trên không gian trạng thái ghép của mọi agent. Bộ giải này viết độc lập với mã của ECBS và EECBS.
+\begin{itemize}[nosep]
+  \item \emph{Tầng thấp:} $f_{\min}\le C_i^*\le c(\pi_i)\le w\cdot f_{\min}$ với $w\in\{1;1{,}2;1{,}5;2\}$, cùng các trường hợp constraint trên đỉnh, trên cạnh, trên ô đích, và không có path.
+  \item \emph{Tầng cao:} 36 instance ngẫu nhiên nhỏ (lưới $3\times4$ đến $4\times5$, 3 đến 4 agent), mỗi instance chạy với $w\in\{1;1{,}05;1{,}2;1{,}5;2\}$ cho cả hai thuật toán, tổng cộng 360 lần chạy. Mỗi lần chạy kiểm tra lời giải hợp lệ, $\mathit{lb}\le C^*\le\mathrm{SoC}\le w\cdot\mathit{lb}$, và $\mathrm{SoC}=C^*$ khi $w=1$.
+  \item \emph{Trường hợp đặc biệt:} hành lang có hốc tránh, agent phải rời đích của mình, đích không tới được (trả về ``không có lời giải''), và instance không có lời giải nhưng mọi agent tới được đích (hết thời gian).
+\end{itemize}
+Toàn bộ 40 test đều đạt. Trên bản đồ \texttt{random-32-32-20} với 30 đến 70 agent, mọi lời giải trong 240 lần chạy của Mục~\ref{muc:do_phuc_tap_ecbs} đều có $\mathrm{SoC}/\mathit{lb}_{\min}\le w$.
+
+\begin{table}[H]
+\centering\small
+\caption{Tính đúng của ECBS và EECBS theo yêu cầu 3.2-2 của đề bài}
+\label{m2:tab:tinh-dung}
+\begin{tabularx}{\textwidth}{|l|X|}
+\hline
+\textbf{Mã giả} & Thuật toán~\ref{m2:alg:low-level} (tầng thấp), \ref{m2:alg:ecbs} (ECBS) và~\ref{m2:alg:eecbs} (EECBS).\\
+\hline
+\textbf{Bất biến} & Tầng thấp: OPEN luôn chứa một node có $f\le C_i^*$. Tầng cao: (B1) $\mathit{cost}\le w\cdot\mathit{lb}$, (B2) $\mathit{lb}$ là cận dưới trên $\mathrm{Sol}(N)$, và lời giải tối ưu luôn nằm trong $\mathrm{Sol}$ của một node chưa mở rộng.\\
+\hline
+\textbf{Điều kiện dừng} & Node được chọn, với $\mathit{cost}\le w\cdot\mathit{lb}_{\min}$, không có conflict.\\
+\hline
+\textbf{Loại đảm bảo} & Bounded-suboptimal: $\mathrm{SoC}\le w\cdot\mathit{lb}_{\min}\le w\cdot C^*$ (Định lý~\ref{m2:thm:ecbs},~\ref{m2:thm:eecbs}); optimal khi $w=1$; complete trên instance có lời giải (Định lý~\ref{m2:thm:day-du}); $\mathit{lb}_{\min}$ là cận dưới hợp lệ cả khi hết thời gian.\\
+\hline
+\end{tabularx}
+\end{table}
