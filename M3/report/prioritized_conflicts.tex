@@ -51,6 +51,26 @@ chỉ giữ đích trong $L_c$\;
 }
 \end{algorithm}
 
+\textbf{Khi cài đặt: bỏ sớm các ô không kịp về đích.} Lượt xuôi ở Hình~\ref{m3:fig:mdd}b loang ra mọi hướng, kể cả hướng ngược với đích, rồi lượt ngược lại phải xóa đi. Mã nguồn tránh việc thừa này bằng một bảng ghi số bước ít nhất từ mỗi ô đến đích (Hình~\ref{m3:fig:bo-som}a). Ô nào cần nhiều bước hơn số bước còn lại thì bỏ ngay. Ví dụ, lúc $t=1$ agent còn 2 bước, mà từ a1 đến c2 cần 3 bước, nên a1 bị bỏ (Hình~\ref{m3:fig:bo-som}b).
+
+Bảng này có sẵn: space-time A* đã tính nó bằng một lượt BFS từ đích để làm heuristic. Bảng bỏ qua constraint, mà constraint chỉ có thể làm đường đi dài thêm, nên số trong bảng không bao giờ lớn hơn số bước thật. Ô đã bị bỏ thì chắc chắn không kịp, vì vậy MDD thu được vẫn giống hệt.
+
+\begin{figure}[H]
+\centering
+\resizebox{0.95\linewidth}{!}{\input{M3/figures/bo_som}}
+\caption{Lượt xuôi bỏ sớm các ô quá xa đích.}
+\label{m3:fig:bo-som}
+\end{figure}
+
+Lượt ngược vẫn cần thiết, cũng vì bảng bỏ qua constraint. Trong Hình~\ref{m3:fig:can-luot-nguoc}, agent bị cấm đi từ b2 sang c2 lúc $t=2$. Theo bảng thì b2 vẫn kịp, nhưng thật ra không đi tiếp được. Chỉ lượt ngược mới phát hiện ra và bỏ b2, rồi bỏ cả a2 vì a2 chỉ dẫn đến b2.
+
+\begin{figure}[H]
+\centering
+\resizebox{0.86\linewidth}{!}{\input{M3/figures/can_luot_nguoc}}
+\caption{Khi có constraint, lượt ngược vẫn phải bỏ thêm ô.}
+\label{m3:fig:can-luot-nguoc}
+\end{figure}
+
 Điều cần đọc từ MDD là \emph{độ rộng} của mỗi tầng, tức số ô trong tầng đó. Tầng rộng nghĩa là agent còn lựa chọn. Tầng chỉ có một ô nghĩa là mọi đường ngắn nhất đều phải qua ô đó, đúng lúc đó. Hình~\ref{m3:fig:cam} cho thấy hai trường hợp khác nhau thế nào khi agent bị cấm một ô. Bên trái là bản đồ của Hình~\ref{m3:fig:mdd}. Bên phải là một agent đi từ a2 đến c2 qua một lối hẹp.
 
 \begin{figure}[H]
@@ -176,7 +196,7 @@ $\mathit{best}\gets$ rỗng; $\mathit{max}\gets -1$\;
 \end{algorithm}
 
 \subsubsection{Vì sao cây nhỏ hơn?}
-Hình~\ref{m3:fig:hai-cay} chạy cả hai cách trên bài toán 4 agent ở trên. Cả hai đều tìm ra lời giải cost 19, nhưng CBS gốc mở 6 node còn Prioritized Conflicts mở 4 node.
+Hình~\ref{m3:fig:hai-cay} chạy cả hai cách trên bài toán 4 agent ở trên. Cả hai đều tìm ra lời giải cost 19, nhưng CBS gốc mở 6 node còn Prioritized Conflicts mở 4 node. Số node cụ thể còn tùy vào việc A* chọn đường nào trong các đường cùng cost. Với cách chọn trong mã nguồn của nhóm, hai con số này là 7 và 5.
 
 \begin{figure}[!htbp]
 \centering
