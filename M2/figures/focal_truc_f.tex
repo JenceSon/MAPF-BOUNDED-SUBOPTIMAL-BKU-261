@@ -1,0 +1,23 @@
+% M2 - Focal search on the f axis: OPEN, f_min, the FOCAL band and the node chosen by the secondary criterion.
+\begin{tikzpicture}[x=1.7cm, y=1cm,
+  nd/.style={circle, fill=black!75, inner sep=2.2pt},
+  ngoai/.style={circle, draw=black!60, fill=white, inner sep=2.2pt},
+  chon/.style={circle, draw=orange!85!black, line width=1.3pt, inner sep=4.2pt}]
+  \fill[blue!8] (10,-0.3) rectangle (12,1.75);
+  \draw[->, >=stealth] (9.3,0) -- (13.8,0) node[right] {$f$};
+  \foreach \x in {10,11,12,13}
+    \draw (\x,0.06) -- (\x,-0.06) node[below, font=\small] {$\x$};
+  \draw[dashed, blue!60!black] (10,-0.3) -- (10,1.75) node[above, font=\small] {$f_{\min}=10$};
+  \draw[dashed, blue!60!black] (12,-0.3) -- (12,1.75) node[above, font=\small] {$w\cdot f_{\min}=12$};
+  \node[font=\small\bfseries, blue!60!black] at (11,1.45) {FOCAL};
+  \node[nd]    (A) at (10,0.55) {};
+  \node[nd]    (B) at (11,0.55) {};
+  \node[nd]    (C) at (12,0.55) {};
+  \node[ngoai] (D) at (13,0.55) {};
+  \node[chon] at (B) {};
+  \node[above=4pt of A, font=\small] {A: 3};
+  \node[above=4pt of B, font=\small] {B: 0};
+  \node[above=4pt of C, font=\small] {C: 1};
+  \node[above=4pt of D, font=\small] {D: 0};
+  \draw[|-|, black!60] (10,-0.62) -- (13,-0.62) node[midway, below=2pt, font=\small] {OPEN};
+\end{tikzpicture}
