@@ -148,6 +148,20 @@ def test_nodes_figure_shows_mean_ct_nodes_expanded_on_common_instances(tmp_path)
     assert list(axes.get_xticks()) == [10, 20]
 
 
+def test_nodes_axis_ends_on_a_labelled_tick_at_or_above_the_highest_point(tmp_path):
+    # Means of 7.5 and 20 nodes: the axis must run up to the ticks 10 and 100,
+    # or the highest points could not be read off it.
+    rows = [run_row("A", 1, soc=10, lb=10, hl_expanded=7), run_row("A", 2, soc=10, lb=10, hl_expanded=8),
+            run_row("A", 1, soc=10, lb=10, hl_expanded=20, map_name="k")]
+    runs_file(tmp_path, rows)
+
+    figure = plot_nodes(tables(tmp_path)[1], ["A"])
+
+    for axes, top in zip(figure.axes, (100.0, 10.0)):   # panels are in alphabetical order: k, m
+        assert axes.get_ylim() == (0.0, top)
+        assert top in list(axes.get_yticks())
+
+
 def test_nodes_figure_is_left_out_when_no_run_reports_node_counts(folder):
     assert plot_nodes(tables(folder)[1], SETTINGS) is None
 

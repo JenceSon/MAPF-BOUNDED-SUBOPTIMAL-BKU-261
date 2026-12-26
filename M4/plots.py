@@ -188,8 +188,9 @@ def plot_suboptimality(summary, settings):
 
 
 def plot_nodes(summary, settings):
-    """Constraint-tree nodes expanded against the number of agents. None if no
-    chosen setting reports node counts."""
+    """Constraint-tree nodes expanded against the number of agents. None if
+    there is nothing to draw: no chosen setting reports node counts, or no
+    instance was solved by every chosen setting."""
     if summary["hl_expanded_mean"].isna().all():
         return None
     maps = sorted(summary["map"].unique())
@@ -201,7 +202,11 @@ def plot_nodes(summary, settings):
         for setting, lines, step in per_setting(axes, summary, map_name, settings):
             lines = lines.dropna(subset=["hl_expanded_mean"])
             draw(axes, lines["agents"], lines["hl_expanded_mean"], setting, look[setting], step)
-        axes.set_ylim(bottom=0)
+        # End the axis on the power of ten at or above the highest point: only
+        # powers of ten are labelled, and the highest point must be readable.
+        shown = summary[(summary["map"] == map_name) & summary["setting"].isin(settings)]
+        highest = shown["hl_expanded_mean"].max()
+        axes.set_ylim(0, 10 ** math.ceil(math.log10(highest)) if highest > 1 else 1)
         axes.yaxis.set_major_formatter(FuncFormatter(lambda value, position: f"{value:g}"))
     label_axes(grid, "Agents", "CT nodes expanded (log scale)")
     add_legend(figure, grid[0][0])
