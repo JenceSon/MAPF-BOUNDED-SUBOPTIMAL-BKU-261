@@ -30,6 +30,7 @@ Tham số, `paths` và `stats` giống `solve_cbs` của M1, `stats` có thêm:
 | `configs/ablation.json` | Config ablation cho bộ chạy của M4: CBS và CBS+PC |
 | `report/`, `figures/` | Mục 4.5 của báo cáo |
 | `docs/mapf_m3_theory.html` | Trang giải thích lý thuyết, mở bằng trình duyệt |
+| `demo/m3_demo.html` | Demo từng bước cho video, mở offline bằng trình duyệt |
 | `CHECKLIST.md` | Tiến độ |
 
 ## Test
@@ -54,4 +55,14 @@ Cần thêm code của M4 trên nhánh. Cài đặt theo `M4/README.md`.
 python -m M4.run_batch M3/configs/ablation.json
 python -m M4.stats M4/results/ablation_pc
 python -m M4.plots M4/results/ablation_pc
+```
+
+## Demo từng bước
+
+Mở `M3/demo/m3_demo.html` bằng trình duyệt, không cần mạng. Năm cảnh: dựng MDD, dựng lại MDD khi có constraint, chọn conflict, node không có cardinal, hai cây CBS và CBS+PC. Phím `←` `→` qua từng bước, `Space` tự chạy, `1`–`5` đổi cảnh, `H` ẩn nút.
+
+Các bước được ghi lại khi code chạy thật. Tạo lại trang (cần code của M1 trên nhánh):
+
+```
+python -m M3.demo.record
 ```
