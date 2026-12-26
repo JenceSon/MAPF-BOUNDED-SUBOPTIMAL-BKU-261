@@ -1,0 +1,6 @@
+# The reader, checker and runner need only the Python standard library (3.10+).
+# These are for the tests, the statistics and the plots.
+pytest>=7.0
+pandas>=1.5
+matplotlib>=3.7
+scipy>=1.9

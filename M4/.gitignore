@@ -1,0 +1,6 @@
+__pycache__/
+results/smoke/
+results/test_run/
+results/*.log
+results/*/figures/
+slides/

@@ -1,0 +1,225 @@
+% M4 - Section 5.1: experimental setup (data, settings, protocol, checks, metrics, statistics).
+Phần thực nghiệm trả lời bốn câu hỏi:
+\begin{enumerate}[nosep]
+  \item Khi số agent tăng, CBS, ECBS và EECBS giải được đến đâu trong 60 giây, và mất bao lâu (Mục~\ref{muc:ket_qua})?
+  \item Hệ số $w$ đổi thời gian lấy chất lượng lời giải như thế nào (Mục~\ref{muc:do_nhay_w})?
+  \item Lời giải của ECBS và EECBS thực tế cách tối ưu bao xa, so với cận $w$ được bảo đảm (Mục~\ref{muc:optimality_gap})?
+  \item Runtime tăng theo số agent có khớp với phân tích độ phức tạp không, và thời gian chạy nằm ở phần nào của mã (Mục~\ref{muc:scaling_profiling})?
+\end{enumerate}
+Ablation của Prioritized Conflicts (Mục~\ref{muc:ablation}) dùng chung dữ liệu và chung lần chạy với các mục trên. Mục này mô tả dữ liệu, các cấu hình được so sánh, quy trình chạy, cách kiểm tra lời giải, các số đo và cách phân tích thống kê. Mọi con số ở các mục sau đều sinh ra từ đúng thiết lập này. Các lệnh và tệp cấu hình để chạy lại thí nghiệm không nằm trong báo cáo; chúng được mô tả trong tệp \texttt{M4/README.md} của repo.
+
+\subsubsection{Dữ liệu}
+\label{m4:sec:du-lieu}
+Thực nghiệm dùng MovingAI MAPF benchmark~\cite{stern2019mapf}, bộ dữ liệu chuẩn cho MAPF cổ điển trên lưới 4 hướng. Nhóm chọn ba bản đồ có cấu trúc khác nhau (Bảng~\ref{m4:tab:ban-do}): một bản đồ trống, một bản đồ có vật cản ngẫu nhiên và một bản đồ nhà kho.
+
+\begin{table}[H]
+\centering\small
+\caption{Ba bản đồ dùng trong thực nghiệm. Kích thước ghi theo rộng $\times$ cao, tính bằng ô.}
+\label{m4:tab:ban-do}
+\begin{tabularx}{\textwidth}{|l|c|c|c|>{\raggedright\arraybackslash}X|}
+\hline
+\textbf{Bản đồ} & \textbf{Kích thước} & \textbf{Ô đi được} & \textbf{Vật cản} & \textbf{Đặc điểm}\\
+\hline
+\texttt{empty-32-32} & $32\times32$ & 1024 & 0\% & Không có vật cản. Giữa hai ô thường có nhiều đường ngắn nhất.\\
+\hline
+\texttt{random-32-32-20} & $32\times32$ & 819 & 20{,}0\% & Vật cản đặt ngẫu nhiên, tạo ra nhiều lối hẹp.\\
+\hline
+\texttt{warehouse-10-20-10-2-1} & $161\times63$ & 5699 & 43{,}8\% & Các kệ hàng dài 10 ô, dày 2 ô, cách nhau bằng hành lang rộng 1 ô; hai bên là khoảng trống.\\
+\hline
+\end{tabularx}
+\end{table}
+
+\paragraph{Scenario và instance.} Mỗi bản đồ có 25 tệp scenario loại \texttt{random} và 25 tệp loại \texttt{even}. Mỗi dòng của một tệp cho một agent: ô xuất phát và ô đích. Ở loại \texttt{random}, các cặp ô được chọn ngẫu nhiên; ở loại \texttt{even}, các chuyến đi ngắn và dài được trộn đều\footnote{Mô tả hai loại scenario và các tệp dữ liệu: \url{https://movingai.com/benchmarks/mapf.html}.}. Một tệp \texttt{random} có 512 dòng với \texttt{empty-32-32}, 409 dòng với \texttt{random-32-32-20} và 1000 dòng với \texttt{warehouse-10-20-10-2-1}.
+
+Theo cách dùng mà các tác giả của benchmark đề xuất~\cite{stern2019mapf}, instance có $k$ agent là $k$ dòng đầu của một tệp scenario. Vì vậy một tệp cho đúng một instance ở mỗi mức số agent, và instance lớn hơn chứa trọn instance nhỏ hơn của cùng tệp. Với 25 tệp, mỗi mức số agent trên mỗi bản đồ có 25 instance, đúng số lượng đề bài yêu cầu.
+
+\paragraph{Đọc dữ liệu.} Bộ đọc dữ liệu của nhóm chuyển dữ liệu về quy ước của Mục~\ref{muc:dinh_nghia}. Tệp scenario ghi vị trí theo thứ tự (cột, hàng), bộ đọc đổi thành (hàng, cột). Cột cuối của tệp là độ dài đường đi có bước chéo, không dùng được cho lưới 4 hướng, nên bị bỏ qua. Bộ đọc từ chối một instance nếu có ô xuất phát hoặc ô đích nằm trên vật cản, hoặc nếu hai agent trùng ô xuất phát hay trùng ô đích.
+
+\paragraph{Nguồn gốc.} Các tệp là bản sao nguyên vẹn của bản gốc, tải ngày 22/12/2026 và lưu trong repo cùng mã SHA-256 của cả 153 tệp (3 bản đồ, 150 tệp scenario). Nhờ các mã này, tính nguyên vẹn của dữ liệu có thể được kiểm tra lại bất cứ lúc nào.
+
+\paragraph{Tách tập chỉnh và tập báo cáo.} Các tệp \texttt{even} chỉ dùng để chạy thử: chọn các mức số agent và số tiến trình chạy cùng lúc (Mục~\ref{m4:sec:quy-trinh}). Mọi kết quả trong báo cáo đến từ các tệp \texttt{random}, vốn không được dùng cho bất kỳ lựa chọn nào. Nhờ vậy các lựa chọn về thiết lập không được chỉnh theo chính các instance dùng để báo cáo.
+
+\subsubsection{Các cấu hình được so sánh}
+\label{m4:sec:cau-hinh}
+Một \emph{cấu hình} là một solver cùng với tham số của nó. Thực nghiệm so sánh 11 cấu hình (Bảng~\ref{m4:tab:cau-hinh}). Tất cả đều do nhóm tự cài đặt bằng Python, chỉ dùng thư viện chuẩn và chạy trên một luồng.
+
+\begin{table}[H]
+\centering\small
+\caption{11 cấu hình được so sánh. Tên ở cột đầu là tên dùng trong các bảng và hình của phần thực nghiệm.}
+\label{m4:tab:cau-hinh}
+\begin{tabularx}{\textwidth}{|l|l|l|>{\raggedright\arraybackslash}X|}
+\hline
+\textbf{Cấu hình} & \textbf{Người cài} & \textbf{Bảo đảm} & \textbf{Mô tả}\\
+\hline
+CBS & M1 & tối ưu & CBS gốc, tách conflict sớm nhất (Mục~\ref{muc:cbs}).\\
+\hline
+CBS+PC & M3 & tối ưu & CBS của M1 gắn thêm Prioritized Conflicts (Mục~\ref{muc:prioritized_conflicts}).\\
+\hline
+ECBS, $w\in\{1;\ 1{,}01;\ 1{,}05;\ 1{,}1;\ 1{,}2\}$ & M2 & $\le w\cdot C^*$ & Focal search ở cả hai tầng (Mục~\ref{muc:ecbs}).\\
+\hline
+EECBS, $w\in\{1{,}01;\ 1{,}05;\ 1{,}1;\ 1{,}2\}$ & M2 & $\le w\cdot C^*$ & EECBS cơ bản, không có bypass, ưu tiên conflict, heuristic tầng cao hay symmetry reasoning (Mục~\ref{muc:eecbs}).\\
+\hline
+\end{tabularx}
+\end{table}
+
+Có ba điểm cần nói rõ về cách chọn các cấu hình.
+\begin{itemize}[nosep]
+  \item \textbf{Các giá trị của $w$.} Bốn giá trị $1{,}01$; $1{,}05$; $1{,}1$ và $1{,}2$ phủ khoảng $w$ mà đề bài nêu, và được chọn trước khi chạy.
+  \item \textbf{ECBS với $w=1$.} Khi $w=1$, ECBS là một thuật toán tối ưu (Mục~\ref{muc:chung_minh_can_w}). Cấu hình này cho một solver tối ưu thứ hai, viết trên mã của ECBS. So nó với CBS cho thấy phần chênh lệch đến từ cách cài đặt; so nó với ECBS có $w>1$ cho thấy phần chênh lệch đến từ riêng hệ số $w$. Chi phí của nó cũng được dùng để đối chiếu với chi phí của CBS trên từng instance.
+  \item \textbf{Không chỉnh riêng cho từng cấu hình.} Mọi solver chạy với tham số mặc định. Giữa các cấu hình của cùng một solver, chỉ có $w$ thay đổi.
+\end{itemize}
+
+\paragraph{Giao diện chung.} Mọi solver được gọi qua cùng một giao diện: nhận bản đồ, các ô xuất phát, các ô đích và giới hạn thời gian, rồi trả về các path cùng một bảng số liệu. Bộ chạy nạp solver theo tên, nên mọi cấu hình đi qua đúng một đoạn mã để đọc instance, bấm giờ và kiểm tra lời giải.
+
+\paragraph{Seed và tính tất định.} Không solver nào dùng số ngẫu nhiên. Mỗi lần chạy được khởi động với hash seed của Python cố định, để thứ tự duyệt các cấu trúc băm không đổi giữa các lần chạy. Cùng một instance và một cấu hình vì thế luôn cho cùng lời giải và cùng số node; chỉ thời gian chạy thay đổi.
+
+\subsubsection{Quy trình chạy}
+\label{m4:sec:quy-trinh}
+\paragraph{Các mức số agent.} Bảng~\ref{m4:tab:so-agent} liệt kê các mức số agent trên mỗi bản đồ. Lần chạy chính gồm $(10+11+10)\times25=775$ instance, mỗi instance chạy với 11 cấu hình, tổng cộng 8525 lần chạy.
+
+\begin{table}[H]
+\centering\small
+\caption{Các mức số agent. Mật độ là số agent ở mức cao nhất chia cho số ô đi được.}
+\label{m4:tab:so-agent}
+\begin{tabularx}{\textwidth}{|l|>{\raggedright\arraybackslash}X|c|c|}
+\hline
+\textbf{Bản đồ} & \textbf{Số agent} & \textbf{Số mức} & \textbf{Mật độ cao nhất}\\
+\hline
+\texttt{empty-32-32} & 10, 20, 30, 40, 50, 60, 80, 100, 120, 150 & 10 & 14{,}6\%\\
+\hline
+\texttt{random-32-32-20} & 10, 15, 20, 25, 30, 40, 50, 60, 80, 100, 120 & 11 & 14{,}7\%\\
+\hline
+\texttt{warehouse-10-20-10-2-1} & 10, 20, 30, 40, 50, 60, 80, 100, 120, 150 & 10 & 2{,}6\%\\
+\hline
+\end{tabularx}
+\end{table}
+
+Các mức này được kiểm tra bằng một lần chạy thử trên 3 tệp \texttt{even} đầu tiên của mỗi bản đồ, với cùng 11 cấu hình và cùng giới hạn thời gian (990 lần chạy). Yêu cầu đặt ra là dải số agent phải đi từ mức mọi cấu hình đều giải được đến quá mức các solver tối ưu không còn giải được, và các mức phải dày hơn ở vùng success rate của CBS giảm. Mức cao nhất được giới hạn để cả lần chạy chính nằm trong vài giờ. Hệ quả là ở mức cao nhất, các cấu hình có $w$ lớn vẫn giải được phần lớn instance, nên thực nghiệm không xác định được giới hạn của chúng (Mục~\ref{muc:han_che}).
+
+\paragraph{Một lần chạy.} Mỗi lần chạy là một tiến trình Python mới, chỉ giải một instance với một cấu hình. Các lần chạy vì thế không dùng chung bộ nhớ đệm, và bộ nhớ đỉnh đo được là của riêng lần chạy đó. Giới hạn thời gian là 60 giây cho mọi cấu hình. Giới hạn này được truyền cho solver, và solver tự kiểm tra đồng hồ để dừng. Một lần chạy vẫn chưa dừng sau 70 giây thì bị bộ chạy hủy. Lời giải trả về sau 60 giây được tính là hết giờ.
+
+\paragraph{Quy tắc bỏ qua.} Trên mỗi tệp scenario, một cấu hình chạy các mức số agent từ nhỏ đến lớn. Sau lần đầu tiên không giải được, các mức lớn hơn của tệp đó không được chạy nữa; chúng được ghi là ``bỏ qua'' và tính là thất bại. Đây cũng là cách dùng benchmark mà các tác giả đề xuất: thêm agent theo thứ tự trong tệp cho đến khi solver không giải kịp~\cite{stern2019mapf}. Quy tắc này dựa trên giả định rằng thêm agent không làm instance dễ hơn. Giả định đó hợp lý nhưng không phải là định lý: một solver vẫn có thể giải được instance lớn hơn sau khi thất bại ở instance nhỏ hơn. Success rate ở các mức cao vì thế có thể bị ước lượng thấp đi một chút.
+
+\paragraph{Chạy cùng lúc.} Để lần chạy chính xong trong vài giờ, ba lần chạy được thực hiện cùng lúc trên máy có 6 nhân. Ảnh hưởng của việc này được đo trước: 60 lần chạy của lần chạy thử (ba cấu hình, hai bản đồ) được chạy lại từng lần một. Trên 49 lần giải được, chi phí, cận dưới và số node của hai cách chạy giống hệt nhau. Thời gian khi chạy ba lần cùng lúc thì dài hơn: trung vị của tỉ số là $1{,}08$ trên cả 49 lần chạy, và $1{,}16$ trên 15 lần chạy dài từ 1 giây trở lên (tứ phân vị $1{,}14$ và $1{,}19$, lớn nhất $1{,}38$). Với các lần chạy dài, thời gian tuyệt đối trong báo cáo do đó cao hơn khoảng 16\% so với khi chạy riêng từng lần. Các cấu hình được chạy xen kẽ trong cùng một phiên nên đều chịu ảnh hưởng này. Tuy vậy, 15 lần chạy dài nói trên đều là của ECBS và EECBS, nên mức chậm của CBS và CBS+PC ở các lần chạy dài chưa được đo riêng.
+
+\paragraph{Môi trường.} Bảng~\ref{m4:tab:moi-truong} ghi lại máy và phần mềm của lần chạy chính. Bộ chạy tự ghi các thông tin này cùng với kết quả của mỗi phiên chạy.
+
+\begin{table}[H]
+\centering\small
+\caption{Môi trường của lần chạy chính}
+\label{m4:tab:moi-truong}
+\begin{tabularx}{\textwidth}{|l|>{\raggedright\arraybackslash}X|}
+\hline
+\textbf{CPU} & Intel Core i5-9400, 2{,}90 GHz, 6 nhân\\
+\hline
+\textbf{Bộ nhớ} & 7{,}0 GiB\\
+\hline
+\textbf{Hệ điều hành} & Linux, kernel 7.0.0-44, x86-64, glibc 2.43\\
+\hline
+\textbf{Python} & 3.14.7; các solver chỉ dùng thư viện chuẩn\\
+\hline
+\textbf{Thư viện phân tích} & pandas 3.1.2, SciPy 1.18.1, matplotlib 3.11.2, NumPy 2.5.5\\
+\hline
+\textbf{Phiên bản mã} & commit \texttt{81be708}, không có thay đổi chưa commit\\
+\hline
+\textbf{Ngày chạy} & 26/12/2026\\
+\hline
+\textbf{Tổng thời gian chạy} & 3 giờ 31 phút cho 8525 lần chạy\\
+\hline
+\textbf{Bộ nhớ đỉnh của một lần chạy} & 4119 MB (CBS+PC, \texttt{warehouse-10-20-10-2-1}, 20 agent, hết giờ); các cấu hình khác không quá 460 MB\\
+\hline
+\end{tabularx}
+\end{table}
+
+\subsubsection{Kiểm tra lời giải}
+\label{m4:sec:kiem-tra}
+Một lần chạy chỉ được tính là giải được khi lời giải qua cả ba kiểm tra dưới đây. Bộ chạy thực hiện chúng sau khi solver trả về, và không tin vào số liệu solver tự báo.
+\begin{enumerate}[nosep]
+  \item \textbf{Lời giải hợp lệ.} Một validator riêng diễn lại lời giải từng bước thời gian. Nó kiểm tra mỗi agent xuất phát và kết thúc đúng ô, mỗi bước là chờ hoặc đi sang một ô kề đi được, không có vertex conflict và không có edge conflict. Agent đã về đích vẫn chiếm ô đích, nên việc đi xuyên qua một agent đang đứng ở đích cũng bị bắt. Validator không dùng chung mã với solver nào, kể cả hàm phát hiện conflict, để lỗi của solver không thể lặp lại trong bước kiểm tra.
+  \item \textbf{Chi phí đúng.} Sum-of-costs và makespan được tính lại từ các path theo định nghĩa ở Mục~\ref{muc:dinh_nghia}. Nếu solver báo một sum-of-costs khác giá trị tính lại, lần chạy bị đánh dấu là sai.
+  \item \textbf{Cận đúng.} Nếu solver báo cận dưới $\mathit{lb}$, bộ chạy kiểm tra $\mathit{lb}\le\mathrm{SoC}$, và $\mathrm{SoC}\le w\cdot\mathit{lb}$ khi cấu hình có hệ số $w$, với sai số cho phép $10^{-6}$. Cận $w$ vì thế được kiểm tra trên từng lần chạy.
+\end{enumerate}
+Mỗi lần chạy kết thúc ở một trong sáu trạng thái của Bảng~\ref{m4:tab:trang-thai}. Chỉ trạng thái ``giải được'' được tính là thành công.
+
+\begin{table}[H]
+\centering\small
+\caption{Trạng thái của một lần chạy}
+\label{m4:tab:trang-thai}
+\begin{tabularx}{\textwidth}{|l|>{\raggedright\arraybackslash}X|}
+\hline
+\textbf{Trạng thái} & \textbf{Ý nghĩa}\\
+\hline
+Giải được & Có lời giải qua cả ba kiểm tra, trong giới hạn thời gian.\\
+\hline
+Hết giờ & Hết 60 giây mà chưa có lời giải, hoặc lời giải đến muộn.\\
+\hline
+Bỏ qua & Không chạy, vì một mức số agent nhỏ hơn của cùng tệp scenario đã không giải được.\\
+\hline
+Vô nghiệm & Solver dừng sớm và báo instance vô nghiệm.\\
+\hline
+Lời giải sai & Solver trả về lời giải không qua được một trong ba kiểm tra.\\
+\hline
+Lỗi & Solver gặp lỗi, hoặc tiến trình bị hệ điều hành dừng.\\
+\hline
+\end{tabularx}
+\end{table}
+
+\paragraph{Đối chiếu giữa các solver.} Sau khi chạy xong, các cấu hình còn được đối chiếu với nhau trên từng instance. Một cận dưới đúng với mọi lời giải của instance, nên nếu một cấu hình báo cận dưới cao hơn chi phí của một lời giải mà cấu hình khác tìm được thì một trong hai solver sai. Phép đối chiếu này cũng bắt được trường hợp hai solver tối ưu cho hai chi phí khác nhau, vì với solver tối ưu, chi phí cũng chính là cận dưới. Thực nghiệm có ba cấu hình tối ưu: CBS, CBS+PC và ECBS với $w=1$. CBS+PC dùng lại tầng cao và tầng thấp của CBS, còn ECBS do một thành viên khác viết và không dùng chung mã với CBS. Việc ECBS với $w=1$ khớp chi phí với CBS vì thế là một bằng chứng độc lập cho tính đúng của cả hai cài đặt.
+
+Mã của M4 có gần 200 unit test. Trong đó có các lời giải sai viết tay cho validator (hai agent cùng một ô, hai agent đổi chỗ, đi xuyên qua agent đang đứng ở đích, bước nhảy xa hơn một ô) và các solver giả cố ý trả lời sai (sai chi phí, cận lỏng hơn $w$, cận cao hơn chi phí), để chắc rằng bước kiểm tra bắt được từng loại lỗi.
+
+\subsubsection{Số đo}
+\label{m4:sec:so-do}
+Bảng~\ref{m4:tab:so-do} định nghĩa các số đo. Mỗi giá trị được tính cho một bản đồ, một cấu hình và một mức số agent, tức trên 25 instance.
+
+\begin{table}[H]
+\centering\small
+\caption{Các số đo của phần thực nghiệm}
+\label{m4:tab:so-do}
+\begin{tabularx}{\textwidth}{|l|>{\raggedright\arraybackslash}X|}
+\hline
+\textbf{Số đo} & \textbf{Định nghĩa}\\
+\hline
+Success rate & Tỉ lệ instance giải được trong 25 instance.\\
+\hline
+Runtime & Thời gian thực (giây) của một lần gọi solver, do bộ chạy đo. Lần chạy không giải được tính là 60 giây.\\
+\hline
+Sum-of-costs, makespan & Tính lại từ các path, theo Mục~\ref{muc:dinh_nghia}.\\
+\hline
+$\mathrm{SoC}/\mathit{lb}$ & Chi phí chia cho cận dưới mà chính solver báo. Đây là cận trên của độ lệch so với tối ưu, và có ở mọi lần chạy giải được.\\
+\hline
+$\mathrm{SoC}/C^*$ & Chi phí chia cho chi phí tối ưu, trên các instance đã biết $C^*$.\\
+\hline
+Số node & Số node của cây ràng buộc được mở rộng, và số trạng thái tầng thấp được mở rộng, do solver báo.\\
+\hline
+Bộ nhớ đỉnh & Bộ nhớ thường trú lớn nhất của tiến trình (MB), gồm cả trình thông dịch Python.\\
+\hline
+\end{tabularx}
+\end{table}
+
+\paragraph{Runtime.} Đồng hồ bắt đầu ngay trước khi gọi solver và dừng ngay sau khi solver trả về. Thời gian khởi động Python, nạp mã và đọc bản đồ không được tính; mọi bước chuẩn bị bên trong solver, chẳng hạn tính khoảng cách tới đích, đều được tính. Cả 11 cấu hình được đo bằng cùng một đồng hồ, không dùng thời gian solver tự báo.
+
+\paragraph{Chi phí tối ưu $C^*$.} Chi phí tối ưu của một instance được coi là đã biết khi có một cấu hình giải nó với chi phí bằng đúng cận dưới của chính nó. Ba cấu hình tối ưu luôn thỏa điều này khi giải được; các cấu hình có $w>1$ đôi khi cũng thỏa. Một giá trị như vậy bị loại nếu có cấu hình khác tìm được lời giải rẻ hơn. Cách xác định này dựa trên cận dưới do solver báo: bộ chạy không chứng minh được cận dưới, nó chỉ so cận dưới với chi phí.
+
+\paragraph{Instance chung.} Sum-of-costs, các tỉ số và số node chỉ so sánh được trên cùng instance. Vì vậy giá trị trung bình của chúng được tính trên các \emph{instance chung}: những instance mà mọi cấu hình trong phép so sánh đều giải được. Nếu lấy trung bình trên mọi instance mỗi cấu hình giải được, cấu hình mạnh hơn sẽ bị tính thêm các instance khó mà cấu hình yếu hơn bỏ lại. Số instance chung được ghi kèm mỗi giá trị trung bình.
+
+\subsubsection{Phân tích thống kê}
+\label{m4:sec:thong-ke}
+\paragraph{Trung vị và khoảng tứ phân vị.} Runtime được tóm tắt bằng trung vị và khoảng tứ phân vị (Q1 đến Q3) trên 25 instance, không dùng trung bình. Có hai lý do. Phân phối của runtime lệch mạnh về bên phải: phần lớn instance giải rất nhanh và một số ít mất hàng chục giây. Ngoài ra, runtime bị chặn ở 60 giây: với một lần chạy hết giờ, ta chỉ biết thời gian thật không nhỏ hơn 60 giây. Trung vị vẫn có nghĩa trong trường hợp này. Khi quá nửa số instance không giải được, trung vị bằng 60 giây và phải được đọc là ``ít nhất 60 giây''.
+
+\paragraph{Kiểm định.} Mọi kết luận dạng ``cấu hình A nhanh hơn cấu hình B'' dựa trên kiểm định Wilcoxon signed-rank hai phía trên runtime bắt cặp: mỗi cặp là hai lần chạy của A và B trên cùng một tệp scenario. Kiểm định bắt cặp phù hợp vì hai cấu hình giải đúng cùng các instance, và độ khó của instance chi phối runtime nhiều hơn khác biệt giữa các cấu hình. Kiểm định phi tham số phù hợp vì hiệu của hai runtime không có phân phối chuẩn. Một số chi tiết:
+\begin{itemize}[nosep]
+  \item Kiểm định được làm riêng cho từng bản đồ và từng mức số agent, mỗi lần tối đa 25 cặp. Các instance của cùng một tệp ở hai mức số agent khác nhau lồng vào nhau, không độc lập, nên không được gộp chung.
+  \item Lần chạy không giải được tính là 60 giây. Cặp mà cả hai cấu hình đều không giải được có hiệu bằng 0 và bị kiểm định bỏ ra. Số cặp A nhanh hơn, B nhanh hơn và hòa được báo cáo kèm p-value.
+  \item Mức ý nghĩa là $0{,}05$. Các p-value không được hiệu chỉnh cho số lượng kiểm định. Vì vậy báo cáo chỉ kết luận khi khác biệt lặp lại ở nhiều mức số agent và nhiều bản đồ, không dựa vào một p-value đơn lẻ.
+  \item Phép tính dùng thư viện SciPy (Bảng~\ref{m4:tab:moi-truong}) với thiết lập mặc định.
+\end{itemize}
+Bộ thống kê tính kiểm định cho mọi cặp cấu hình. Báo cáo chỉ dùng ba nhóm cặp, ứng với các câu hỏi ở đầu mục: ECBS với EECBS ở cùng $w$; CBS với ECBS và với EECBS; và CBS với CBS+PC (Mục~\ref{muc:ablation}).
+
+\paragraph{So sánh công bằng.} Các cấu hình được so sánh trên đúng cùng các instance, cùng giới hạn 60 giây, cùng máy, cùng phiên bản mã và trong cùng một phiên chạy. Thời gian của mọi cấu hình được đo bằng cùng một đồng hồ, và mọi lời giải đi qua cùng một bước kiểm tra.
+
+\subsubsection{Tái lập kết quả}
+\label{m4:sec:tai-lap}
+Toàn bộ thiết lập của lần chạy chính nằm trong một tệp cấu hình duy nhất: bản đồ, các mức số agent, loại và số hiệu tệp scenario, giới hạn thời gian, số lần chạy cùng lúc và 11 cấu hình. Từ tệp này, bốn bước tạo lại mọi bảng và hình của phần thực nghiệm: kiểm tra dữ liệu, chạy thí nghiệm, tính thống kê và vẽ hình. Mỗi lần chạy được ghi vào bảng kết quả ngay khi nó xong; nếu thí nghiệm bị dừng giữa chừng, chạy lại sẽ tiếp tục mà không lặp lại lần chạy nào. Các lệnh cụ thể, tệp cấu hình và ý nghĩa từng cột của bảng kết quả nằm trong \texttt{M4/README.md}.
+
+Chi phí, cận dưới và số node tái lập được chính xác, như phép so sánh hai cách chạy ở Mục~\ref{m4:sec:quy-trinh} đã cho thấy. Runtime phụ thuộc vào máy và vào tải của máy, nên chỉ tái lập được về xu hướng. Nhóm không chạy lặp lại cả thí nghiệm để đo độ dao động của runtime; con số duy nhất về độ dao động là phép so sánh 60 lần chạy nói trên.
