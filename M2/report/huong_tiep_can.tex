@@ -57,7 +57,7 @@ Từ bảng có thể rút ra bốn nhận xét.
 \begin{enumerate}[nosep]
   \item \textbf{Chi phí tỉ lệ với mức độ va chạm.} Chi phí của CBS phụ thuộc vào số conflict phải giải chứ không trực tiếp vào $n^k$. Khi các agent ít cản nhau, CBS gần như chỉ chạy $k$ lần tìm đường cho một agent.
   \item \textbf{Một khung chung cho nhiều mức bảo đảm.} CBS, ECBS và EECBS dựng cùng một cây ràng buộc và chỉ khác nhau ở cách chọn node để mở rộng; ECBS và EECBS còn dùng chung tầng thấp. So sánh ba thuật toán vì thế là một thí nghiệm có kiểm soát: mọi khác biệt trong kết quả đều đến từ thiết kế của tầng cao.
-  \item \textbf{Các cải tiến dùng lại được.} Những cải tiến của CBS ở Phần~\ref{sec:mo-rong} gắn được vào cả ECBS và EECBS~\cite{li2021eecbs}.
+  \item \textbf{Các cải tiến dùng lại được.} Những cải tiến của CBS ở Mục~\ref{sec:mo-rong} gắn được vào cả ECBS và EECBS~\cite{li2021eecbs}.
   \item \textbf{Luôn có cận dưới.} ECBS và EECBS trả về một cận dưới của $C^*$ ngay cả khi hết thời gian. Nhờ đó, báo cáo đo được khoảng cách tới tối ưu (optimality gap) cả trên những instance mà CBS không giải kịp (Mục~\ref{muc:optimality_gap}).
 \end{enumerate}
 Họ thuật toán này cũng có những điểm yếu đã biết. Khi nhiều agent cùng đi qua một hành lang hẹp, các conflict đối xứng làm cây ràng buộc tăng theo hàm mũ; symmetry reasoning~\cite{li2021symmetry} được đề xuất chính cho trường hợp này. Ngoài ra, giống CBS, ECBS và EECBS nói chung không chứng minh được một instance là vô nghiệm (Mục~\ref{muc:chung_minh_can_w}).
