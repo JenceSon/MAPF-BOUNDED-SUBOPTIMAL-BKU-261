@@ -18,7 +18,8 @@ summary.csv   one line per map, setting and agent count:
 
 The optimum of an instance is known when some run, of any setting in the file,
 solved it with a sum-of-costs equal to its own lower bound. CBS always does; a
-bounded-suboptimal solver sometimes does.
+bounded-suboptimal solver sometimes does. It rests on the bound the solver
+reports, and is dropped when another setting found a cheaper solution.
 
 wilcoxon.csv  one line per map, agent count and pair of settings: the Wilcoxon
     signed-rank test on their paired times (same scenario file, both
@@ -41,8 +42,9 @@ from pathlib import Path
 import pandas as pd
 from scipy.stats import wilcoxon
 
+from .run_one import EPS  # costs and bounds are compared with the tolerance the runner judges them with
+
 INSTANCE = ["map", "scen_set", "scen_id", "agents"]
-EPS = 1e-9  # costs and bounds are compared up to rounding
 
 
 def load_runs(path):
@@ -54,9 +56,13 @@ def load_runs(path):
     # The optimum of an instance: the cost of a run that proved it, by solving
     # the instance at a cost equal to its own lower bound. It is looked up here,
     # over every setting in the file, so that it is still known when only some
-    # of the settings are compared.
-    proved = runs[runs["solved"] & (runs["soc"] <= runs["lb"] + EPS)]
-    runs = runs.join(proved.groupby(INSTANCE)["soc"].min().rename("optimal"), on=INSTANCE)
+    # of the settings are compared. A "proof" that a cheaper solution of another
+    # setting refutes is dropped: that instance has no known optimum.
+    solved = runs[runs["solved"]]
+    cheapest = solved.groupby(INSTANCE)["soc"].min()
+    proved = solved[solved["soc"] <= solved["lb"] + EPS].groupby(INSTANCE)["soc"].min()
+    optimal = proved[proved <= cheapest.reindex(proved.index) + EPS].rename("optimal")
+    runs = runs.join(optimal, on=INSTANCE)
     runs["soc_over_opt"] = (runs["soc"] / runs["optimal"]).where(runs["solved"])
     return runs
 
@@ -116,6 +122,22 @@ def compare_runtimes(runs):
     return pd.DataFrame(lines, columns=columns)
 
 
+def costs_and_bounds(runs):
+    """For each instance: (instance, its solved runs that have a cost, its
+    runs that have a lower bound). Runs judged "error" or "invalid" are left
+    out: they are reported on their own."""
+    for instance, group in runs[runs["status"].isin(["solved", "timeout"])].groupby(INSTANCE):
+        yield instance, group[group["solved"]].dropna(subset=["soc"]), group.dropna(subset=["lb"])
+
+
+def compared_instances(runs):
+    """The number of instances cross_check can say something about: those with
+    a cost from one setting and a lower bound from another."""
+    return sum(1 for _, solved, bounded in costs_and_bounds(runs)
+               if not solved.empty and not bounded.empty
+               and len(set(solved["setting"]) | set(bounded["setting"])) > 1)
+
+
 def cross_check(runs):
     """The instances on which two settings contradict each other: one reports
     a lower bound that is above the cost of a solution the other one found.
@@ -123,13 +145,11 @@ def cross_check(runs):
     A lower bound holds for every solution of the instance, so this cannot
     happen unless one of the two solvers is wrong. Two optimal solvers that
     disagree on the cost are caught as well, because each one's cost is also
-    its lower bound. Runs judged "error" or "invalid" are left out: they are
-    reported on their own.
+    its lower bound.
     """
     columns = INSTANCE + ["highest_lb", "lb_setting", "lowest_soc", "soc_setting"]
     lines = []
-    for instance, group in runs[runs["status"].isin(["solved", "timeout"])].groupby(INSTANCE):
-        solved, bounded = group[group["solved"]], group.dropna(subset=["lb"])
+    for instance, solved, bounded in costs_and_bounds(runs):
         if solved.empty or bounded.empty:
             continue
         cheapest, highest = solved.loc[solved["soc"].idxmin()], bounded.loc[bounded["lb"].idxmax()]
@@ -154,17 +174,20 @@ def main(argv=None):
         print(f"WARNING: {suspect} runs ended as error or invalid. The tables count them as failures, "
               f"but they point at a crash or a wrong solution, not at a slow solver: read their "
               f"'detail' in runs.csv.")
-    checked = runs[runs["solved"]].groupby(INSTANCE).ngroups
-    instances = f"{checked} instance{'' if checked == 1 else 's'} with a solution"
+    compared = compared_instances(runs)
+    instances = f"{compared} instance{'' if compared == 1 else 's'}"
     contradictions = cross_check(runs)
-    if contradictions.empty:
-        print(f"cross-check: on {instances}, no setting reports a lower bound above a cost another setting found")
-    else:
+    if not contradictions.empty:
         print(f"WARNING: on {len(contradictions)} of {instances}, a setting reports a lower bound above "
               f"the cost of a solution another setting found. One of the two solvers is wrong:")
         for row in contradictions.itertuples():
             print(f"  {row.map} {row.scen_set}-{row.scen_id}, {row.agents} agents: lower bound "
-                  f"{row.highest_lb:g} from {row.lb_setting}, cost {row.lowest_soc:g} from {row.soc_setting}")
+                  f"{row.highest_lb:.10g} from {row.lb_setting}, cost {row.lowest_soc:.10g} from {row.soc_setting}")
+    elif compared == 0:
+        print("cross-check: nothing to compare. It needs a cost from one setting and a lower bound "
+              "from another setting on the same instance.")
+    else:
+        print(f"cross-check: on {instances}, no setting reports a lower bound above a cost another setting found")
     return 0
 
 
