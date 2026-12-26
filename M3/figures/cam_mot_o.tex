@@ -1,0 +1,36 @@
+% Forbidding one cell: harmless on a wide level, costly on a level of width 1.
+\begin{tikzpicture}
+  \begin{scope}[shift={(0,0)}]
+    \node[mba nut=mbaA] (A0a1) at (0.00,0.00) {a1};
+    \node[font=\tiny, text=black!60] at (0.00,0.95) {$t=0$};
+    \node[mba nut=mbaA] (A1b1) at (1.50,0.38) {b1};
+    \node[mba nut=mbaA] (A1a2) at (1.50,-0.38) {a2};
+    \node[font=\tiny, text=black!60] at (1.50,0.95) {$t=1$};
+    \node[mba nut=mbaA] (A2c1) at (3.00,0.38) {c1};
+    \node[mba nut=mbaA] (A2b2) at (3.00,-0.38) {b2};
+    \node[font=\tiny, text=black!60] at (3.00,0.95) {$t=2$};
+    \node[mba nut=mbaA] (A3c2) at (4.50,0.00) {c2};
+    \node[font=\tiny, text=black!60] at (4.50,0.95) {$t=3$};
+    \draw[mba canh] (A0a1) -- (A1b1);
+    \draw[mba canh] (A0a1) -- (A1a2);
+    \draw[mba canh] (A1b1) -- (A2c1);
+    \draw[mba canh] (A1b1) -- (A2b2);
+    \draw[mba canh] (A1a2) -- (A2b2);
+    \draw[mba canh] (A2c1) -- (A3c2);
+    \draw[mba canh] (A2b2) -- (A3c2);
+  \end{scope}
+  \draw[mbaVa, line width=1.6pt] (1.27,0.15) -- (1.73,0.6) (1.27,0.6) -- (1.73,0.15);
+  \node[font=\small, align=center] at (2.25,-1.35) {Tầng $t=1$ có 2 ô, cấm b1:\\vẫn còn đường qua a2, cost giữ nguyên \textbf{3}};
+  \begin{scope}[shift={(8.2,0)}]
+    \node[mba nut=mbaA] (Z0a2) at (0.00,0.00) {a2};
+    \node[font=\tiny, text=black!60] at (0.00,0.95) {$t=0$};
+    \node[mba ep=mbaA] (Z1b2) at (1.50,0.00) {b2};
+    \node[font=\tiny, text=black!60] at (1.50,0.95) {$t=1$};
+    \node[mba nut=mbaA] (Z2c2) at (3.00,0.00) {c2};
+    \node[font=\tiny, text=black!60] at (3.00,0.95) {$t=2$};
+    \draw[mba canh] (Z0a2) -- (Z1b2);
+    \draw[mba canh] (Z1b2) -- (Z2c2);
+  \end{scope}
+  \draw[mbaVa, line width=1.6pt] (9.47,-0.23) -- (9.93,0.23) (9.47,0.23) -- (9.93,-0.23);
+  \node[font=\small, align=center] at (9.7,-1.35) {Tầng $t=1$ có 1 ô, cấm b2:\\không còn đường nào, cost tăng từ 2 lên \textbf{3}};
+\end{tikzpicture}%

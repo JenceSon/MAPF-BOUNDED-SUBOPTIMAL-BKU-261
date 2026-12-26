@@ -1,0 +1,44 @@
+% The backward pass is still needed: a constraint forbids the step from b2 to c2 at t=2.
+\begin{tikzpicture}
+  \begin{scope}[shift={(0,0)}]
+    \node[font=\tiny, text=black!60] at (0.00,1.0) {$t=0$};
+    \node[mba nut=mbaA] (n00a1) at (0.00,0.00) {a1};
+    \node[font=\tiny, text=black!60] at (1.75,1.0) {$t=1$};
+    \node[mba nut=mbaA] (n01b1) at (1.75,0.47) {b1};
+    \node[mba nut=mbaA] (n01a2) at (1.75,-0.47) {a2};
+    \node[font=\tiny, text=black!60] at (3.50,1.0) {$t=2$};
+    \node[mba nut=mbaA] (n02c1) at (3.50,0.47) {c1};
+    \node[mba nut=mbaA] (n02b2) at (3.50,-0.47) {b2};
+    \node[font=\tiny, text=black!60] at (5.25,1.0) {$t=3$};
+    \node[mba nut=mbaA] (n03c2) at (5.25,0.00) {c2};
+    \draw[mba canh] (n00a1) -- (n01b1);
+    \draw[mba canh] (n00a1) -- (n01a2);
+    \draw[mba canh] (n01b1) -- (n02c1);
+    \draw[mba canh] (n01b1) -- (n02b2);
+    \draw[mba canh] (n01a2) -- (n02b2);
+    \draw[mba canh] (n02c1) -- (n03c2);
+    \draw[mbaVa, densely dashed, line width=0.9pt] (n02b2) -- coordinate[pos=0.5] (x) (n03c2);
+    \draw[mbaVa, line width=1.6pt] ($(x)+(-0.13,-0.13)$) -- ($(x)+(0.13,0.13)$) ($(x)+(-0.13,0.13)$) -- ($(x)+(0.13,-0.13)$);
+    \node[font=\scriptsize, text=mbaVa!80!black, anchor=west] at ($(x)+(0.05,-0.38)$) {bị cấm};
+    \node[font=\small] at (2.625,-1.35) {(a) Sau lượt xuôi: b2 cần 1, còn 1, nên vẫn được giữ};
+  \end{scope}
+  \begin{scope}[shift={(8.6,0)}]
+    \node[font=\tiny, text=black!60] at (0.00,1.0) {$t=0$};
+    \node[mba ep=mbaA] (n10a1) at (0.00,0.00) {a1};
+    \node[font=\tiny, text=black!60] at (1.75,1.0) {$t=1$};
+    \node[mba ep=mbaA] (n11b1) at (1.75,0.47) {b1};
+    \node[mba loai] (n11a2) at (1.75,-0.47) {a2};
+    \node[font=\tiny, text=black!60] at (3.50,1.0) {$t=2$};
+    \node[mba ep=mbaA] (n12c1) at (3.50,0.47) {c1};
+    \node[mba loai] (n12b2) at (3.50,-0.47) {b2};
+    \node[font=\tiny, text=black!60] at (5.25,1.0) {$t=3$};
+    \node[mba ep=mbaA] (n13c2) at (5.25,0.00) {c2};
+    \draw[mba canh] (n10a1) -- (n11b1);
+    \draw[mba canh loai] (n10a1) -- (n11a2);
+    \draw[mba canh] (n11b1) -- (n12c1);
+    \draw[mba canh loai] (n11b1) -- (n12b2);
+    \draw[mba canh loai] (n11a2) -- (n12b2);
+    \draw[mba canh] (n12c1) -- (n13c2);
+    \node[font=\small] at (2.625,-1.35) {(b) Sau lượt ngược: bỏ b2, rồi bỏ a2};
+  \end{scope}
+\end{tikzpicture}%

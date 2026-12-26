@@ -1,0 +1,116 @@
+% M1 - Section 4.1: CBS is complete and optimal (required point 3.2-2).
+Mục này chứng minh hai tính chất của CBS: nếu instance có lời giải thì CBS dừng và trả về một lời giải (complete), và lời giải đó có sum-of-costs nhỏ nhất (optimal). Lập luận theo hướng của Sharon và cộng sự~\cite{sharon2015cbs}, viết lại cho đúng với bản cài đặt ở Mục~\ref{muc:space_time_astar} và~\ref{muc:cbs}.
+
+\subsubsection{Tầng thấp trả về đường ngắn nhất}
+\begin{lemma}
+\label{m1:lem:low-level}
+Với mọi tập constraint hữu hạn $\mathcal{C}$ của một agent, space-time A* (Thuật toán~\ref{m1:alg:astar}) luôn dừng. Nếu có path thỏa $\mathcal{C}$ thì nó trả về một path như vậy với cost nhỏ nhất; nếu không thì nó báo ``không có path''.
+\end{lemma}
+\begin{proof}
+\emph{Heuristic admissible.} Từ trạng thái $(v,t)$, agent cần ít nhất $d(v,g)$ bước để tới $g$, vì constraint chỉ làm đường dài thêm. Nó cũng không thể dừng trước thời điểm $t_{\mathrm{stop}}$, nên cần ít nhất $t_{\mathrm{stop}}-t$ bước. Vậy $h(v,t)=\max(d(v,g),t_{\mathrm{stop}}-t)$ không vượt quá chi phí thật còn lại.
+
+\emph{Heuristic consistent.} Một bước chuyển từ $(u,t)$ sang $(v,t+1)$ tốn 1. Vì $v$ là $u$ hoặc kề $u$ nên $d(u,g)\le d(v,g)+1$, và hiển nhiên $t_{\mathrm{stop}}-t=(t_{\mathrm{stop}}-(t+1))+1$. Lấy max hai vế được $h(u,t)\le 1+h(v,t+1)$.
+
+\emph{Trạng thái đích đúng.} Một path thỏa $\mathcal{C}$ có cost $T$ khi và chỉ khi nó ứng với một dãy bước chuyển hợp lệ từ $(s,0)$ tới $(g,T)$ với $T\ge t_{\mathrm{stop}}$. Chiều thuận: agent đứng ở $g$ từ $T$ trở đi, nên mọi vertex constraint trên $g$ phải có thời điểm nhỏ hơn $T$, tức $T\ge t_{\mathrm{stop}}$. Chiều ngược: khi $T\ge t_{\mathrm{stop}}$, không còn vertex constraint nào trên $g$ từ thời điểm $T$; còn edge constraint thì không cấm việc đứng yên.
+
+\emph{Tối ưu.} A* với heuristic consistent lấy các trạng thái khỏi OPEN theo $f$ không giảm, và trạng thái đích đầu tiên được lấy ra có chi phí nhỏ nhất~\cite{hart1968astar}. Mỗi trạng thái $(v,t)$ chỉ được thêm vào OPEN một lần là đủ, vì mọi đường tới nó đều có chi phí $t$.
+
+\emph{Dừng.} Gọi $t_c$ là thời điểm lớn nhất trong các constraint của $\mathcal{C}$. Số trạng thái có $t\le t_c+1$ là hữu hạn. Giả sử một trạng thái $(v,t)$ với $t>t_c$ được sinh ra. Khi đó $v$ tới được từ $s$, nên cũng tới được $g$ (nếu không, thuật toán đã dừng ngay ở bước kiểm tra đầu tiên). Từ $(v,t)$ không còn constraint nào áp dụng, và $t\ge t_{\mathrm{stop}}$, nên đi theo đường ngắn nhất tới $g$ cho một trạng thái đích với chi phí hữu hạn $t+d(v,g)$. A* chỉ mở các trạng thái có $f$ không vượt quá giá trị này, và số trạng thái như vậy là hữu hạn. Vậy thuật toán hoặc tìm thấy đích, hoặc mở hết một số hữu hạn trạng thái rồi dừng.
+\end{proof}
+
+\subsubsection{Ký hiệu}
+Với một node $N$ của cây ràng buộc, gọi $\mathrm{Sol}(N)$ là tập các \emph{lời giải} (bộ path không có conflict) thỏa mọi constraint của $N$. Node gốc $R$ không có constraint, nên $\mathrm{Sol}(R)$ là tập mọi lời giải của instance.
+
+\subsubsection{Cost của node là cận dưới}
+\begin{lemma}
+\label{m1:lem:can-duoi}
+Với mọi node $N$ và mọi lời giải $\Pi\in\mathrm{Sol}(N)$: $N.\mathit{cost}\le\mathrm{SoC}(\Pi)$.
+\end{lemma}
+\begin{proof}
+Xét agent $a_i$. Path $\pi_i$ của nó trong $\Pi$ thỏa các constraint của $a_i$ trong $N$. Path của $a_i$ trong $N.\mathit{paths}$ là đường ngắn nhất thỏa đúng các constraint đó (Bổ đề~\ref{m1:lem:low-level}), nên có cost không quá $c(\pi_i)$. Cộng theo mọi agent được điều phải chứng minh.
+\end{proof}
+
+\subsubsection{Tách conflict không làm mất lời giải}
+\begin{lemma}
+\label{m1:lem:khong-mat}
+Giả sử node $N$ được tách theo một conflict bất kỳ của nó thành hai node con $N_1$, $N_2$. Khi đó $\mathrm{Sol}(N)=\mathrm{Sol}(N_1)\cup\mathrm{Sol}(N_2)$.
+\end{lemma}
+\begin{proof}
+Mỗi node con có mọi constraint của $N$ và thêm một constraint, nên $\mathrm{Sol}(N_1)\cup\mathrm{Sol}(N_2)\subseteq\mathrm{Sol}(N)$.
+
+Ngược lại, lấy $\Pi\in\mathrm{Sol}(N)$. Nếu conflict là vertex conflict $\langle a_i,a_j,v,t\rangle$ thì trong $\Pi$ hai agent không cùng ở $v$ lúc $t$, vì $\Pi$ không có conflict. Vậy $a_i$ không ở $v$ lúc $t$, khi đó $\Pi$ thỏa $\langle a_i,v,t\rangle$ và thuộc $\mathrm{Sol}(N_1)$; hoặc $a_j$ không ở $v$ lúc $t$, khi đó $\Pi\in\mathrm{Sol}(N_2)$. Nếu conflict là edge conflict $\langle a_i,a_j,(u,v),t\rangle$ thì trong $\Pi$ không thể vừa có $a_i$ đi $u\to v$ vừa có $a_j$ đi $v\to u$ lúc $t$, nên $\Pi$ thỏa ít nhất một trong hai edge constraint.
+\end{proof}
+
+Bổ đề đúng với \emph{mọi} conflict của $N$. Vì vậy cách chọn conflict để tách, kể cả quy tắc Prioritized Conflicts, không ảnh hưởng tới tính đúng. Bổ đề cũng đúng khi một node con bị bỏ vì tầng thấp không tìm được path: khi đó tập $\mathrm{Sol}$ của node con ấy rỗng.
+
+\subsubsection{Bất biến của vòng lặp}
+\begin{lemma}[Bất biến]
+\label{m1:lem:bat-bien}
+Ở đầu mỗi lần lặp của Thuật toán~\ref{m1:alg:cbs}, với mọi lời giải $\Pi$ của instance, OPEN chứa một node $N$ sao cho $\Pi\in\mathrm{Sol}(N)$.
+\end{lemma}
+\begin{proof}
+Quy nạp theo số lần lặp. Ban đầu OPEN chỉ có gốc $R$, và $\mathrm{Sol}(R)$ chứa mọi lời giải. Giả sử bất biến đúng ở đầu một lần lặp, và lần lặp đó lấy node $N$ ra để tách. Lời giải nào nằm trong $\mathrm{Sol}$ của một node khác trong OPEN thì vẫn còn nguyên. Lời giải nào nằm trong $\mathrm{Sol}(N)$ thì theo Bổ đề~\ref{m1:lem:khong-mat} nằm trong $\mathrm{Sol}$ của một node con, và node con đó được thêm vào OPEN.
+\end{proof}
+
+\subsubsection{CBS tối ưu}
+\begin{theorem}[Optimal]
+\label{m1:thm:toi-uu}
+Nếu CBS trả về một bộ path thì đó là một lời giải có sum-of-costs nhỏ nhất.
+\end{theorem}
+\begin{proof}
+CBS chỉ trả về $N.\mathit{paths}$ khi $N$ vừa được lấy khỏi OPEN và không có conflict, nên kết quả là một lời giải. Gọi $\Pi^*$ là một lời giải tối ưu, có chi phí $C^*$. Theo Bổ đề~\ref{m1:lem:bat-bien}, ngay trước khi $N$ được lấy ra, OPEN chứa một node $N'$ với $\Pi^*\in\mathrm{Sol}(N')$. Vì $N$ có cost nhỏ nhất trong OPEN, và theo Bổ đề~\ref{m1:lem:can-duoi}:
+\[
+  N.\mathit{cost}\ \le\ N'.\mathit{cost}\ \le\ \mathrm{SoC}(\Pi^*)=C^*.
+\]
+Mặt khác $N.\mathit{paths}$ là một lời giải nên có chi phí ít nhất $C^*$. Vậy $N.\mathit{cost}=C^*$.
+\end{proof}
+
+Chứng minh chỉ dùng hai điều: CBS lấy node có cost nhỏ nhất, và cost là cận dưới. Do đó cách phân xử khi nhiều node cùng cost không ảnh hưởng tới tính tối ưu. Lập luận cũng cho một cận dưới dùng được khi hết thời gian: ở mọi lúc, cost nhỏ nhất trong OPEN không vượt quá $C^*$. Bản cài đặt trả giá trị này trong \texttt{stats["lb"]}, và phần Thực nghiệm dùng nó để tính optimality gap.
+
+\subsubsection{CBS đầy đủ}
+\begin{lemma}
+\label{m1:lem:huu-han}
+Với mọi số $C$, số node của cây ràng buộc có cost không quá $C$ là hữu hạn.
+\end{lemma}
+\begin{proof}
+Trước hết, cost không giảm khi đi từ cha xuống con: node con có thêm một constraint cho một agent, nên đường ngắn nhất của agent đó không thể ngắn đi, còn path của các agent khác giữ nguyên. Vì vậy một node có cost không quá $C$ thì mọi tổ tiên của nó cũng có cost không quá $C$.
+
+Xét một node $N$ có cost không quá $C$. Mỗi path của $N$ có cost không quá $C$, nên mọi conflict của $N$ xảy ra ở thời điểm $t\le C$: sau thời điểm đó mọi agent đã đứng yên ở các đích khác nhau. Do đó mọi constraint nằm trên đường từ gốc tới một node có cost không quá $C$ đều có thời điểm không quá $C$. Số constraint như vậy là hữu hạn, nhiều nhất
+\[
+  D = k\cdot\big(|V|+2|E|\big)\cdot(C+1).
+\]
+Trên một đường đi từ gốc xuống, không constraint nào lặp lại: constraint mới được tách từ một conflict mà path hiện tại của agent tham gia, trong khi path đó thỏa mọi constraint đã có của agent. Vậy một node có cost không quá $C$ nằm ở độ sâu không quá $D$. Cây là nhị phân, nên có không quá $2^{D+1}$ node như vậy.
+\end{proof}
+
+\begin{theorem}[Complete]
+\label{m1:thm:day-du}
+Nếu instance có lời giải thì CBS dừng và trả về một lời giải.
+\end{theorem}
+\begin{proof}
+Gọi $C^*$ là chi phí tối ưu. Theo Bổ đề~\ref{m1:lem:bat-bien} và~\ref{m1:lem:can-duoi}, ở đầu mỗi lần lặp OPEN chứa một node có cost không quá $C^*$, nên OPEN không rỗng và node được lấy ra cũng có cost không quá $C^*$. Mỗi node được lấy ra đúng một lần. Theo Bổ đề~\ref{m1:lem:huu-han}, chỉ có hữu hạn node có cost không quá $C^*$, nên số lần lặp là hữu hạn. Mỗi lần lặp gọi tầng thấp hai lần, và tầng thấp luôn dừng (Bổ đề~\ref{m1:lem:low-level}). Vòng lặp chỉ kết thúc khi gặp node đích hoặc khi OPEN rỗng; trường hợp sau không xảy ra, nên CBS trả về một lời giải.
+\end{proof}
+
+\subsubsection{Tóm tắt và giới hạn}
+\begin{table}[H]
+\centering\small
+\caption{Tính đúng của CBS theo các yêu cầu ở mục 3.2 của đề bài.}
+\label{m1:tab:tinh-dung}
+\begin{tabularx}{\textwidth}{|l|X|}
+\hline
+\textbf{Mã giả} & Thuật toán~\ref{m1:alg:astar} (tầng thấp) và Thuật toán~\ref{m1:alg:cbs} (tầng cao).\\
+\hline
+\textbf{Bất biến} & Mọi lời giải nằm trong $\mathrm{Sol}$ của một node trong OPEN (Bổ đề~\ref{m1:lem:bat-bien}); cost của node là cận dưới của mọi lời giải trong $\mathrm{Sol}$ của nó (Bổ đề~\ref{m1:lem:can-duoi}).\\
+\hline
+\textbf{Điều kiện dừng} & Node có cost nhỏ nhất trong OPEN không có conflict.\\
+\hline
+\textbf{Loại đảm bảo} & Optimal theo sum-of-costs (Định lý~\ref{m1:thm:toi-uu}); complete trên các instance có lời giải (Định lý~\ref{m1:thm:day-du}).\\
+\hline
+\end{tabularx}
+\end{table}
+
+Định lý~\ref{m1:thm:day-du} chỉ nói về instance \emph{có} lời giải. Khi instance không có lời giải, có hai trường hợp:
+\begin{itemize}[nosep]
+  \item Có agent không tới được đích dù đi một mình. Tầng thấp phát hiện điều này ngay ở node gốc, và CBS trả về ``không có lời giải''.
+  \item Mọi agent đều tới được đích khi đi một mình, nhưng không thể cùng tới. Ví dụ: hành lang chỉ có hai ô và hai agent phải đổi chỗ cho nhau. Khi đó CBS không dừng: mỗi lần tách, agent bị cấm lại chờ thêm, nên cost của các node tăng mãi mà không node nào hết conflict.
+\end{itemize}
+Đây là giới hạn của chính thuật toán CBS, không phải của bản cài đặt. Có thể khắc phục bằng cách chạy trước một phép kiểm tra có lời giải hay không trong thời gian đa thức~\cite{yu2015pebble}. Báo cáo này không cài phép kiểm tra đó: mọi lần chạy đều có giới hạn thời gian, và trường hợp thứ hai được ghi nhận là timeout.

@@ -1,0 +1,64 @@
+% Dropping cells that are too far from the goal during the forward pass, on the example of mdd.tex.
+\begin{tikzpicture}
+  \begin{scope}[shift={(0.95,0.95)}, scale=0.95]
+    \mbaLuoi{3}{3}{}
+    \node[font=\large\bfseries, text=mbaA] at (0,0) {3};
+    \node[font=\large\bfseries, text=mbaA] at (0,-1) {2};
+    \node[font=\large\bfseries, text=mbaA] at (0,-2) {3};
+    \node[font=\large\bfseries, text=mbaA] at (1,0) {2};
+    \node[font=\large\bfseries, text=mbaA] at (1,-1) {1};
+    \node[font=\large\bfseries, text=mbaA] at (1,-2) {2};
+    \node[font=\large\bfseries, text=mbaA] at (2,0) {1};
+    \node[font=\large\bfseries, text=mbaA] at (2,-1) {0};
+    \node[font=\large\bfseries, text=mbaA] at (2,-2) {1};
+    \draw[mbaA, densely dashed, line width=1.1pt] (1.58,-0.58) rectangle (2.42,-1.42);
+    \node[font=\tiny, text=mbaA, anchor=west] at (2.55,-1) {đích};
+  \end{scope}
+  \node[font=\small, align=center] at (1.9,-2.75) {(a) Số bước ít nhất\\từ mỗi ô đến đích c2};
+  \begin{scope}[shift={(5.6,0)}]
+    \node[font=\scriptsize, align=center] at (0.00,2.35) {$t=0$\\\textbf{còn 3 bước}};
+    \node[mba ct, draw=mbaA, line width=0.9pt, fill=mbaA!12, minimum width=13.5mm] (s0a1) at (0.00,0.00) {\textbf{a1}: cần 3};
+    \node[font=\scriptsize, align=center] at (2.55,2.35) {$t=1$\\\textbf{còn 2 bước}};
+    \node[mba ct, draw=mbaA, line width=0.9pt, fill=mbaA!12, minimum width=13.5mm] (s1b1) at (2.55,0.60) {\textbf{b1}: cần 2};
+    \node[mba ct, draw=mbaA, line width=0.9pt, fill=mbaA!12, minimum width=13.5mm] (s1a2) at (2.55,0.00) {\textbf{a2}: cần 2};
+    \node[mba ct, draw=mbaVa!70, text=mbaVa!80!black, densely dashed, minimum width=13.5mm] (s1a1) at (2.55,-0.60) {\textbf{a1}: cần 3};
+    \node[font=\scriptsize, align=center] at (5.10,2.35) {$t=2$\\\textbf{còn 1 bước}};
+    \node[mba ct, draw=mbaA, line width=0.9pt, fill=mbaA!12, minimum width=13.5mm] (s2c1) at (5.10,1.50) {\textbf{c1}: cần 1};
+    \node[mba ct, draw=mbaA, line width=0.9pt, fill=mbaA!12, minimum width=13.5mm] (s2b2) at (5.10,0.90) {\textbf{b2}: cần 1};
+    \node[mba ct, draw=mbaVa!70, text=mbaVa!80!black, densely dashed, minimum width=13.5mm] (s2b1) at (5.10,0.30) {\textbf{b1}: cần 2};
+    \node[mba ct, draw=mbaVa!70, text=mbaVa!80!black, densely dashed, minimum width=13.5mm] (s2a2) at (5.10,-0.30) {\textbf{a2}: cần 2};
+    \node[mba ct, draw=mbaVa!70, text=mbaVa!80!black, densely dashed, minimum width=13.5mm] (s2a1) at (5.10,-0.90) {\textbf{a1}: cần 3};
+    \node[mba ct, draw=mbaVa!70, text=mbaVa!80!black, densely dashed, minimum width=13.5mm] (s2a3) at (5.10,-1.50) {\textbf{a3}: cần 3};
+    \node[font=\scriptsize, align=center] at (7.65,2.35) {$t=3$\\\textbf{còn 0 bước}};
+    \node[mba ct, draw=mbaA, line width=0.9pt, fill=mbaA!12, minimum width=13.5mm] (s3c2) at (7.65,1.50) {\textbf{c2}: cần 0};
+    \node[mba ct, draw=mbaVa!70, text=mbaVa!80!black, densely dashed, minimum width=13.5mm] (s3c1) at (7.65,0.90) {\textbf{c1}: cần 1};
+    \node[mba ct, draw=mbaVa!70, text=mbaVa!80!black, densely dashed, minimum width=13.5mm] (s3b2) at (7.65,0.30) {\textbf{b2}: cần 1};
+    \node[mba ct, draw=mbaVa!70, text=mbaVa!80!black, densely dashed, minimum width=13.5mm] (s3b1) at (7.65,-0.30) {\textbf{b1}: cần 2};
+    \node[mba ct, draw=mbaVa!70, text=mbaVa!80!black, densely dashed, minimum width=13.5mm] (s3a2) at (7.65,-0.90) {\textbf{a2}: cần 2};
+    \node[mba ct, draw=mbaVa!70, text=mbaVa!80!black, densely dashed, minimum width=13.5mm] (s3b3) at (7.65,-1.50) {\textbf{b3}: cần 2};
+    \draw[mba canh loai] (s0a1.east) -- (s1a1.west);
+    \draw[mba canh, draw=mbaA, line width=1pt] (s0a1.east) -- (s1b1.west);
+    \draw[mba canh, draw=mbaA, line width=1pt] (s0a1.east) -- (s1a2.west);
+    \draw[mba canh loai] (s1b1.east) -- (s2a1.west);
+    \draw[mba canh loai] (s1b1.east) -- (s2b1.west);
+    \draw[mba canh loai] (s1a2.east) -- (s2a3.west);
+    \draw[mba canh loai] (s1a2.east) -- (s2a1.west);
+    \draw[mba canh loai] (s1a2.east) -- (s2a2.west);
+    \draw[mba canh, draw=mbaA, line width=1pt] (s1b1.east) -- (s2c1.west);
+    \draw[mba canh, draw=mbaA, line width=1pt] (s1b1.east) -- (s2b2.west);
+    \draw[mba canh, draw=mbaA, line width=1pt] (s1a2.east) -- (s2b2.west);
+    \draw[mba canh loai] (s2c1.east) -- (s3b1.west);
+    \draw[mba canh loai] (s2c1.east) -- (s3c1.west);
+    \draw[mba canh loai] (s2b2.east) -- (s3b3.west);
+    \draw[mba canh loai] (s2b2.east) -- (s3a2.west);
+    \draw[mba canh loai] (s2b2.east) -- (s3b1.west);
+    \draw[mba canh loai] (s2b2.east) -- (s3b2.west);
+    \draw[mba canh, draw=mbaA, line width=1pt] (s2c1.east) -- (s3c2.west);
+    \draw[mba canh, draw=mbaA, line width=1pt] (s2b2.east) -- (s3c2.west);
+    \node[mba ct, draw=mbaA, line width=0.9pt, fill=mbaA!12, minimum width=6mm, minimum height=3.5mm] at (0.35,-2.3) {};
+    \node[font=\scriptsize, anchor=west] at (0.75,-2.3) {cần $\le$ còn: giữ};
+    \node[mba ct, draw=mbaVa!70, densely dashed, minimum width=6mm, minimum height=3.5mm] at (4.0,-2.3) {};
+    \node[font=\scriptsize, anchor=west] at (4.4,-2.3) {cần $>$ còn: không kịp, bỏ ngay};
+    \node[font=\small] at (3.82,-2.85) {(b) Lượt xuôi có tra bảng: chỉ đi tiếp từ các ô xanh};
+  \end{scope}
+\end{tikzpicture}%

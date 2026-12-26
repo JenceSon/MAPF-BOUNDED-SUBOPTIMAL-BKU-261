@@ -1,0 +1,97 @@
+% M1 - Section 4.2: time and memory of space-time A* and CBS (required point 3.2-3).
+Mục này phân tích thời gian và bộ nhớ trong trường hợp xấu nhất, gắn với các cấu trúc dữ liệu đã nêu ở Mục~\ref{muc:space_time_astar} và~\ref{muc:cbs}. Ký hiệu: $n=|V|$ là số ô đi được, $k$ là số agent, $C^*$ là chi phí tối ưu. Trên lưới 4 hướng, mỗi ô có không quá 4 ô kề, nên $|E|\le 2n$.
+
+\subsubsection{Space-time A*}
+Xét một lần gọi tầng thấp cho một agent có $m$ constraint, constraint muộn nhất ở thời điểm $t_c$. Gọi $T$ là thời điểm lớn nhất của một trạng thái được sinh ra.
+
+\emph{Cận trên của $T$.} Nếu có path thì có một path với cost không quá $t_c+n$: sau thời điểm $t_c$ không còn constraint, và từ bất kỳ ô nào agent cũng tới đích trong không quá $n-1$ bước. A* không mở trạng thái nào có $f$ lớn hơn cost tối ưu, nên $T\le t_c+n+1$. Nếu không có path thì theo chứng minh Bổ đề~\ref{m1:lem:low-level}, không trạng thái nào sau thời điểm $t_c+1$ được sinh ra. Trong cả hai trường hợp $T=O(t_c+n)$.
+
+\emph{Thời gian.} Có không quá $n(T+1)$ trạng thái. Nhờ bảng băm $\mathit{cha}$, mỗi trạng thái được thêm vào OPEN và lấy ra không quá một lần. Mỗi lần mở một trạng thái xét không quá 5 bước chuyển; mỗi bước chuyển tốn $O(1)$ trung bình cho ba phép tra bảng băm và $O(\log(nT))$ cho một lần thêm vào heap. Dựng hai bảng constraint tốn $O(m)$. Tổng cộng:
+\[
+  \text{thời gian } O\big(m+nT\log(nT)\big),\qquad \text{bộ nhớ } O(m+nT).
+\]
+Khoảng cách BFS tới đích tốn $O(n)$ thời gian và bộ nhớ cho mỗi agent, tính một lần cho cả quá trình chạy CBS, tức $O(kn)$ cho mọi agent.
+
+\emph{Trường hợp thường gặp.} Cận trên là rất bi quan. Heuristic $h$ là khoảng cách thật khi không có constraint. Ở node gốc, nơi chưa có constraint nào, A* đi thẳng tới đích và chỉ mở đúng $d(s_i,g_i)$ trạng thái. Khi có vài constraint, A* chỉ lan rộng ở quanh các ô bị cấm. Vì vậy trên thực tế một lần gọi tầng thấp rẻ hơn cận trên rất nhiều.
+
+\subsubsection{Phát hiện conflict}
+Gọi $L$ là cost lớn nhất trong các path. Dò một cặp path (Thuật toán~\ref{m1:alg:conflict}) tốn $O(L)$.
+\begin{itemize}[nosep]
+  \item Ở node gốc, mọi cặp agent được dò: $O(k^2L)$.
+  \item Ở node con, chỉ agent vừa đổi đường được dò lại với $k-1$ agent kia: $O(kL)$. Lọc danh sách conflict của node cha và sắp lại tốn $O(c\log c)$, với $c$ là số conflict của node.
+\end{itemize}
+
+\subsubsection{Một lần lặp của tầng cao}
+Một lần lặp của Thuật toán~\ref{m1:alg:cbs} mở một node ở độ sâu $\delta$ và sinh ra không quá hai node con. Bảng~\ref{m1:tab:lan-lap} liệt kê chi phí của từng việc.
+
+\begin{table}[H]
+\centering\small
+\caption{Chi phí của một lần lặp ở tầng cao. $\delta$: độ sâu của node; $c$: số conflict của node; $X$: số node trong OPEN.}
+\label{m1:tab:lan-lap}
+\begin{tabularx}{\textwidth}{|>{\raggedright\arraybackslash}X|l|l|}
+\hline
+\textbf{Việc} & \textbf{Cấu trúc dữ liệu} & \textbf{Thời gian}\\
+\hline
+Lấy node có cost nhỏ nhất khỏi OPEN & binary heap & $O(\log X)$\\
+\hline
+Chọn conflict sớm nhất & danh sách đã sắp & $O(1)$\\
+\hline
+Gom constraint của agent bị cấm (đi ngược lên gốc) & con trỏ tới node cha & $O(\delta)$ mỗi node con\\
+\hline
+Gọi tầng thấp & heap và bảng băm & $O(\delta+nT\log(nT))$ mỗi node con\\
+\hline
+Sao chép danh sách $k$ con trỏ path & mảng & $O(k)$ mỗi node con\\
+\hline
+Cập nhật conflict & danh sách & $O(kL+c\log c)$ mỗi node con\\
+\hline
+Thêm node con vào OPEN & binary heap & $O(\log X)$ mỗi node con\\
+\hline
+\end{tabularx}
+\end{table}
+
+Constraint ở độ sâu $\delta$ có thời điểm không quá cost của node, nên $T=O(C^*+n)$ với mọi node mà CBS mở. Chi phí của một lần lặp vì thế là đa thức theo $n$, $k$ và $C^*$, và phần lớn nhất là hai lần gọi tầng thấp. Phần profiling ở Mục~\ref{muc:scaling_profiling} kiểm tra lại nhận định này bằng số đo.
+
+\emph{Bộ nhớ của một node.} Một node lưu một constraint, một con trỏ tới node cha, một mảng $k$ con trỏ tới path, một path mới dài $O(L)$ và danh sách conflict dài $O(c)$. Path của các agent không đổi đường được dùng chung với node cha. Vậy mỗi node tốn $O(k+L+c)$ bộ nhớ.
+
+\subsubsection{Kích thước cây ràng buộc}
+Tổng thời gian của CBS bằng số node được mở nhân với chi phí một lần lặp. Số node mới là phần quyết định.
+
+\emph{Những node nào phải mở.} CBS lấy node theo cost tăng dần và chỉ dừng ở một node đích có cost $C^*$. Do đó nó phải mở \emph{mọi} node đã sinh ra có cost nhỏ hơn $C^*$, cùng một số node có cost đúng bằng $C^*$. Không node nào có cost lớn hơn $C^*$ được mở (xem chứng minh Định lý~\ref{m1:thm:day-du}).
+
+\emph{Cận trên.} Theo Bổ đề~\ref{m1:lem:huu-han}, các node có cost không quá $C^*$ nằm ở độ sâu không quá $D=k(|V|+2|E|)(C^*+1)$, nên số node được mở không quá $2^{D+1}$. Cận này là hàm mũ. Điều đó phù hợp với Định lý~\ref{m1:thm:np-hard}: bài toán là NP-hard, nên không thể kỳ vọng một cận đa thức.
+
+\emph{Cái gì làm cây lớn.} Đặt $\Delta=C^*-R.\mathit{cost}$ là khoảng cách giữa chi phí tối ưu và chi phí ở node gốc, tức tổng số bước mà các agent phải nhường nhau. Cost của node con không nhỏ hơn cost của node cha. Có hai tình huống:
+\begin{itemize}[nosep]
+  \item Nếu lần tách nào cũng làm cả hai node con tăng cost thêm 1, cây là một cây nhị phân đầy đủ với độ sâu $\Delta$, có khoảng $2^{\Delta}$ node có cost nhỏ hơn $C^*$. Số node tăng theo hàm mũ của $\Delta$.
+  \item Nếu một lần tách không làm cost tăng (agent bị cấm có một đường khác cùng độ dài), node con vẫn có cost cũ và vẫn phải được mở. Khi hai agent có nhiều đường ngắn nhất cắt nhau, CBS có thể phải tách rất nhiều lần ở cùng một mức cost trước khi cost tăng. Đây là lý do thứ tự chọn conflict quan trọng, và là điểm mà Prioritized Conflicts cải thiện.
+\end{itemize}
+Vậy thời gian chạy của CBS không phụ thuộc trực tiếp vào $k$ hay $n$, mà vào số conflict phải tách. Đây là khác biệt chính so với A* trên không gian trạng thái chung, vốn luôn trả giá $5^k$ cho mỗi bước dù các agent có cản nhau hay không~\cite{sharon2015cbs}.
+
+\emph{Hai ví dụ đo được.} Trên ví dụ $2\times3$ ở Mục~\ref{muc:cbs}, $\Delta=2$ và CBS mở 4 node. Ngược lại, trong bộ test của mã nguồn có một instance $4\times4$ với 3 agent, nơi các agent phải lần lượt ra vào một ngõ cụt: chi phí ở node gốc là 9 trong khi chi phí tối ưu là 40, tức $\Delta=31$. Trên instance này CBS mở hơn 45\,000 node trong 5 giây mà vẫn chưa tìm ra lời giải. Số agent và kích thước bản đồ đều rất nhỏ; cái lớn là $\Delta$.
+
+\subsubsection{Bộ nhớ của CBS}
+CBS là tìm kiếm best-first nên giữ mọi node đã sinh mà chưa mở trong OPEN. Các node đã mở cũng được giữ lại, vì node con cần đi ngược lên gốc để gom constraint. Nếu CBS sinh ra $Y$ node thì bộ nhớ là $O\big(Y\cdot(k+L+c)\big)$, cộng với $O(kn)$ cho các bảng khoảng cách BFS. Mỗi lần mở sinh không quá hai node, nên $Y$ không quá hai lần số node được mở cộng một. Bộ nhớ vì thế cũng tăng theo hàm mũ trong trường hợp xấu nhất.
+
+\subsubsection{Tổng kết}
+\begin{table}[H]
+\centering\small
+\caption{Độ phức tạp trong trường hợp xấu nhất. $T=O(C^*+n)$; $Y$ là số node CT được sinh ra, không quá $2^{D+2}$ với $D=k(|V|+2|E|)(C^*+1)$.}
+\label{m1:tab:do-phuc-tap}
+\begin{tabularx}{\textwidth}{|l|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|}
+\hline
+\textbf{Thành phần} & \textbf{Thời gian} & \textbf{Bộ nhớ}\\
+\hline
+BFS khoảng cách (một lần mỗi agent) & $O(n)$ & $O(n)$\\
+\hline
+Space-time A* (một lần gọi) & $O(m+nT\log(nT))$ & $O(m+nT)$\\
+\hline
+Phát hiện conflict ở node gốc & $O(k^2L)$ & $O(c)$\\
+\hline
+Một lần lặp của tầng cao & $O\big(\log X+\delta+nT\log(nT)+kL+c\log c\big)$ & $O(k+L+c)$ mỗi node con\\
+\hline
+Toàn bộ CBS & (số node được mở) $\times$ (một lần lặp); hàm mũ theo $\Delta$ & $O\big(Y(k+L+c)+kn\big)$\\
+\hline
+\end{tabularx}
+\end{table}
+
+Phân tích này cho hai dự đoán kiểm tra được bằng thực nghiệm. Thứ nhất, khi tăng số agent trên cùng một bản đồ, số conflict tăng, nên runtime của CBS tăng nhanh hơn mọi đa thức bậc thấp và success rate giảm đột ngột sau một ngưỡng. Thứ hai, phần lớn thời gian nằm ở tầng thấp. Mục~\ref{muc:scaling_profiling} đối chiếu hai dự đoán này với số đo.

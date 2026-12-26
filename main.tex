@@ -1,0 +1,410 @@
+% BÁO CÁO BÀI TẬP LỚN CO5115 - CHỦ ĐỀ 9: MAPF (CBS, ECBS, EECBS)
+%
+% Biên dịch từ thư mục gốc của repo:  latexmk -pdf main.tex
+%
+% Cách viết phần của mình:
+%   1. Tìm các dòng \muc{Mx}{ten_file}{...} mang mã của mình ở cuối file này.
+%   2. Tạo file Mx/report/ten_file.tex và viết thẳng nội dung vào đó.
+%      Không cần sửa main.tex: chưa có file thì PDF hiện khung đỏ, có file thì tự được chèn.
+%   3. main.tex đã đặt sẵn \section và \subsection. File của bạn bắt đầu từ \subsubsection.
+%   4. Đường dẫn ảnh tính từ thư mục gốc, ví dụ M4/figures/runtime.pdf.
+%   5. Nhãn đặt theo mã thành viên để không trùng, ví dụ \label{m2:thm:can-w}.
+%   6. Tài liệu trích dẫn thêm vào references.bib, dùng \cite{...}.
+\documentclass[12pt]{article}
+\usepackage{times}
+\usepackage{enumitem}
+\usepackage{listings}
+\usepackage[utf8]{vntex}
+\usepackage{a4wide,amssymb,epsfig,latexsym,array,hhline,fancyhdr}
+\usepackage[normalem]{ulem}
+\usepackage[makeroom]{cancel}
+\usepackage{amsmath}
+\usepackage{siunitx}
+\usepackage{amsfonts}
+\usepackage{amssymb}
+\usepackage{amsthm}
+\usepackage{multicol,longtable,amscd}
+\usepackage{diagbox}
+\usepackage{booktabs}
+\usepackage{alltt}
+\usepackage[framemethod=tikz]{mdframed}
+\usepackage{caption,subcaption}
+\usepackage[most]{tcolorbox}
+\usepackage{lastpage}
+\usepackage[lined,boxed,commentsnumbered]{algorithm2e}
+\usepackage{color}
+\usepackage{graphicx}						
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{multirow}
+\usepackage{multicol}
+\usepackage{rotating}
+\usepackage{graphics}
+\usepackage{geometry}
+\usepackage{setspace}
+\usepackage{epsfig}
+\usepackage{tikz}
+\usepackage{mdframed}
+\usepackage{float}
+\usepackage{xurl}
+\usetikzlibrary{arrows,backgrounds,positioning}
+\usepackage[unicode]{hyperref}
+\hypersetup{urlcolor=blue,linkcolor=black,citecolor=black,colorlinks=true}
+\usepackage[normalem]{ulem}
+\usepackage{needspace}
+% Placeholder for data that must still be filled in (shown in red).
+\DeclareRobustCommand{\candien}[1]{\textcolor{red}{[CẦN ĐIỀN\ifx\relax#1\relax\else: #1\fi]}}
+% Figure from a file: \hinhchup{M4/figures/runtime.pdf}{caption}{label}. Shows a red frame until the file exists.
+\newcommand{\hinhchup}[3]{%
+\begin{figure}[H]
+\centering
+\IfFileExists{#1}%
+  {\includegraphics[width=0.74\linewidth]{#1}}%
+  {\fbox{\parbox[c][3.2cm][c]{0.85\linewidth}{\centering\color{red} Chèn ảnh: \texttt{\detokenize{#1}}}}}
+\caption{#2}
+\label{#3}
+\end{figure}}
+
+% Report subsection written by one member: \muc{M1}{file name}{title}{what it must cover}.
+% Inputs M1/report/<file name>.tex when it exists, otherwise shows a red to-do frame.
+\newcommand{\muc}[4]{%
+\subsection{#3}\label{muc:#2}
+\IfFileExists{#1/report/#2.tex}%
+  {\input{#1/report/#2}}%
+  {\noindent\fcolorbox{red}{white}{\parbox{0.95\linewidth}{\small\color{red}%
+    \textbf{[CẦN ĐIỀN]} #1 viết tại \texttt{\detokenize{#1/report/#2.tex}}\\ #4}}\par}}
+
+\definecolor{codegreen}{rgb}{0,0.6,0}
+\definecolor{codegray}{rgb}{0.5,0.5,0.5}
+\definecolor{codepurple}{rgb}{0.58,0,0.82}
+\definecolor{backcolour}{rgb}{0.95,0.95,0.92}
+\definecolor{mylilas}{rgb}{0.45,0.16,0.55}
+\definecolor{mygreen}{rgb}{0,0.45,0}
+
+\lstdefinestyle{mystyle}{
+    backgroundcolor=\color{backcolour},   
+    commentstyle=\color{codegreen},
+    keywordstyle=\color{magenta},
+    numberstyle=\tiny\color{codegray},
+    stringstyle=\color{codepurple},
+    basicstyle=\ttfamily\footnotesize,
+    breakatwhitespace=false,         
+    breaklines=true,                 
+    captionpos=b,                    
+    keepspaces=true,                 
+    numbers=left,                    
+    numbersep=5pt,                  
+    showspaces=false,                
+    showstringspaces=false,
+    showtabs=false,                  
+    tabsize=2
+}
+
+\lstset{style=mystyle}
+\lstset{language=Python,
+    keywordstyle=\color{blue},
+    identifierstyle=\color{black},
+    stringstyle=\color{mylilas},
+    commentstyle=\color{mygreen},
+    numberstyle={\tiny \color{blue}},
+    numbersep=9pt
+}
+\newtheorem{theorem}{{\bf Định lý}}
+\newtheorem{property}{{\bf Tính chất}}
+\newtheorem{proposition}{{\bf Mệnh đề}}
+\newtheorem{corollary}[proposition]{{\bf Hệ quả}}
+\newtheorem{lemma}[proposition]{{\bf Bổ đề}}
+\theoremstyle{definition}
+\newtheorem{definition}{Định nghĩa}
+\newtheorem{exer}{Bài toán}
+\newtcolorbox{dinhly}[1]{colback=blue!5!white,colframe=white!75!blue,fonttitle=\bfseries,coltitle=black,,title=#1}
+\newtcolorbox{smalldinhly}{colback = yellow!5!white,colframe=green!75!black}
+\def\thesislayout{
+	\geometry{
+		a4paper,
+		total={160mm,240mm},
+		left=30mm,
+		top=30mm,
+	}
+}
+\thesislayout
+
+\setlength{\headheight}{45pt}
+\pagestyle{fancy}
+\fancyhead{} % clear all header fields
+\fancyhead[L]{
+ \begin{tabular}{rl}
+    \begin{picture}(25,15)(0,0)
+    \put(0,-8){\includegraphics[width=8mm, height=8mm]{hcmut.jpg}}
+    %\put(0,-8){\epsfig{width=10mm,figure=hcmut.eps}}
+   \end{picture}&
+	%\includegraphics[width=8mm, height=8mm]{hcmut.jpg} & %
+	\begin{tabular}{l}
+		\textbf{\bf \ttfamily Đại học quốc gia TPHCM}\\
+            \textbf{\bf \ttfamily Trường Đại học Bách Khoa}\\
+		\textbf{\bf \ttfamily Khoa Khoa học và Kỹ thuật Máy tính}
+	\end{tabular} 	
+ \end{tabular}
+}
+\fancyhead[R]{
+	\begin{tabular}{l}
+		\tiny \bf \\
+		\tiny \bf 
+	\end{tabular}  }
+\fancyfoot{} % clear all footer fields
+\fancyfoot[L]{\scriptsize \ttfamily CO5115 - Giải thuật nâng cao - Bài tập lớn}
+
+\fancyfoot[R]{\scriptsize \ttfamily Trang {\thepage}}
+\renewcommand{\headrulewidth}{0.3pt}
+\renewcommand{\footrulewidth}{0.3pt}
+
+\AtBeginDocument{
+    \renewcommand*\contentsname{Mục lục}
+    \renewcommand*\listfigurename{Danh mục hình}
+    \renewcommand*\listtablename{Danh mục bảng}
+    \renewcommand*\figurename{Hình}
+    \renewcommand*\tablename{Bảng}
+    \renewcommand*\abstractname{Tóm tắt}
+    \renewcommand*\refname{Tài liệu tham khảo}
+    \renewcommand*\appendixname{Phụ lục}
+    \renewcommand*\proofname{Chứng minh}
+    \renewcommand*\lstlistingname{Đoạn mã}
+    \renewcommand*\lstlistlistingname{Danh mục đoạn mã}
+    \SetAlgorithmName{Thuật toán}{Thuật toán}{Danh mục thuật toán}
+}
+
+
+\setcounter{secnumdepth}{4}
+\setcounter{tocdepth}{3}
+\makeatletter
+\newcounter {subsubsubsection}[subsubsection]
+\renewcommand\thesubsubsubsection{\thesubsubsection .\@alph\c@subsubsubsection}
+\newcommand\subsubsubsection{\@startsection{subsubsubsection}{4}{\z@}
+                                     {-3.25ex\@plus -1ex \@minus -.2ex}
+                                     {1.5ex \@plus .2ex}%
+                                     {\normalfont\normalsize\bfseries}}
+\newcommand*\l@subsubsubsection{\@dottedtocline{3}{10.0em}{4.1em}}
+\newcommand*{\subsubsubsectionmark}[1]{}
+\makeatother
+
+\everymath{\color{black}}
+
+\sloppy
+% \captionsetup[figure]{labelfont={small,bf},textfont={small,it},belowskip=-1pt,aboveskip=-9pt}
+% \captionsetup[table]{labelfont={small,bf},textfont={small,it},belowskip=-1pt,aboveskip=7pt}
+
+\setlength{\floatsep}{5pt plus 2pt minus 2pt}
+\setlength{\textfloatsep}{5pt plus 2pt minus 2pt}
+\setlength{\intextsep}{10pt plus 2pt minus 2pt}
+
+\thesislayout
+
+\begin{document}
+\hypersetup{pageanchor=false}
+\begin{titlepage}
+\begin{center}
+ĐẠI HỌC QUỐC GIA TP.HCM \\
+TRƯỜNG ĐẠI HỌC BÁCH KHOA \\
+KHOA KHOA HỌC VÀ KỸ THUẬT MÁY TÍNH
+\end{center}
+
+\vspace{1cm}
+
+\begin{figure}[h!]
+\begin{center}
+\includegraphics[width=3cm]{hcmut.jpg}
+\end{center}
+\end{figure}
+
+\vspace{1cm}
+
+
+\begin{center}
+\begin{tabular}{c}
+\multicolumn{1}{c}{\textbf{{\Large GIẢI THUẬT NÂNG CAO - CO5115}}}\\
+\multicolumn{1}{c}{\textbf{{\Large BÁO CÁO BÀI TẬP LỚN}}}\\
+~~\\
+\hline
+\\
+\parbox{0.88\textwidth}{\centering\Large\bfseries
+Chủ đề 9\\[4pt]
+Tìm đường cho nhiều agent (MAPF)\\
+tối ưu và bounded-suboptimal:\\
+CBS, ECBS, EECBS}\\
+\\
+\hline
+\end{tabular}
+\end{center}
+
+\vspace{0.5cm}
+\begin{center}
+\begin{tabular}{lll}
+\textbf{Giảng viên}: & \multicolumn{2}{l}{\candien{họ tên giảng viên}}\\
+\textbf{Lớp}: & \multicolumn{2}{l}{\candien{mã lớp}}\\
+\textbf{Nhóm}: & \multicolumn{2}{l}{\candien{tên hoặc số nhóm}}\\[4pt]
+\textbf{Học viên}: & \candien{họ tên M1} & \candien{MSSV}\\
+ & Lương Thế Tổng & \candien{MSSV}\\
+ & Đổng Hoàng Sơn & 2670361\\
+ & \candien{họ tên M4} & \candien{MSSV}\\
+\end{tabular}
+\end{center}
+
+\vspace{1.5cm}
+\begin{center}
+{\footnotesize THÀNH PHỐ HỒ CHÍ MINH, 12/2026}
+\end{center}
+\end{titlepage}
+
+
+
+
+\newpage
+{
+\hypersetup{linkcolor = violet}
+\pagenumbering{roman}
+\setcounter{page}{1}
+\tableofcontents
+}
+\newpage
+{
+\hypersetup{linkcolor = violet}
+\phantomsection
+\addcontentsline{toc}{section}{Danh mục hình}
+\listoffigures
+}   
+
+\newpage
+{
+\hypersetup{linkcolor = violet}
+\phantomsection
+\addcontentsline{toc}{section}{Danh mục bảng}
+\listoftables
+}
+\clearpage
+\newpage
+\hypersetup{pageanchor=true}
+\pagenumbering{arabic}
+
+\captionsetup[figure]{labelfont = bf}
+\captionsetup[table]{labelfont = bf}
+
+% Thứ tự các phần theo mục 6.1 của đề bài. Ghi chú (3.2-x) là điểm bắt buộc thứ x ở mục 3.2 của đề.
+
+\section{Giới thiệu}
+\label{sec:gioi-thieu}
+\muc{M1}{gioi_thieu}{Bài toán, động lực và mục tiêu}{MAPF là gì, ứng dụng, mục tiêu và phạm vi của báo cáo, bố cục các phần.}
+\muc{M2}{huong_tiep_can}{Các hướng tiếp cận liên quan}{Hệ thống hóa các hướng giải MAPF (tối ưu, bounded-suboptimal, không đảm bảo) và so sánh có phản biện; vì sao chọn họ CBS.}
+
+\section{Phát biểu bài toán và độ khó}
+\label{sec:bai-toan}
+\muc{M1}{dinh_nghia}{Định nghĩa hình thức}{(3.2-1) Input, output, ràng buộc, vertex conflict và edge conflict, hàm mục tiêu sum-of-costs và makespan.}
+\muc{M1}{do_kho}{Độ khó của bài toán}{(3.2-1) MAPF tối ưu là NP-hard: trích dẫn hoặc phác thảo phép quy dẫn.}
+
+\section{Thuật toán}
+\label{sec:thuat-toan}
+\muc{M1}{space_time_astar}{Space-time A* và phát hiện xung đột}{Mã giả, constraint đỉnh và cạnh, cách xử lý agent đứng yên tại đích, cấu trúc dữ liệu.}
+\muc{M1}{cbs}{Conflict-Based Search (CBS)}{Cây ràng buộc, mã giả tầng cao, ví dụ từng bước.}
+\muc{M2}{focal_search}{Focal search}{OPEN, FOCAL, hệ số w, focal search ở tầng thấp.}
+\muc{M2}{ecbs}{ECBS}{Mã giả, focal search ở cả hai tầng, lower bound.}
+\muc{M2}{eecbs}{EECBS}{Mã giả, Explicit Estimation Search ở tầng cao, khác gì so với ECBS.}
+
+\section{Phân tích thuật toán}
+\label{sec:phan-tich}
+\muc{M1}{chung_minh_cbs}{Tính đầy đủ và tối ưu của CBS}{(3.2-2) Bất biến, điều kiện dừng, chứng minh complete và optimal.}
+\muc{M1}{do_phuc_tap_cbs}{Độ phức tạp của space-time A* và CBS}{(3.2-3) Thời gian và bộ nhớ, kích thước cây ràng buộc, gắn với cấu trúc dữ liệu.}
+\muc{M2}{chung_minh_can_w}{Cận w của ECBS và EECBS}{(3.2-2) Vì sao focal search đảm bảo chi phí không quá w lần tối ưu.}
+\muc{M2}{do_phuc_tap_ecbs}{Độ phức tạp của ECBS và EECBS}{(3.2-3) Thời gian và bộ nhớ; vì sao EECBS thường mở ít node hơn.}
+\muc{M3}{prioritized_conflicts}{Cải tiến CBS: Prioritized Conflicts}{Phân tích cải tiến Prioritized Conflicts như một kỹ thuật thiết kế thuật toán: MDD, ba loại conflict, quy tắc chọn, tính đúng, độ phức tạp.}
+
+\section{Thực nghiệm}
+\label{sec:thuc-nghiem}
+\muc{M4}{thiet_lap}{Thiết lập thực nghiệm}{Bản đồ và scenario MovingAI, timeout 60 s, seed, tách tập chỉnh tham số và tập báo cáo, phần cứng, thư viện, metric, kiểm định.}
+\muc{M4}{ket_qua}{So sánh CBS, ECBS và EECBS}{Success rate, runtime, sum-of-costs, makespan, bộ nhớ theo số agent; Wilcoxon hoặc Mann--Whitney; đối chiếu với paper.}
+\muc{M3}{ablation}{Ablation: tắt và bật Prioritized Conflicts}{(3.2-5) CBS có và không có Prioritized Conflicts trên cùng instance: số node, runtime, success rate, kiểm định; khi nào không giúp được.}
+\muc{M4}{do_nhay_w}{Độ nhạy theo hệ số w}{(3.2-5) w = 1,01; 1,05; 1,1; 1,2: đánh đổi giữa thời gian và chất lượng lời giải.}
+\muc{M4}{optimality_gap}{Optimality gap}{(3.2-6) So với lời giải tối ưu của CBS hoặc lower bound trên instance nhỏ.}
+\muc{M4}{scaling_profiling}{Khả năng mở rộng và profiling}{(3.2-4) Đồ thị log--log runtime theo số agent so với độ phức tạp lý thuyết; phần tốn thời gian nhất.}
+
+\section{Kết luận và hạn chế}
+\label{sec:ket-luan}
+\muc{M4}{ket_luan}{Kết luận}{Các kết quả chính, trả lời mục tiêu ở phần Giới thiệu.}
+\muc{M4}{han_che}{Hạn chế và hướng phát triển}{Giới hạn của cài đặt và thực nghiệm, hướng làm tiếp.}
+
+\clearpage
+\phantomsection
+\addcontentsline{toc}{section}{Tài liệu tham khảo}
+% Lists every entry while the sections are being written. Remove once each entry is cited.
+\nocite{*}
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+\clearpage
+\appendix
+\section{Phân công và đóng góp}
+\label{sec:phan-cong}
+
+\begin{table}[H]
+\centering\small
+\caption{Phân công theo mã nguồn, báo cáo và video}
+\label{tab:phan-cong}
+\begin{tabularx}{\textwidth}{|l|*{3}{>{\raggedright\arraybackslash}X|}c|}
+\hline
+\textbf{Thành viên} & \textbf{Mã nguồn} & \textbf{Báo cáo} & \textbf{Video} & \textbf{Đóng góp}\\
+\hline
+M1: \candien{họ tên} & Space-time A*, phát hiện xung đột, CBS, animation & Bài toán, độ khó, thuật toán và phân tích CBS & Bài toán, space-time A*, CBS, demo & \candien{\%}\\
+\hline
+M2: Lương Thế Tổng & Focal search, ECBS, EECBS & Hướng tiếp cận, thuật toán và phân tích ECBS, EECBS & Focal search, ECBS và EECBS, ảnh hưởng của w & \candien{\%}\\
+\hline
+M3: Đổng Hoàng Sơn & MDD, Prioritized Conflicts & Phân tích Prioritized Conflicts, ablation & Prioritized Conflicts và ablation & \candien{\%}\\
+\hline
+M4: \candien{họ tên} & Đọc dữ liệu, validator, chạy thực nghiệm, thống kê, đồ thị & Thực nghiệm, Kết luận và hạn chế & Thiết lập, kết quả, kết luận & \candien{\%}\\
+\hline
+\end{tabularx}
+\end{table}
+
+\begin{table}[H]
+\centering\small
+\caption{Người phụ trách chính của từng mục trong báo cáo}
+\label{tab:phu-trach}
+\begin{tabular}{|l|l|}
+\hline
+\textbf{Thành viên} & \textbf{Mục phụ trách}\\
+\hline
+M1 & \ref{muc:gioi_thieu}, \ref{muc:dinh_nghia}, \ref{muc:do_kho}, \ref{muc:space_time_astar}, \ref{muc:cbs}, \ref{muc:chung_minh_cbs}, \ref{muc:do_phuc_tap_cbs}\\
+\hline
+M2 & \ref{muc:huong_tiep_can}, \ref{muc:focal_search}, \ref{muc:ecbs}, \ref{muc:eecbs}, \ref{muc:chung_minh_can_w}, \ref{muc:do_phuc_tap_ecbs}\\
+\hline
+M3 & \ref{muc:prioritized_conflicts}, \ref{muc:ablation}\\
+\hline
+M4 & \ref{muc:thiet_lap}, \ref{muc:ket_qua}, \ref{muc:do_nhay_w}, \ref{muc:optimality_gap}, \ref{muc:scaling_profiling}, \ref{muc:ket_luan}, \ref{muc:han_che}\\
+\hline
+\end{tabular}
+\end{table}
+
+Tỷ lệ đóng góp đã được mọi thành viên xác nhận: \candien{ngày xác nhận}.
+
+\section{Khai báo sử dụng công cụ AI}
+\label{sec:khai-bao-ai}
+
+\begin{table}[H]
+\centering\small
+\caption{Công cụ AI và phạm vi sử dụng}
+\label{tab:khai-bao-ai}
+\begin{tabularx}{\textwidth}{|l|l|X|}
+\hline
+\textbf{Thành viên} & \textbf{Công cụ} & \textbf{Phạm vi sử dụng}\\
+\hline
+M1 & \candien{tên công cụ} & \candien{dùng vào việc gì}\\
+\hline
+M2 & \candien{tên công cụ} & \candien{dùng vào việc gì}\\
+\hline
+M3 & \candien{tên công cụ} & \candien{dùng vào việc gì}\\
+\hline
+M4 & \candien{tên công cụ} & \candien{dùng vào việc gì}\\
+\hline
+\end{tabularx}
+\end{table}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\end{document}
+

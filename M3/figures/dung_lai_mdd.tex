@@ -1,0 +1,9 @@
+% Only the MDD of the agent that got the new constraint must be rebuilt.
+\begin{tikzpicture}[o/.style={mba buoc, minimum width=17mm, minimum height=8mm}, m/.style={o, draw=mbaA, fill=mbaA!10, line width=1.5pt}]
+  \node[font=\footnotesize, anchor=east] at (-1.2,0) {Node cha};
+  \node[font=\footnotesize, anchor=east] at (-1.2,-1.6) {Node con (thêm lệnh cấm A)};
+  \foreach \a/\x in {A/0,B/2.6,C/5.2,D/7.8} {\node[o] (p\a) at (\x,0) {MDD \a};}
+  \node[m] (cA) at (0,-1.6) {MDD A};
+  \foreach \a/\x in {B/2.6,C/5.2,D/7.8} {\node[o, densely dashed] (c\a) at (\x,-1.6) {MDD \a}; \draw[mba noi, densely dashed] (p\a) -- node[right, font=\tiny] {dùng lại} (c\a);}
+  \draw[mba noi, draw=mbaA] (pA) -- node[right, font=\tiny, text=mbaA] {dựng lại} (cA);
+\end{tikzpicture}%

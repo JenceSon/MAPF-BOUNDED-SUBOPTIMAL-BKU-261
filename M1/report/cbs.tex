@@ -1,0 +1,132 @@
+% M1 - Section 3.2: Conflict-Based Search, high level, with a step-by-step example.
+Conflict-Based Search (CBS)~\cite{sharon2015cbs} giải MAPF tối ưu mà không tìm kiếm trên không gian trạng thái chung của mọi agent. Ý tưởng là để mỗi agent tự đi đường ngắn nhất của mình, rồi chỉ can thiệp ở những chỗ có conflict. Mã nguồn nằm ở \texttt{M1/cbs.py}.
+
+\subsubsection{Cây ràng buộc}
+Tầng cao của CBS tìm kiếm trên một cây nhị phân gọi là \emph{constraint tree} (CT, cây ràng buộc). Mỗi node $N$ của cây gồm ba thành phần:
+\begin{itemize}[nosep]
+  \item $N.\mathit{constraints}$: một tập constraint. Mỗi constraint thuộc về đúng một agent.
+  \item $N.\mathit{paths}$: một bộ $k$ path. Path của agent $a_i$ là một đường ngắn nhất thỏa các constraint của $a_i$ trong $N.\mathit{constraints}$, do tầng thấp tìm ra. Các path có thể còn conflict với nhau.
+  \item $N.\mathit{cost}$: sum-of-costs của $N.\mathit{paths}$.
+\end{itemize}
+Node gốc không có constraint nào, nên path của mỗi agent ở gốc là đường ngắn nhất khi đi một mình. Một node là \emph{node đích} khi các path của nó không còn conflict; khi đó $N.\mathit{paths}$ là một lời giải.
+
+\subsubsection{Tách một conflict}
+Khi node $N$ còn conflict, CBS chọn một conflict, chẳng hạn vertex conflict $\langle a_i,a_j,v,t\rangle$. Trong mọi lời giải, hai agent không thể cùng ở $v$ lúc $t$: ít nhất một trong hai phải tránh. CBS không biết agent nào nên tránh, nên thử cả hai khả năng bằng cách tạo hai node con:
+\begin{itemize}[nosep]
+  \item con trái thêm constraint $\langle a_i,v,t\rangle$;
+  \item con phải thêm constraint $\langle a_j,v,t\rangle$.
+\end{itemize}
+Edge conflict được tách tương tự, với hai edge constraint ở cuối Mục~\ref{muc:space_time_astar}. Ở mỗi node con, chỉ agent vừa nhận constraint mới phải tìm lại đường; path của các agent khác được giữ nguyên. Nếu tầng thấp báo agent đó không còn path nào, node con bị bỏ.
+
+\subsubsection{Tìm kiếm best-first}
+CBS giữ các node chưa mở trong một hàng đợi ưu tiên OPEN và luôn lấy node có cost nhỏ nhất. Thuật toán~\ref{m1:alg:cbs} là mã giả của tầng cao.
+
+\begin{algorithm}[H]
+\DontPrintSemicolon
+\caption{Tầng cao của CBS}
+\label{m1:alg:cbs}
+\KwIn{Lưới $G$, điểm xuất phát $s_0,\dots,s_{k-1}$, đích $g_0,\dots,g_{k-1}$}
+\KwOut{Một lời giải có sum-of-costs nhỏ nhất}
+$R\gets$ node gốc: không có constraint, mỗi agent một path do tầng thấp tìm\;
+\lIf{có agent không có path}{\Return ``không có lời giải''}
+tính $R.\mathit{cost}$ và $R.\mathit{conflicts}$;\quad OPEN $\gets\{R\}$\;
+\While{OPEN khác rỗng}{
+  $N\gets$ node có $\mathit{cost}$ nhỏ nhất trong OPEN; lấy $N$ khỏi OPEN\;
+  \lIf{$N.\mathit{conflicts}$ rỗng}{\Return $N.\mathit{paths}$ \tcp*[f]{node đích}}
+  $\mathit{conflict}\gets$ \textsc{ChooseConflict}$(N)$ \tcp*[f]{mặc định: conflict sớm nhất}\;
+  \ForEach{constraint $\langle a,\cdot,\cdot\rangle$ trong hai constraint tách từ $\mathit{conflict}$}{
+    $M\gets$ bản sao của $N$, thêm constraint này\;
+    $\pi\gets$ \textsc{SpaceTimeAStar}$(G,s_a,g_a,\text{các constraint của } a \text{ trong } M)$\;
+    \lIf{không có path}{bỏ $M$ và xét constraint còn lại}
+    thay path của $a$ trong $M$ bằng $\pi$; cập nhật $M.\mathit{cost}$ và $M.\mathit{conflicts}$\;
+    thêm $M$ vào OPEN\;
+  }
+}
+\Return ``không có lời giải''\;
+\end{algorithm}
+
+Một số chi tiết của bản cài đặt:
+\begin{itemize}[nosep]
+  \item \textbf{OPEN} là một binary heap, khóa $(\mathit{cost},\ \text{số conflict},\ \text{thứ tự sinh})$. Trong các node cùng cost, node ít conflict hơn được mở trước, vì nó thường gần lời giải hơn. Thứ tự sinh làm cho kết quả xác định.
+  \item \textbf{Constraint của một node} không được sao chép. Mỗi node chỉ lưu constraint vừa thêm và một con trỏ tới node cha; tập constraint đầy đủ có được bằng cách đi ngược lên gốc.
+  \item \textbf{Path} của các agent không đổi được dùng chung giữa node cha và node con, không sao chép nội dung.
+  \item \textbf{Conflict} của node con được cập nhật từ node cha: giữ các conflict không liên quan tới agent vừa đổi đường, rồi chỉ dò lại agent đó với $k-1$ agent còn lại.
+\end{itemize}
+
+\subsubsection{Ba điểm mở rộng}
+Bản cài đặt để sẵn ba chỗ có thể thay bằng hàm khác mà không sửa CBS:
+\begin{itemize}[nosep]
+  \item \textsc{ChooseConflict}$(N)$: chọn conflict để tách. Mặc định là conflict sớm nhất. Cải tiến Prioritized Conflicts ở Phần~\ref{sec:phan-tich} thay đúng hàm này.
+  \item Một heuristic $h(N)$ cho tầng cao, khi đó OPEN xếp theo $\mathit{cost}+h$. Mặc định $h=0$.
+  \item Một phép bypass: cho node nhận path của node con thay vì bị tách. Mặc định không dùng.
+\end{itemize}
+Với ba giá trị mặc định, thuật toán là CBS gốc. Mọi kết quả về CBS trong báo cáo dùng các giá trị mặc định, trừ khi nói rõ là có Prioritized Conflicts.
+
+\subsubsection{Ví dụ từng bước}
+Xét lại ví dụ ở Hình~\ref{m1:fig:vi-du}: lưới $2\times3$, $a_0$ đi từ $(0,0)$ đến $(0,2)$ và $a_1$ đi từ $(0,2)$ đến $(0,0)$. Bảng~\ref{m1:tab:vi-du} liệt kê mọi node mà CBS sinh ra, và Hình~\ref{m1:fig:ct} là cây ràng buộc khi thuật toán dừng. Cả hai được lấy từ một lần chạy thật của mã nguồn.
+
+\begin{table}[H]
+\centering\footnotesize
+\setlength{\tabcolsep}{4pt}
+\caption{Các node CBS sinh ra trên ví dụ $2\times3$. Cột ``Path mới'' là path của agent vừa nhận constraint; cột ``Conflict'' là conflict sớm nhất của node.}
+\label{m1:tab:vi-du}
+\begin{tabularx}{\textwidth}{|c|c|l|>{\raggedright\arraybackslash}X|c|l|}
+\hline
+\textbf{Node} & \textbf{Cha} & \textbf{Constraint thêm vào} & \textbf{Path mới} & \textbf{Cost} & \textbf{Conflict}\\
+\hline
+$N_0$ & -- & -- & $a_0$: $(0,0),(0,1),(0,2)$\newline $a_1$: $(0,2),(0,1),(0,0)$ & 4 & ô $(0,1)$, $t{=}1$\\
+\hline
+$N_1$ & $N_0$ & $\langle a_0,(0,1),1\rangle$ & $a_0$: $(0,0),(0,0),(0,1),(0,2)$ & 5 & cạnh $(0,0)$--$(0,1)$, $t{=}1$\\
+\hline
+$N_2$ & $N_0$ & $\langle a_1,(0,1),1\rangle$ & $a_1$: $(0,2),(0,2),(0,1),(0,0)$ & 5 & cạnh $(0,1)$--$(0,2)$, $t{=}1$\\
+\hline
+$N_3$ & $N_1$ & $\langle a_0,(0,0){\to}(0,1),1\rangle$ & $a_0$: $(0,0),(0,0),(0,0),(0,1),(0,2)$ & 6 & ô $(0,0)$, $t{=}2$\\
+\hline
+$N_4$ & $N_1$ & $\langle a_1,(0,1){\to}(0,0),1\rangle$ & $a_1$: $(0,2),(0,1),(0,1),(0,0)$ & 6 & ô $(0,1)$, $t{=}2$\\
+\hline
+$N_5$ & $N_2$ & $\langle a_0,(0,1){\to}(0,2),1\rangle$ & $a_0$: $(0,0),(0,1),(0,1),(0,2)$ & 6 & ô $(0,1)$, $t{=}2$\\
+\hline
+$N_6$ & $N_2$ & $\langle a_1,(0,2){\to}(0,1),1\rangle$ & $a_1$: $(0,2),(0,2),(0,2),(0,1),(0,0)$ & 6 & ô $(0,2)$, $t{=}2$\\
+\hline
+$N_7$ & $N_3$ & $\langle a_0,(0,0),2\rangle$ & $a_0$: $(0,0),(1,0),(1,1),(0,1),(0,2)$ & 6 & không còn\\
+\hline
+$N_8$ & $N_3$ & $\langle a_1,(0,0),2\rangle$ & $a_1$: $(0,2),(0,1),(0,1),(0,0)$ & 7 & cạnh $(0,0)$--$(0,1)$, $t{=}2$\\
+\hline
+\end{tabularx}
+\end{table}
+
+Thuật toán chạy qua năm bước:
+\begin{enumerate}[nosep]
+  \item \textbf{Mở $N_0$ (cost 4).} Hai agent đi thẳng và gặp nhau ở ô $(0,1)$ lúc $t=1$. CBS tách conflict này thành $N_1$ (cấm $a_0$) và $N_2$ (cấm $a_1$). Ở mỗi node con, agent bị cấm chờ một bước rồi đi, nên cost tăng lên 5.
+  \item \textbf{Mở $N_1$ (cost 5).} Chờ một bước không đủ: bây giờ hai agent đổi chỗ cho nhau qua cạnh $(0,0)$--$(0,1)$, một edge conflict. Tách ra $N_3$ và $N_4$, cùng có cost 6.
+  \item \textbf{Mở $N_2$ (cost 5).} Tình huống đối xứng với bước 2, sinh ra $N_5$ và $N_6$ với cost 6.
+  \item \textbf{Mở $N_3$ (cost 6).} OPEN lúc này có bốn node cùng cost 6 và cùng có một conflict; $N_3$ được sinh sớm nhất nên được mở. Ở $N_3$, $a_0$ chờ hai bước tại $(0,0)$, đúng lúc $a_1$ về tới đích là ô đó. Node con $N_7$ cấm $a_0$ ở $(0,0)$ lúc $t=2$. Lần này $a_0$ không chờ nữa mà đi vòng xuống hàng dưới, và path mới vẫn có cost 4. $N_7$ có cost 6 và không còn conflict.
+  \item \textbf{Lấy $N_7$ khỏi OPEN.} Trong các node cost 6, $N_7$ có ít conflict nhất nên được lấy trước. Nó là node đích: CBS trả về lời giải với sum-of-costs bằng 6.
+\end{enumerate}
+
+CBS mở 4 node và sinh ra 9 node. Lời giải có cost 6, cao hơn cận dưới $\sum_i d(s_i,g_i)=4$ hai đơn vị. Ví dụ cũng cho thấy một điểm yếu của CBS: các node $N_4$, $N_5$, $N_6$ và $N_8$ được sinh ra nhưng không bao giờ được dùng, và hai nhánh $N_1$, $N_2$ lặp lại cùng một lập luận cho hai agent. Phần~\ref{sec:phan-tich} phân tích số node này tăng thế nào.
+
+\begin{figure}[H]
+\centering
+\resizebox{\linewidth}{!}{%
+\begin{tikzpicture}[
+  ct/.style={draw, rounded corners=2pt, align=center, font=\scriptsize, inner sep=3pt, fill=white},
+  mo/.style={ct, fill=black!15},
+  dich/.style={ct, fill=green!25, line width=0.9pt}]
+  \node[mo]   (n0) at (7.2,0)    {$N_0$: cost 4, 1 conflict};
+  \node[mo]   (n1) at (3.6,-1.6) {$N_1$: cost 5, 1 conflict\\cấm $a_0$: $(0,1)$, $t{=}1$};
+  \node[mo]   (n2) at (10.8,-1.6){$N_2$: cost 5, 1 conflict\\cấm $a_1$: $(0,1)$, $t{=}1$};
+  \node[mo]   (n3) at (1.6,-3.2) {$N_3$: cost 6, 1 conflict\\cấm $a_0$: $(0,0){\to}(0,1)$, $t{=}1$};
+  \node[ct]   (n4) at (5.6,-3.2) {$N_4$: cost 6, 1 conflict\\cấm $a_1$: $(0,1){\to}(0,0)$, $t{=}1$};
+  \node[ct]   (n5) at (9.2,-3.2) {$N_5$: cost 6, 1 conflict\\cấm $a_0$: $(0,1){\to}(0,2)$, $t{=}1$};
+  \node[ct]   (n6) at (12.8,-3.2){$N_6$: cost 6, 1 conflict\\cấm $a_1$: $(0,2){\to}(0,1)$, $t{=}1$};
+  \node[dich] (n7) at (0,-4.8)   {$N_7$: cost 6, 0 conflict\\cấm $a_0$: $(0,0)$, $t{=}2$};
+  \node[ct]   (n8) at (3.4,-4.8) {$N_8$: cost 7, 1 conflict\\cấm $a_1$: $(0,0)$, $t{=}2$};
+  \foreach \a/\b in {n0/n1, n0/n2, n1/n3, n1/n4, n2/n5, n2/n6, n3/n7, n3/n8}
+    \draw[black!60] (\a) -- (\b);
+\end{tikzpicture}}
+\caption{Cây ràng buộc của ví dụ $2\times3$ khi CBS dừng. Mỗi node ghi cost, số conflict và constraint được thêm so với node cha. Node xám đã được mở, node xanh là node đích, node trắng còn nằm trong OPEN.}
+\label{m1:fig:ct}
+\end{figure}
+
+Lệnh \texttt{python -m M1.animate cbs -{}-demo -{}-out demo\_cbs.gif} vẽ lại đúng năm bước này thành animation, kèm đường đi của node đang được mở.
