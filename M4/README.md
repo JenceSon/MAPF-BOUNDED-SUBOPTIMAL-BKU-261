@@ -78,12 +78,12 @@ The results go to `M4/results/<name>/` (or to `--out`):
 | `environment.json` | machine, library versions and git commit of every session |
 | `summary.csv` | success rate, time and cost per map, setting and agent count |
 | `wilcoxon.csv` | Wilcoxon signed-rank test for every pair of settings, per map and agent count |
-| `figures/` | `success_rate`, `runtime`, `suboptimality`, `nodes` and `by_w`, each as PNG and PDF, and the `summary.csv` behind them |
+| `figures/` | `success_rate`, `runtime`, `suboptimality`, `nodes`, `by_w` and `maps`, each as PNG and PDF, and the `summary.csv` behind them |
 
 ### How a batch runs
 
 - **Instances.** The instance with k agents is the first k lines of a scenario file. One file gives one instance per agent count, so 25 files give 25 instances per count.
-- **Fresh process.** Every run is its own process, started with a fixed hash seed. `workers` runs go on at the same time.
+- **Fresh process.** Every run is its own process, started with a fixed hash seed (`PYTHONHASHSEED=0`). `workers` runs go on at the same time.
 - **Time limit.** The solver is given `timeout` seconds. A run still going `grace` seconds later is killed and counts as a timeout.
 - **Resume.** Each finished run is appended to `runs.csv` at once. Stop the batch with Ctrl-C and start the same command again: it continues and runs nothing twice.
 - **Skip rule.** On one scenario file, agent counts go up from the smallest. After the first run that is not solved, the larger counts are not run. They are written with the status `skipped` and count as failures.
@@ -156,7 +156,7 @@ The cost of an agent is the time step at which it reaches its goal for the last 
 - `soc_mean`, `soc_over_lb_mean`, `hl_expanded_mean`: averaged only over the instances that every setting solved (`common_instances`), so settings are compared on the same problems.
 - `opt_known`, `soc_over_opt_mean`: the gap to the optimum. The optimum of an instance is known when some run, of any setting in the folder, solved it with a sum-of-costs equal to its own lower bound. CBS always does; a bounded-suboptimal solver sometimes does. `soc_over_opt_mean` is the mean of sum-of-costs / optimum over the common instances whose optimum is known, and `opt_known` is how many those are. The optimum rests on the lower bound the solver reports: M4 cannot prove a bound, it can only compare it with costs. An optimum that a cheaper solution of another setting refutes is dropped.
 - `peak_mem_mb_max`: the highest memory use of one run, per map, setting and agent count. Runs with no recorded value are left out: runs the batch had to kill, and every run on Windows.
-- `wilcoxon.csv`: one two-sided test per map, agent count and pair of settings, paired by scenario file. Each agent count is tested on its own, because the instances of one scenario file with 20 and with 40 agents share agents and are not independent. The p-values are not corrected for the number of tests.
+- `wilcoxon.csv`: one two-sided test per map, agent count and pair of settings, paired by scenario file. It is computed with `scipy.stats.wilcoxon` and its default arguments, so a pair with no difference in time (both settings failed) is left out of the test. Each agent count is tested on its own, because the instances of one scenario file with 20 and with 40 agents share agents and are not independent. The p-values are not corrected for the number of tests.
 - `error` and `invalid` runs count as failures at the time limit, like timeouts. Check the warning the command prints.
 - Cross-check: `python -m M4.stats` also compares the settings with each other on every instance. It warns when one setting reports a lower bound above the cost of a solution another setting found, because one of the two solvers is then wrong. Two optimal solvers that disagree on the cost are caught in the same way. The command prints on how many instances it could compare a cost from one setting with a bound from another.
 
@@ -172,7 +172,56 @@ python -m M4.plots M4/results/main --settings "CBS" "ECBS w=1.2" "EECBS w=1.2" -
 
 The `nodes` figure shows the mean number of constraint-tree nodes expanded on the instances every chosen setting solved, on a log scale that can also show 0. Its axis ends on the power of ten at or above the highest point. It is left out when there is nothing to draw: no chosen setting reports node counts, or no instance was solved by every chosen setting.
 
+The `maps` figure shows the maps of the experiment, obstacles dark, each with its size (width × height) and its share of blocked cells. It is left out when a map of the runs is not a file of the data folder.
+
+Titles and axis labels are in English. `--language vi` writes them in Vietnamese, for the report and the slides; setting names and numbers stay as they are:
+
+```
+python -m M4.plots M4/results/main --language vi
+```
+
+`--text-scale 1.5` draws the text 1.5 times larger, for slides: the figure is made that much smaller and saved with that many more dots per inch, so the picture keeps its pixels.
+
+A tick label on the horizontal axis that would touch its neighbour is not shown; the tick itself stays. The first and the last label of an axis are always shown.
+
 Lines are drawn a few points to the side of each other, in legend order, so that lines with equal values do not hide each other. The step is small enough that a marker is always nearest to the agent count it belongs to. The data are not changed.
+
+## The main experiment of the report
+
+The report describes this experiment in words (section "Thiết lập thực nghiệm"); the commands and settings are here.
+
+| Setting | Value |
+|---|---|
+| Config | `M4/configs/main.json` |
+| Scenario files | the 25 `random` files of each map (`scen_set` = `random`, `scen_ids` = 1 to 25) |
+| `empty-32-32` | 10, 20, 30, 40, 50, 60, 80, 100, 120, 150 agents |
+| `random-32-32-20` | 10, 15, 20, 25, 30, 40, 50, 60, 80, 100, 120 agents |
+| `warehouse-10-20-10-2-1` | 10, 20, 30, 40, 50, 60, 80, 100, 120, 150 agents |
+| Time limit | `timeout` = 60 s, `grace` = 10 s |
+| Runs at the same time | `workers` = 3 |
+| Runs | 775 instances × 11 settings = 8525 |
+
+| Setting name | Solver | Options |
+|---|---|---|
+| `CBS` | `M1:solve_cbs` | none |
+| `CBS+PC` | `M3:solve_cbs_pc` | none |
+| `ECBS w=1.0`, `w=1.01`, `w=1.05`, `w=1.1`, `w=1.2` | `M2:solve_ecbs` | `w` |
+| `EECBS w=1.01`, `w=1.05`, `w=1.1`, `w=1.2` | `M2:solve_eecbs` | `w` |
+
+It needs the code of M1, M2 and M3 on the branch. To run it again and draw every table and figure:
+
+```
+python -m M4.download_data --check
+python -m M4.run_batch M4/configs/main.json
+python -m M4.stats M4/results/main
+python -m M4.plots M4/results/main --settings "CBS" "ECBS w=1.2" "EECBS w=1.2" --tag solvers --language vi
+python -m M4.plots M4/results/main --settings "ECBS w=1.01" "ECBS w=1.05" "ECBS w=1.1" "ECBS w=1.2" "EECBS w=1.01" "EECBS w=1.05" "EECBS w=1.1" "EECBS w=1.2" --tag w --language vi
+python -m M4.plots M4/results/main --settings "CBS" "CBS+PC" --tag ablation --language vi
+```
+
+The results of this run are in the repo: `M4/results/main/` holds `runs.csv`, `environment.json`, `summary.csv` and `wilcoxon.csv`, so the tables and figures can be made again without running the experiment. The run took 3 h 31 min. `M4/figures/` holds the PDF figures the report uses; they are copies of the files the `plots` commands above write to `M4/results/main/figures/` (`maps.pdf` is `solvers_maps.pdf`).
+
+The agent counts and the number of workers were chosen on other scenario files than the ones reported: `M4/configs/pilot.json` runs the same 11 settings on the `even` files 1 to 3, and `M4/configs/pilot_one_worker.json` repeats 60 of those runs one at a time, to measure what running three at once does to the times.
 
 ## The solution checker
 
