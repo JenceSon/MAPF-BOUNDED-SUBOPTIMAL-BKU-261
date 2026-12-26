@@ -1,0 +1,33 @@
+% M1 - Section 2.2: hardness of the problem (required point 3.2-1).
+\subsubsection{Kết quả chính}
+Để nói về độ khó, ta xét dạng quyết định của bài toán: cho một instance MAPF và một số nguyên $K$, có lời giải nào với sum-of-costs không quá $K$ hay không?
+
+\begin{theorem}[Yu và LaValle~\cite{yu2013structure}]
+\label{m1:thm:np-hard}
+Tìm lời giải MAPF tối ưu là bài toán NP-hard, với hàm mục tiêu là sum-of-costs (tổng thời gian đến đích) cũng như với makespan.
+\end{theorem}
+
+Yu và LaValle chứng minh định lý bằng một phép quy dẫn trực tiếp từ 3-SAT: từ một công thức 3-SAT bất kỳ, họ dựng trong thời gian đa thức một instance MAPF và một ngưỡng $K$, sao cho công thức thỏa được khi và chỉ khi instance có lời giải với chi phí không quá $K$. Họ cũng chỉ ra rằng bài toán vẫn NP-hard khi các agent chỉ thuộc hai nhóm, trong đó các agent cùng nhóm có thể đổi đích cho nhau~\cite{yu2013structure}. Báo cáo này dùng kết quả trên qua trích dẫn và không trình bày lại phép quy dẫn.
+
+Kết quả không chỉ đúng trên đồ thị tổng quát. Banfi và cộng sự~\cite{banfi2017grid} chứng minh rằng bài toán tối ưu theo thời gian vẫn NP-hard trên lưới 2D có vật cản, tức đúng loại bản đồ dùng trong báo cáo này.
+
+\subsubsection{Dạng quyết định thuộc NP}
+Dạng quyết định còn thuộc lớp NP, nên nó là NP-complete. Lý do là một lời giải với chi phí không quá $K$ có thể kiểm tra nhanh:
+\begin{itemize}[nosep]
+  \item \textbf{Chứng cứ} là bộ $k$ path. Mỗi path có cost không quá $K$, nên chỉ cần ghi tối đa $K+1$ ô.
+  \item \textbf{Kiểm tra} từng bước đi có hợp lệ không, có conflict nào không, và tổng cost có vượt $K$ không. Việc này tốn thời gian đa thức theo $k$ và độ dài các path, giống cách bộ kiểm tra lời giải ở phần Thực nghiệm làm.
+\end{itemize}
+Nếu $K$ rất lớn thì chứng cứ vẫn ngắn. Khi một instance có lời giải, nó luôn có một lời giải với số bước đa thức theo $n$~\cite{yu2015pebble}, nên có thể dùng lời giải đó làm chứng cứ.
+
+\subsubsection{Khó ở đâu?}
+Điều đáng chú ý là chỉ dạng \emph{tối ưu} mới khó. Câu hỏi ``instance này có lời giải nào không?'' trả lời được trong thời gian đa thức: Yu và Rus~\cite{yu2015pebble} đưa ra phép kiểm tra chạy trong thời gian tuyến tính cho mô hình pebble motion có rotation, là mô hình cho phép các agent di chuyển đồng thời và đi nối đuôi nhau như ở Mục~\ref{muc:dinh_nghia}. Tìm một đường ngắn nhất cho từng agent riêng lẻ cũng dễ. Cái khó xuất hiện khi phải làm cả hai việc cùng lúc: vừa tránh nhau, vừa giữ tổng chi phí nhỏ nhất.
+
+Có thể thấy điều này qua kích thước không gian tìm kiếm. Một trạng thái chung của cả hệ là vị trí của $k$ agent, nên có tới $n^k$ trạng thái. Từ mỗi trạng thái, mỗi agent có tối đa 5 lựa chọn (chờ hoặc đi một trong 4 hướng), nên có tới $5^k$ cách đi tiếp. Với 20 agent trên lưới $32\times32$, $5^{20}\approx 10^{14}$. Chạy A* trực tiếp trên không gian chung này là không khả thi.
+
+\subsubsection{Hệ quả đối với thiết kế thuật toán}
+Định lý~\ref{m1:thm:np-hard} dẫn tới ba hệ quả, cũng là lý do báo cáo chọn họ thuật toán CBS:
+\begin{enumerate}[nosep]
+  \item Trừ khi P = NP, không có thuật toán tối ưu nào chạy trong thời gian đa thức. CBS cũng không ngoại lệ: Mục~\ref{muc:do_phuc_tap_cbs} cho thấy cây ràng buộc của nó có thể lớn theo hàm mũ.
+  \item Một thuật toán tối ưu tốt là thuật toán chỉ trả giá hàm mũ khi instance thật sự khó. CBS làm được điều này: nó không tìm kiếm trên không gian $n^k$, mà chỉ rẽ nhánh khi hai agent thật sự có conflict. Khi các agent ít cản nhau, CBS chạy gần như nhanh bằng $k$ lần tìm đường riêng lẻ.
+  \item Khi số agent lớn, phải nới yêu cầu tối ưu để đổi lấy tốc độ. Đây là vai trò của ECBS và EECBS: chấp nhận chi phí không quá $w\cdot C^*$ để giải được nhiều agent hơn.
+\end{enumerate}

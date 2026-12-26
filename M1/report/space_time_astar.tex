@@ -1,0 +1,95 @@
+% M1 - Section 3.1: space-time A* (low level of CBS) and conflict detection.
+CBS gồm hai tầng. Tầng thấp tìm đường cho \emph{một} agent, tầng cao quyết định mỗi agent bị cấm những gì. Mục này trình bày tầng thấp và phép phát hiện conflict, là hai thành phần mà tầng cao ở Mục~\ref{muc:cbs} gọi tới. Mã nguồn nằm ở \texttt{M1/low\_level.py} và \texttt{M1/conflicts.py}.
+
+\subsubsection{Constraint}
+Tầng cao điều khiển tầng thấp bằng các \emph{constraint} (ràng buộc). Một constraint cấm một agent làm một việc tại một thời điểm:
+\begin{itemize}[nosep]
+  \item \textbf{Vertex constraint} $\langle a_i,v,t\rangle$: agent $a_i$ không được ở ô $v$ tại thời điểm $t$.
+  \item \textbf{Edge constraint} $\langle a_i,(u,v),t\rangle$: agent $a_i$ không được đi từ $u$ sang $v$ giữa thời điểm $t$ và $t+1$. Chiều ngược lại, từ $v$ sang $u$, không bị cấm.
+\end{itemize}
+Một path \emph{thỏa} một tập constraint nếu nó không vi phạm constraint nào trong tập, kể cả ở những thời điểm sau khi agent đã dừng ở đích.
+
+\subsubsection{Không gian tìm kiếm}
+Vì constraint phụ thuộc thời gian, tìm đường trên đồ thị $G$ là không đủ: cùng một ô có thể bị cấm lúc $t=3$ nhưng lại đi được lúc $t=4$. Space-time A*~\cite{silver2005cooperative} tìm kiếm trên các trạng thái có thêm chiều thời gian:
+\begin{itemize}[nosep]
+  \item \textbf{Trạng thái} là một cặp $(v,t)$: agent ở ô $v$ tại thời điểm $t$. Trạng thái đầu là $(s_i,0)$.
+  \item \textbf{Bước chuyển}: từ $(u,t)$ sang $(v,t+1)$, với $v=u$ (chờ) hoặc $v$ kề $u$ (đi). Bước chuyển bị loại nếu có vertex constraint $\langle a_i,v,t+1\rangle$ hoặc edge constraint $\langle a_i,(u,v),t\rangle$.
+  \item \textbf{Chi phí}: mỗi bước chuyển tốn 1, nên $g(v,t)=t$.
+\end{itemize}
+Một hệ quả tiện lợi: mọi đường đi tới trạng thái $(v,t)$ đều có cùng chi phí $t$. Vì vậy một trạng thái chỉ cần được đưa vào OPEN một lần, và không bao giờ phải cập nhật lại $g$.
+
+\subsubsection{Dừng ở đích}
+Theo Mục~\ref{muc:dinh_nghia}, agent đứng yên ở đích mãi mãi sau khi hết path. Điều này làm phép kiểm tra đích khác với A* thông thường. Giả sử có vertex constraint $\langle a_i,g_i,t'\rangle$. Nếu agent dừng ở đích tại một thời điểm $t\le t'$, nó sẽ vẫn đứng ở $g_i$ lúc $t'$ và vi phạm constraint. Gọi
+\[
+  t_{\mathrm{stop}} = 1+\max\{\,t' : \text{có vertex constraint } \langle a_i,g_i,t'\rangle\,\},
+\]
+và $t_{\mathrm{stop}}=0$ nếu không có constraint nào trên ô đích. Trạng thái $(v,t)$ là \emph{trạng thái đích} khi và chỉ khi $v=g_i$ và $t\ge t_{\mathrm{stop}}$.
+
+\emph{Ví dụ.} Trên một hành lang gồm ba ô $(0,0)$, $(0,1)$, $(0,2)$, agent đi từ $(0,0)$ đến $(0,2)$ và có constraint cấm nó ở $(0,2)$ lúc $t=3$. Đi thẳng thì đến đích lúc $t=2$, nhưng không được dừng ở đó, vì $t_{\mathrm{stop}}=4$. Đường ngắn nhất hợp lệ là chờ hai bước rồi mới đi, đến đích đúng lúc $t=4$: cost bằng 4 chứ không phải 2.
+
+\subsubsection{Heuristic}
+Gọi $d(v,g_i)$ là khoảng cách từ $v$ đến đích trên $G$ khi không có constraint nào. Với mỗi đích, các giá trị này được tính một lần bằng BFS xuất phát từ $g_i$ và lưu lại. Heuristic của trạng thái $(v,t)$ là
+\[
+  h(v,t)=\max\big(d(v,g_i),\; t_{\mathrm{stop}}-t\big).
+\]
+Thành phần thứ nhất là số bước tối thiểu để tới đích. Thành phần thứ hai là số bước tối thiểu phải chờ cho tới khi được phép dừng. Bổ đề~\ref{m1:lem:low-level} ở Mục~\ref{muc:chung_minh_cbs} chứng minh $h$ admissible và consistent, nên trạng thái đích đầu tiên được lấy khỏi OPEN cho một đường ngắn nhất.
+
+\subsubsection{Mã giả}
+\begin{algorithm}[H]
+\DontPrintSemicolon
+\caption{Space-time A* cho một agent}
+\label{m1:alg:astar}
+\KwIn{Lưới $G$, điểm xuất phát $s$, đích $g$, tập constraint $\mathcal{C}$ của agent}
+\KwOut{Một path ngắn nhất thỏa $\mathcal{C}$, hoặc ``không có path''}
+tách $\mathcal{C}$ thành hai bảng băm: ô bị cấm $(v,t)$ và bước đi bị cấm $(u,v,t)$; tính $t_{\mathrm{stop}}$\;
+$d\gets$ khoảng cách BFS tới $g$ (lấy từ bộ nhớ đệm nếu đã tính)\;
+\lIf{$s$ không tới được $g$, hoặc $(s,0)$ bị cấm}{\Return ``không có path''}
+OPEN $\gets\{(s,0)\}$ với $f=h(s,0)$;\quad $\mathit{cha}[(s,0)]\gets$ rỗng\;
+\While{OPEN khác rỗng}{
+  lấy khỏi OPEN trạng thái $(u,t)$ có $f$ nhỏ nhất; nếu bằng nhau thì lấy $t$ lớn hơn\;
+  \If{$u=g$ và $t\ge t_{\mathrm{stop}}$}{\Return path dựng lại bằng cách lần ngược bảng $\mathit{cha}$ từ $(u,t)$}
+  \ForEach{ô $v$ là chính $u$ hoặc ô kề $u$}{
+    \lIf{$(v,t+1)$ đã có trong $\mathit{cha}$}{bỏ qua}
+    \lIf{ô $(v,t+1)$ bị cấm hoặc bước đi $(u,v,t)$ bị cấm}{bỏ qua}
+    $\mathit{cha}[(v,t+1)]\gets u$\;
+    thêm $(v,t+1)$ vào OPEN với $f=(t+1)+h(v,t+1)$\;
+  }
+}
+\Return ``không có path''\;
+\end{algorithm}
+
+\subsubsection{Cấu trúc dữ liệu}
+\begin{itemize}[nosep]
+  \item \textbf{OPEN} là một binary heap, khóa $(f,-t,v)$. Thành phần $-t$ ưu tiên trạng thái sâu hơn khi $f$ bằng nhau, giúp tìm kiếm đi thẳng về đích thay vì lan rộng. Thành phần $v$ làm cho thứ tự xác định, nên hai lần chạy trên cùng input cho cùng kết quả.
+  \item \textbf{Bảng $\mathit{cha}$} là một bảng băm, khóa $(v,t)$, lưu ô đứng ngay trước đó. Nó làm ba việc: phát hiện trạng thái trùng, đóng vai trò tập CLOSED, và cho phép dựng lại path.
+  \item \textbf{Constraint} được lưu trong hai bảng băm, nên kiểm tra một bước chuyển có bị cấm không tốn $O(1)$ trung bình.
+  \item \textbf{Khoảng cách BFS} được lưu theo từng đích. CBS gọi tầng thấp rất nhiều lần cho cùng một agent, nên BFS chỉ chạy một lần cho mỗi agent.
+\end{itemize}
+
+Thuật toán không cần một giới hạn thời gian đặt sẵn để dừng. Sau constraint cuối cùng của agent, không còn gì bị cấm, nên agent đi thẳng tới đích được. Vì vậy một trạng thái ở sau thời điểm đó chỉ được sinh ra khi path có tồn tại. Trước thời điểm đó thì số trạng thái là hữu hạn. Lập luận đầy đủ nằm trong chứng minh Bổ đề~\ref{m1:lem:low-level}.
+
+\subsubsection{Phát hiện conflict}
+Sau khi mỗi agent có một path, CBS cần biết các path đó có conflict nào. Hàm \texttt{find\_conflicts} xét từng cặp agent và dò hai path song song theo thời gian (Thuật toán~\ref{m1:alg:conflict}).
+
+\begin{algorithm}[H]
+\DontPrintSemicolon
+\caption{Conflict giữa hai path}
+\label{m1:alg:conflict}
+\KwIn{Hai agent $a_i$, $a_j$ ($i<j$) với path $\pi_i$, $\pi_j$}
+\KwOut{Danh sách conflict giữa hai agent, theo thứ tự thời gian}
+$L\gets\max\big(c(\pi_i),c(\pi_j)\big)$\;
+\For{$t\gets 0$ \KwTo $L$}{
+  \lIf{$\pi_i(t)=\pi_j(t)$}{ghi vertex conflict $\langle a_i,a_j,\pi_i(t),t\rangle$}
+  \lIf{$t<L$, $\pi_i(t)\ne\pi_i(t+1)$, $\pi_i(t+1)=\pi_j(t)$ và $\pi_j(t+1)=\pi_i(t)$}{ghi edge conflict $\langle a_i,a_j,(\pi_i(t),\pi_i(t+1)),t\rangle$}
+}
+\end{algorithm}
+
+Ở đây $\pi(t)$ được hiểu theo quy ước của Mục~\ref{muc:dinh_nghia}: khi $t$ vượt quá độ dài path thì agent đứng ở đích. Nhờ vậy trường hợp một agent đi qua đích của một agent đã dừng được phát hiện mà không cần xử lý riêng. Chỉ cần dò tới thời điểm $L$, vì sau đó cả hai agent đều đứng yên ở hai đích khác nhau.
+
+Danh sách conflict của một bộ path được sắp theo thời điểm; cùng thời điểm thì vertex conflict đứng trước edge conflict, rồi theo chỉ số agent. Thứ tự này được cả nhóm dùng chung, để ``conflict sớm nhất'' có cùng nghĩa trong CBS, ECBS và EECBS.
+
+Từ một conflict, CBS tạo ra hai constraint, mỗi constraint cấm một agent:
+\begin{itemize}[nosep]
+  \item vertex conflict $\langle a_i,a_j,v,t\rangle$ cho $\langle a_i,v,t\rangle$ và $\langle a_j,v,t\rangle$;
+  \item edge conflict $\langle a_i,a_j,(u,v),t\rangle$ cho $\langle a_i,(u,v),t\rangle$ và $\langle a_j,(v,u),t\rangle$.
+\end{itemize}

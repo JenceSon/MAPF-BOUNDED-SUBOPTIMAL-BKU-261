@@ -1,0 +1,146 @@
+% M2 - Section 3.3: focal search in general, and focal search as the low level of ECBS and EECBS.
+Focal search~\cite{pearl1982studies} là thành phần chung của ECBS và EECBS, và được dùng ở cả hai tầng. Mục này trình bày ý tưởng và thuật toán ở dạng tổng quát, cách duy trì nó hiệu quả, rồi dạng cụ thể ở tầng thấp, nơi thuật toán tìm path cho một agent. Mã nguồn của tầng thấp nằm trong tệp \texttt{M2/focal\_low\_level.py}.
+
+\subsubsection{Ý tưởng}
+A* tìm được lời giải tối ưu nhưng phải trả giá: trước khi dừng, nó phải mở rộng mọi node có khả năng dẫn tới một lời giải rẻ hơn. Focal search nới lỏng yêu cầu này. Thay vì luôn mở node rẻ nhất, nó cho phép mở bất kỳ node nào \emph{đủ rẻ}, tức không đắt hơn node rẻ nhất quá $w$ lần, và dùng sự tự do đó để chọn node có lợi theo một tiêu chí khác.
+
+Để phát biểu chính xác, ta nhắc lại các ký hiệu của A* (Mục~\ref{muc:space_time_astar}). Mỗi node $n$ có $g(n)$ là chi phí đã đi từ điểm xuất phát, $h(n)$ là ước lượng chi phí còn lại tới đích, và $f(n)=g(n)+h(n)$. Tập OPEN chứa các node đã sinh nhưng chưa mở rộng. Khi $h$ admissible, tức không bao giờ ước lượng cao hơn chi phí thật, $f(n)$ là cận dưới của chi phí mọi đường đi qua $n$, và giá trị nhỏ nhất $f_{\min}=\min_{n\in\mathrm{OPEN}}f(n)$ không vượt quá chi phí tối ưu $C^*$. Focal search giữ nguyên cận dưới này và chỉ thay quy tắc chọn node.
+
+\begin{definition}[OPEN và FOCAL]
+\label{m2:def:focal}
+Cho hệ số $w\ge 1$. Tại mỗi bước:
+\begin{itemize}[nosep]
+  \item OPEN là tập các node đã sinh nhưng chưa mở rộng, và $f_{\min}=\min_{n\in\mathrm{OPEN}}f(n)$;
+  \item $\mathrm{FOCAL}=\{\,n\in\mathrm{OPEN} : f(n)\le w\cdot f_{\min}\,\}$.
+\end{itemize}
+Focal search mở rộng node của FOCAL có giá trị nhỏ nhất theo một \emph{tiêu chí phụ} $d(n)$, và dừng khi node được chọn là node đích.
+\end{definition}
+
+Tiêu chí phụ $d$ không cần admissible, cũng không cần liên quan tới chi phí. Trong ECBS và EECBS, $d$ là \emph{số conflict}: node có ít conflict hơn được coi là gần một lời giải không va chạm hơn. Bảo đảm về chất lượng đến hoàn toàn từ điều kiện vào FOCAL. Khi thuật toán dừng, node đích được chọn có chi phí không quá $w\cdot f_{\min}$, mà $f_{\min}\le C^*$, nên chi phí không quá $w\cdot C^*$ (Bổ đề~\ref{m2:lem:focal} ở Mục~\ref{muc:chung_minh_can_w}).
+
+\begin{algorithm}[H]
+\DontPrintSemicolon
+\caption{Focal search tổng quát}
+\label{m2:alg:focal}
+\KwIn{Node xuất phát $n_0$, hệ số $w\ge 1$, $f$ với $h$ admissible, tiêu chí phụ $d$}
+\KwOut{Đường tới một node đích, chi phí $\le w\cdot C^*$}
+OPEN $\gets\{n_0\}$\;
+\While{OPEN khác rỗng}{
+  $f_{\min}\gets\min_{n\in\mathrm{OPEN}}f(n)$\;
+  FOCAL $\gets\{n\in\mathrm{OPEN}: f(n)\le w\cdot f_{\min}\}$\;
+  $n\gets$ node có $d(n)$ nhỏ nhất trong FOCAL\;
+  \lIf{$n$ là node đích}{\Return đường từ $n_0$ tới $n$}
+  lấy $n$ khỏi OPEN; thêm mọi node con của $n$ vào OPEN\;
+}
+\Return ``không có lời giải''\;
+\end{algorithm}
+
+\paragraph{Ví dụ.} Cho $w=1{,}2$ và OPEN có bốn node như Hình~\ref{m2:fig:truc-f}. Khi đó $f_{\min}=10$, và FOCAL gồm các node có $f\le 12$, tức A, B và C. A* sẽ chọn A vì A có $f$ nhỏ nhất. Focal search chọn B vì B có ít conflict nhất trong FOCAL. D không có conflict nào nhưng không được chọn, vì $f(D)=13>12$: đi theo D có thể dẫn tới lời giải vượt cận. Nếu B dẫn tới lời giải có chi phí 11 thì $11\le 1{,}2\cdot 10\le 1{,}2\cdot C^*$, đúng như bảo đảm.
+
+\begin{figure}[H]
+\centering
+\input{M2/figures/focal_truc_f}
+\caption{Focal search với $w=1{,}2$. Mỗi chấm là một node của OPEN, đặt theo giá trị $f$; số bên cạnh là số conflict. FOCAL là dải $f_{\min}\le f\le w\cdot f_{\min}$. Node được chọn là B (vòng cam), vì B có ít conflict nhất trong FOCAL. D nằm ngoài FOCAL dù không có conflict.}
+\label{m2:fig:truc-f}
+\end{figure}
+
+\subsubsection{Duy trì FOCAL hiệu quả}
+Thuật toán~\ref{m2:alg:focal} dựng lại FOCAL ở mỗi vòng lặp, tốn thời gian tỉ lệ với kích thước của OPEN. Có thể tránh việc này nhờ một tính chất của heuristic. Khi $h$ consistent, tức $h(u)\le c(u,v)+h(v)$ với mọi bước từ $u$ sang $v$ có chi phí $c(u,v)$, giá trị $f$ không giảm dọc mọi đường, nên $f_{\min}$ không bao giờ giảm trong suốt quá trình tìm kiếm. Ngưỡng $w\cdot f_{\min}$ vì thế chỉ tăng, và một node đã vào FOCAL không bao giờ phải rời khỏi đó. Dựa trên nhận xét này, bản cài đặt dùng ba binary heap:
+\begin{itemize}[nosep]
+  \item \texttt{open\_heap} chứa mọi node đang mở, sắp theo $f$, và chỉ dùng để đọc $f_{\min}$;
+  \item \texttt{wait\_heap} chứa các node đang mở có $f$ lớn hơn ngưỡng, sắp theo $f$; trong mã giả, tập này được gọi là WAIT;
+  \item \texttt{focal\_heap} chứa FOCAL, sắp theo tiêu chí phụ.
+\end{itemize}
+Khi $f_{\min}$ tăng, các node ở đầu \texttt{wait\_heap} có $f$ không vượt ngưỡng mới được chuyển sang \texttt{focal\_heap}, và mỗi node được chuyển nhiều nhất một lần. Một node đã mở rộng không bị xóa khỏi giữa heap, vì thao tác đó tốn thời gian tỉ lệ với kích thước heap. Thay vào đó, node được đánh dấu và bị bỏ qua khi lên tới đầu heap. Cách \emph{xóa lười} này giữ mỗi thao tác ở mức logarit theo kích thước heap. Tầng cao của ECBS dùng đúng cấu trúc này, vì cận dưới của nó cũng không giảm (Mục~\ref{muc:ecbs}). Tầng cao của EECBS thì không dùng được, vì ngưỡng của nó có thể giảm (Mục~\ref{muc:eecbs}).
+
+\subsubsection{Focal search ở tầng thấp}
+\label{m2:sec:low-level}
+Tầng thấp nhận một agent $a_i$, tập constraint $\mathcal{C}_i$ của nó và path hiện tại của các agent khác. Nhiệm vụ cơ bản giống tầng thấp của CBS: tìm một path cho $a_i$ thỏa mọi constraint. Tầng thấp của ECBS có thêm hai yêu cầu. Path nên va chạm càng ít càng tốt với path của các agent khác, và tầng thấp phải báo cho tầng cao biết path ngắn nhất có thể dài bao nhiêu. Gọi $C_i^*$ là chi phí nhỏ nhất của một path của $a_i$ thỏa $\mathcal{C}_i$ khi bỏ qua các agent khác. Tầng thấp trả về hai kết quả:
+\begin{itemize}[nosep]
+  \item một path $\pi_i$ thỏa $\mathcal{C}_i$, có chi phí không quá $w\cdot C_i^*$ và có ít conflict nhất có thể với path của các agent khác;
+  \item một số $f_{\min}\le C_i^*$, được tầng cao dùng làm cận dưới.
+\end{itemize}
+ECBS và EECBS dùng chung tầng thấp này với cùng hệ số $w$ như tầng cao. Về cấu trúc, đây là space-time A* của Mục~\ref{muc:space_time_astar} với tập OPEN được thay bằng cặp OPEN và FOCAL. Các đoạn dưới đây trình bày những điểm riêng.
+
+\paragraph{Trạng thái và heuristic.} Mỗi trạng thái là một cặp $(v,t)$ gồm ô và thời điểm. Mỗi hành động, đứng chờ hay đi sang một ô kề, tốn chi phí 1, nên $g=t$. Một bước từ $(u,t)$ sang $(v,t+1)$ bị loại nếu nó vi phạm vertex constraint $\langle a_i,v,t+1\rangle$ hoặc edge constraint $\langle a_i,(u,v),t\rangle$. Các constraint được lưu trong bảng băm, nên mỗi lần kiểm tra tốn thời gian hằng số. Heuristic giống tầng thấp của CBS:
+\[
+  h(v,t)=\max\bigl(d(v,g_i),\ t_{\mathrm{stop}}-t\bigr).
+\]
+Thành phần thứ nhất, $d(v,g_i)$, là khoảng cách ngắn nhất từ $v$ tới đích $g_i$ trên bản đồ tĩnh, tính một lần cho mỗi đích bằng BFS (breadth-first search) rồi lưu lại. Thành phần thứ hai xử lý các constraint đặt trên chính ô đích: $t_{\mathrm{stop}}$ bằng 1 cộng thời điểm muộn nhất mà $a_i$ bị cấm đứng ở $g_i$, hoặc bằng 0 nếu không có constraint nào như vậy, và agent không thể dừng hẳn ở đích trước thời điểm đó. Heuristic này admissible và consistent (Mục~\ref{muc:chung_minh_cbs}).
+
+\paragraph{Đếm conflict bằng bảng tránh conflict.} Tiêu chí phụ là số conflict giữa path đang dựng và path của các agent khác, vốn được giữ cố định trong lần gọi này. Để đếm nhanh, trước mỗi lần gọi tầng thấp, bản cài đặt dựng một \emph{bảng tránh conflict} (conflict-avoidance table) từ path của các agent khác. Bảng hỗ trợ ba phép đếm:
+\begin{itemize}[nosep]
+  \item $\mathrm{vertex}(v,t)$: số agent khác ở ô $v$ lúc $t$, kể cả agent đã đứng yên ở đích của nó;
+  \item $\mathrm{move}(u,v,t)$: số conflict mà bước $u\to v$ từ thời điểm $t$ sang $t+1$ gây ra, gồm vertex conflict tại $(v,t+1)$ và edge conflict với agent đi từ $v$ sang $u$ cùng lúc;
+  \item $\mathrm{future}(v,t)$: số lần agent khác đi qua ô $v$ sau thời điểm $t$.
+\end{itemize}
+Hai phép đếm đầu là tra bảng băm, tốn thời gian hằng số. Phép thứ ba là tìm nhị phân trên danh sách thời điểm đã sắp xếp của ô $v$, tốn thời gian logarit. Mỗi node lưu số conflict tích lũy từ điểm xuất phát: số conflict của node con bằng số conflict của node cha cộng $\mathrm{move}(u,v,t)$. Mỗi cặp gồm một agent khác và một thời điểm va chạm được đếm đúng một lần, khớp với cách tầng cao đếm số conflict.
+
+\paragraph{Node ``dừng ở đích''.} Tới đích chưa có nghĩa là xong, vì agent có thể phải đi qua đích rồi quay lại để nhường đường cho agent khác. Vì vậy, mỗi khi sinh trạng thái $(g_i,t)$ với $t\ge t_{\mathrm{stop}}$, thuật toán sinh thêm một node riêng mang nghĩa ``dừng ở đây mãi mãi''. Node này có $f=t$, đúng bằng chi phí của path, và có số conflict bằng số conflict tới $(g_i,t)$ cộng $\mathrm{future}(g_i,t)$, vì mọi agent khác đi qua ô đích sau thời điểm này sẽ va vào $a_i$. Tầng thấp kết thúc khi lấy được một node như vậy ra khỏi FOCAL. Nhờ đó, tiêu chí phụ tính cả những conflict xảy ra sau khi $a_i$ đã đứng yên ở đích.
+
+\paragraph{Thứ tự trong FOCAL.} Hai node trong FOCAL được so sánh lần lượt theo năm khóa: node có ít conflict hơn đứng trước; nếu bằng nhau thì node có $f$ nhỏ hơn; tiếp theo là node có $t$ lớn hơn, tức đã đi xa hơn; rồi node ``dừng ở đích'' đứng trước node ``đi tiếp''; cuối cùng là thứ tự sinh. Không có yếu tố ngẫu nhiên, nên chạy lại luôn cho cùng kết quả.
+
+\paragraph{Gặp lại một trạng thái.} Mọi đường tới cùng một trạng thái $(v,t)$ đều có $g=t$, nên có cùng $f$ và chỉ khác nhau ở số conflict. Nếu trạng thái còn mở, thuật toán giữ đường có ít conflict hơn và đưa node vào lại FOCAL với khóa mới; bản cũ trong heap bị bỏ qua khi lên tới đầu. Nếu trạng thái đã đóng thì đường mới bị bỏ qua. Khác với A* thông thường, tầng thấp không bao giờ phải mở lại một node đã đóng, vì không thể tới nó với $g$ nhỏ hơn.
+
+\paragraph{Giới hạn thời gian.} Không gian trạng thái $(v,t)$ là vô hạn vì $t$ không bị chặn, nên tầng thấp cần một giới hạn thời gian để chắc chắn dừng. Gọi $t_c$ là thời điểm muộn nhất trong các constraint của $a_i$, và $T_{\mathrm{last}}$ là thời điểm muộn nhất mà một agent khác tới đích. Sau thời điểm $S=\max(t_c+1,T_{\mathrm{last}})$, không còn constraint nào có hiệu lực và mọi agent khác đã đứng yên, nên từ đó agent chỉ cần đi đường ngắn nhất tới đích, dài không quá $n-1$ bước với $n$ là số ô đi được. Vì vậy tầng thấp không mở rộng node có $t\ge H$, với $H=S+n$. Bổ đề~\ref{m2:lem:horizon} chứng minh giới hạn này không cắt mất path tối ưu nào.
+
+\paragraph{Bỏ bước chờ thừa ở đích.} Nếu path kết thúc bằng hai lần liên tiếp đứng ở $g_i$ thì agent đã ở đích từ bước trước. Bỏ bước cuối không làm thay đổi vị trí của agent ở bất kỳ thời điểm nào, và chi phí chỉ có thể giảm.
+
+\begin{algorithm}[H]
+\DontPrintSemicolon
+\caption{Tầng thấp của ECBS và EECBS}
+\label{m2:alg:low-level}
+\KwIn{Agent $a_i$, tập constraint $\mathcal{C}_i$, bảng tránh conflict dựng từ path của các agent khác, hệ số $w$}
+\KwOut{Path $\pi_i$ và cận dưới $f_{\min}$, hoặc ``không có path''}
+$t_{\mathrm{stop}}\gets 1+\max\{t:\langle a_i,g_i,t\rangle\in\mathcal{C}_i\}$ (bằng 0 nếu không có);\quad tính $H$\;
+\lIf{$g_i$ không tới được từ $s_i$, hoặc $\langle a_i,s_i,0\rangle\in\mathcal{C}_i$}{\Return ``không có path''}
+thêm node $(s_i,0)$ với số conflict $\mathrm{vertex}(s_i,0)$;\quad ngưỡng $\gets-\infty$\;
+\While{OPEN khác rỗng}{
+  $f_{\min}\gets$ $f$ nhỏ nhất trong OPEN\;
+  \If{$w\cdot f_{\min}>$ ngưỡng}{ngưỡng $\gets w\cdot f_{\min}$; chuyển các node có $f\le$ ngưỡng từ WAIT sang FOCAL\;}
+  $x\gets$ node đầu FOCAL; lấy $x$ khỏi FOCAL\;
+  \lIf{$x$ là node ``dừng ở đích''}{\Return (path tới $x$, đã bỏ bước chờ thừa; $f_{\min}$)}
+  đóng $x$ (lấy $x$ khỏi OPEN)\;
+  \lIf{$x.t+1>H$}{\textbf{continue}}
+  \ForEach{$v\in\{x.v\}\cup\mathrm{kề}(x.v)$}{
+    \If{$\langle a_i,v,x.t+1\rangle\notin\mathcal{C}_i$ \textbf{và} $\langle a_i,(x.v,v),x.t\rangle\notin\mathcal{C}_i$}{
+      $c\gets x.\mathit{conflicts}+\mathrm{move}(x.v,v,x.t)$\;
+      thêm node $(v,x.t+1)$ với số conflict $c$ vào OPEN, và vào FOCAL hoặc WAIT tùy theo $f$\;
+      \If{$v=g_i$ \textbf{và} $x.t+1\ge t_{\mathrm{stop}}$}{thêm node ``dừng ở đích'' với $f=x.t+1$ và số conflict $c+\mathrm{future}(g_i,x.t+1)$\;}
+    }
+  }
+}
+\Return ``không có path''\;
+\end{algorithm}
+
+\subsubsection{Ví dụ ở tầng thấp}
+\label{m2:sec:vi-du-low}
+Xét lưới $3\times3$ không có vật cản ở Hình~\ref{m2:fig:low-level}. Agent $a_0$ đã có path $(1,0),(1,1),(1,2)$, và path này nằm trong bảng tránh conflict. Ta tìm path cho $a_1$ từ $(0,1)$ tới $(2,1)$, không có constraint nào. Khoảng cách $d((0,1),(2,1))=2$, nên node xuất phát có $f=2$.
+\begin{itemize}[nosep]
+  \item \textbf{Với $w=1$}, ngưỡng là $2$, nên FOCAL chỉ nhận node có $f=2$, tức các bước nằm trên một đường ngắn nhất. Đường ngắn nhất duy nhất đi thẳng qua $(1,1)$ lúc $t=1$, đúng lúc $a_0$ ở đó. Kết quả là path có chi phí 2 và 1 conflict.
+  \item \textbf{Với $w=1{,}5$}, ngưỡng là $3$. Bảng~\ref{m2:tab:low-level} liệt kê các node lần lượt được lấy ra khỏi FOCAL. Ở bước 2, node ``chờ tại $(0,1)$'' ($f=3$, 0 conflict) thắng node ``đi xuống $(1,1)$'' ($f=2$, 1 conflict), vì FOCAL so số conflict trước rồi mới so $f$. Kết quả là path $(0,1),(0,1),(1,1),(2,1)$ có chi phí 3, không có conflict, và $f_{\min}=2$.
+\end{itemize}
+Như vậy, với $w=1{,}5$, agent chấp nhận đi thêm một bước để không va chạm. Kết quả khớp với bất đẳng thức của Bổ đề~\ref{m2:lem:low-level}: $f_{\min}=2\le C_1^*=2\le 3\le 1{,}5\cdot 2$. Mục~\ref{muc:ecbs} cho thấy hệ quả ở tầng cao: với $w=1{,}5$, node gốc đã không còn conflict.
+
+\begin{figure}[H]
+\centering
+\input{M2/figures/low_level_3x3}
+\caption{Tầng thấp tìm path cho $a_1$ (cam) khi path của $a_0$ (xanh) đã cố định. Ô viền màu là đích của agent cùng màu. Với $w=1$, $a_1$ buộc phải đi đường ngắn nhất và va vào $a_0$ ở $(1,1)$ lúc $t=1$. Với $w=1{,}5$, $a_1$ chờ một bước rồi mới đi.}
+\label{m2:fig:low-level}
+\end{figure}
+
+\begin{table}[H]
+\centering\small
+\caption{Các node tầng thấp lần lượt được lấy ra khỏi FOCAL khi tìm path cho $a_1$ với $w=1{,}5$, ghi lại từ một lần chạy thật của mã nguồn.}
+\label{m2:tab:low-level}
+\begin{tabular}{|c|l|c|c|l|}
+\hline
+\textbf{Bước} & \textbf{Node} & $f$ & \textbf{Conflict} & \textbf{Ghi chú}\\
+\hline
+1 & $(0,1)$, $t=0$ & 2 & 0 & node xuất phát\\
+2 & $(0,1)$, $t=1$ (chờ) & 3 & 0 & thắng node $(1,1)$, $t=1$, có $f=2$ nhưng 1 conflict\\
+3 & $(1,1)$, $t=2$ & 3 & 0 & lúc này $a_0$ đã sang $(1,2)$\\
+4 & $(2,1)$, $t=3$, dừng ở đích & 3 & 0 & tìm xong\\
+\hline
+\end{tabular}
+\end{table}
