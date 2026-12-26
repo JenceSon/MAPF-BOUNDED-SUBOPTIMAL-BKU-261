@@ -1,0 +1,134 @@
+% M4 - Section 5.2: comparison of CBS, ECBS and EECBS. The three tables are generated from the summary of the main run.
+Lần chạy chính gồm 8525 lần chạy trên 775 instance (Mục~\ref{muc:thiet_lap}). Trong đó 6346 lần giải được, 481 lần hết giờ và 1698 lần bị bỏ qua theo quy tắc ở Mục~\ref{m4:sec:quy-trinh}. Không lần chạy nào kết thúc ở trạng thái lỗi hay lời giải sai. Trên cả 775 instance, không cấu hình nào báo một cận dưới cao hơn chi phí của lời giải mà cấu hình khác tìm được (Mục~\ref{m4:sec:kiem-tra}).
+
+\subsubsection{Success rate và runtime theo số agent}
+\label{m4:sec:kq-bang}
+Các Bảng~\ref{m4:tab:kq-empty}, \ref{m4:tab:kq-random} và~\ref{m4:tab:kq-warehouse} ghi kết quả trên từng bản đồ cho sáu cấu hình: hai solver tối ưu là CBS và CBS+PC, cùng ECBS và EECBS ở $w=1{,}05$ và $w=1{,}2$. Mỗi ô ghi số instance giải được trên 25, rồi đến trung vị runtime tính bằng giây. Ký hiệu ``$\ge$ 60'' nghĩa là quá nửa số instance không giải được trong giới hạn thời gian, nên trung vị bằng đúng giới hạn 60 giây. Kết quả của các giá trị $w$ còn lại nằm ở Mục~\ref{muc:do_nhay_w}.
+
+\begin{table}[H]
+\centering\small
+\caption{Kết quả trên \texttt{empty-32-32}: số instance giải được trên 25 $\cdot$ trung vị runtime (giây), theo số agent. Chữ đậm: các điểm được bàn ở phần nhận xét.}
+\label{m4:tab:kq-empty}
+\begin{tabular}{|r|c|c|c|c|c|c|}
+\hline
+\textbf{Agent} & \textbf{CBS} & \textbf{CBS+PC} & \textbf{ECBS $w{=}1{,}05$} & \textbf{EECBS $w{=}1{,}05$} & \textbf{ECBS $w{=}1{,}2$} & \textbf{EECBS $w{=}1{,}2$}\\
+\hline
+10 & 25 $\cdot$ 0,01 & 25 $\cdot$ 0,01 & 25 $\cdot$ 0,01 & 25 $\cdot$ 0,01 & 25 $\cdot$ 0,01 & 25 $\cdot$ 0,01\\
+\hline
+20 & 23 $\cdot$ 0,02 & 23 $\cdot$ 0,02 & 25 $\cdot$ 0,02 & 25 $\cdot$ 0,02 & 25 $\cdot$ 0,02 & 25 $\cdot$ 0,02\\
+\hline
+30 & 18 $\cdot$ 0,03 & 20 $\cdot$ 0,04 & 25 $\cdot$ 0,04 & 25 $\cdot$ 0,04 & 25 $\cdot$ 0,04 & 25 $\cdot$ 0,04\\
+\hline
+40 & \textbf{13 $\cdot$ 6,4} & 16 $\cdot$ 0,06 & 25 $\cdot$ 0,07 & 25 $\cdot$ 0,07 & 25 $\cdot$ 0,06 & 25 $\cdot$ 0,06\\
+\hline
+50 & \textbf{8 $\cdot$ $\ge$ 60} & 11 $\cdot$ $\ge$ 60 & 25 $\cdot$ 0,10 & 25 $\cdot$ 0,10 & 25 $\cdot$ 0,09 & 25 $\cdot$ 0,09\\
+\hline
+60 & 4 $\cdot$ $\ge$ 60 & 9 $\cdot$ $\ge$ 60 & 25 $\cdot$ 0,14 & 25 $\cdot$ 0,15 & 25 $\cdot$ 0,13 & 25 $\cdot$ 0,13\\
+\hline
+80 & \textbf{0 $\cdot$ $\ge$ 60} & 0 $\cdot$ $\ge$ 60 & 25 $\cdot$ 0,26 & 25 $\cdot$ 0,26 & 25 $\cdot$ 0,23 & 25 $\cdot$ 0,24\\
+\hline
+100 & 0 $\cdot$ $\ge$ 60 & 0 $\cdot$ $\ge$ 60 & 25 $\cdot$ 0,47 & 25 $\cdot$ 0,48 & 25 $\cdot$ 0,39 & 25 $\cdot$ 0,40\\
+\hline
+120 & 0 $\cdot$ $\ge$ 60 & 0 $\cdot$ $\ge$ 60 & 25 $\cdot$ 0,81 & 25 $\cdot$ 0,80 & 25 $\cdot$ 0,60 & 25 $\cdot$ 0,61\\
+\hline
+150 & 0 $\cdot$ $\ge$ 60 & 0 $\cdot$ $\ge$ 60 & \textbf{25 $\cdot$ 1,7} & \textbf{20 $\cdot$ 1,9} & \textbf{25 $\cdot$ 1,1} & \textbf{25 $\cdot$ 1,1}\\
+\hline
+\end{tabular}
+\end{table}
+
+\begin{table}[H]
+\centering\small
+\caption{Kết quả trên \texttt{random-32-32-20}: số instance giải được trên 25 $\cdot$ trung vị runtime (giây), theo số agent. Chữ đậm: các điểm được bàn ở phần nhận xét.}
+\label{m4:tab:kq-random}
+\begin{tabular}{|r|c|c|c|c|c|c|}
+\hline
+\textbf{Agent} & \textbf{CBS} & \textbf{CBS+PC} & \textbf{ECBS $w{=}1{,}05$} & \textbf{EECBS $w{=}1{,}05$} & \textbf{ECBS $w{=}1{,}2$} & \textbf{EECBS $w{=}1{,}2$}\\
+\hline
+10 & 25 $\cdot$ 0,01 & 25 $\cdot$ 0,01 & 25 $\cdot$ 0,01 & 25 $\cdot$ 0,01 & 25 $\cdot$ 0,01 & 25 $\cdot$ 0,01\\
+\hline
+15 & 25 $\cdot$ 0,01 & 25 $\cdot$ 0,01 & 25 $\cdot$ 0,02 & 25 $\cdot$ 0,02 & 25 $\cdot$ 0,02 & 25 $\cdot$ 0,01\\
+\hline
+20 & 23 $\cdot$ 0,06 & 25 $\cdot$ 0,02 & 25 $\cdot$ 0,03 & 25 $\cdot$ 0,03 & 25 $\cdot$ 0,02 & 25 $\cdot$ 0,02\\
+\hline
+25 & \textbf{19 $\cdot$ 10,2} & 25 $\cdot$ 0,04 & 25 $\cdot$ 0,04 & 25 $\cdot$ 0,04 & 25 $\cdot$ 0,03 & 25 $\cdot$ 0,03\\
+\hline
+30 & \textbf{9 $\cdot$ $\ge$ 60} & \textbf{24 $\cdot$ 0,16} & 25 $\cdot$ 0,05 & 25 $\cdot$ 0,05 & 25 $\cdot$ 0,04 & 25 $\cdot$ 0,04\\
+\hline
+40 & 3 $\cdot$ $\ge$ 60 & \textbf{14 $\cdot$ 27,5} & 25 $\cdot$ 0,09 & 25 $\cdot$ 0,09 & 25 $\cdot$ 0,07 & 25 $\cdot$ 0,07\\
+\hline
+50 & \textbf{0 $\cdot$ $\ge$ 60} & 2 $\cdot$ $\ge$ 60 & 24 $\cdot$ 0,16 & 23 $\cdot$ 0,17 & 25 $\cdot$ 0,11 & 25 $\cdot$ 0,11\\
+\hline
+60 & 0 $\cdot$ $\ge$ 60 & 0 $\cdot$ $\ge$ 60 & \textbf{16 $\cdot$ 0,37} & \textbf{20 $\cdot$ 3,9} & 25 $\cdot$ 0,16 & 25 $\cdot$ 0,17\\
+\hline
+80 & 0 $\cdot$ $\ge$ 60 & 0 $\cdot$ $\ge$ 60 & \textbf{2 $\cdot$ $\ge$ 60} & \textbf{6 $\cdot$ $\ge$ 60} & 25 $\cdot$ 0,33 & 25 $\cdot$ 0,34\\
+\hline
+100 & 0 $\cdot$ $\ge$ 60 & 0 $\cdot$ $\ge$ 60 & 0 $\cdot$ $\ge$ 60 & 1 $\cdot$ $\ge$ 60 & 25 $\cdot$ 0,62 & 25 $\cdot$ 0,64\\
+\hline
+120 & 0 $\cdot$ $\ge$ 60 & 0 $\cdot$ $\ge$ 60 & 0 $\cdot$ $\ge$ 60 & 0 $\cdot$ $\ge$ 60 & \textbf{25 $\cdot$ 1,2} & \textbf{25 $\cdot$ 1,2}\\
+\hline
+\end{tabular}
+\end{table}
+
+\begin{table}[H]
+\centering\small
+\caption{Kết quả trên \texttt{warehouse-10-20-10-2-1}: số instance giải được trên 25 $\cdot$ trung vị runtime (giây), theo số agent. Chữ đậm: các điểm được bàn ở phần nhận xét.}
+\label{m4:tab:kq-warehouse}
+\begin{tabular}{|r|c|c|c|c|c|c|}
+\hline
+\textbf{Agent} & \textbf{CBS} & \textbf{CBS+PC} & \textbf{ECBS $w{=}1{,}05$} & \textbf{EECBS $w{=}1{,}05$} & \textbf{ECBS $w{=}1{,}2$} & \textbf{EECBS $w{=}1{,}2$}\\
+\hline
+10 & 25 $\cdot$ 0,04 & 25 $\cdot$ 0,04 & 25 $\cdot$ 0,05 & 25 $\cdot$ 0,05 & 25 $\cdot$ 0,05 & 25 $\cdot$ 0,05\\
+\hline
+20 & 22 $\cdot$ 0,07 & 22 $\cdot$ 0,08 & 25 $\cdot$ 0,10 & 25 $\cdot$ 0,10 & 25 $\cdot$ 0,10 & 25 $\cdot$ 0,10\\
+\hline
+30 & 16 $\cdot$ 0,26 & 18 $\cdot$ 0,16 & 25 $\cdot$ 0,20 & 25 $\cdot$ 0,20 & 25 $\cdot$ 0,20 & 25 $\cdot$ 0,20\\
+\hline
+40 & \textbf{11 $\cdot$ $\ge$ 60} & 18 $\cdot$ 0,27 & 25 $\cdot$ 0,35 & 25 $\cdot$ 0,36 & 25 $\cdot$ 0,44 & 25 $\cdot$ 0,44\\
+\hline
+50 & 5 $\cdot$ $\ge$ 60 & \textbf{15 $\cdot$ 0,50} & 25 $\cdot$ 0,57 & 25 $\cdot$ 0,58 & 25 $\cdot$ 0,66 & 25 $\cdot$ 0,68\\
+\hline
+60 & \textbf{0 $\cdot$ $\ge$ 60} & 8 $\cdot$ $\ge$ 60 & 25 $\cdot$ 1,0 & 25 $\cdot$ 1,1 & 25 $\cdot$ 1,1 & 25 $\cdot$ 1,0\\
+\hline
+80 & 0 $\cdot$ $\ge$ 60 & 3 $\cdot$ $\ge$ 60 & 25 $\cdot$ 1,6 & 25 $\cdot$ 1,6 & 25 $\cdot$ 1,8 & 25 $\cdot$ 1,7\\
+\hline
+100 & 0 $\cdot$ $\ge$ 60 & 0 $\cdot$ $\ge$ 60 & 24 $\cdot$ 3,1 & 24 $\cdot$ 3,1 & 25 $\cdot$ 3,7 & 25 $\cdot$ 3,8\\
+\hline
+120 & 0 $\cdot$ $\ge$ 60 & 0 $\cdot$ $\ge$ 60 & 24 $\cdot$ 5,0 & 24 $\cdot$ 5,0 & 25 $\cdot$ 5,2 & 25 $\cdot$ 5,3\\
+\hline
+150 & 0 $\cdot$ $\ge$ 60 & 0 $\cdot$ $\ge$ 60 & \textbf{23 $\cdot$ 9,7} & \textbf{20 $\cdot$ 11,6} & \textbf{25 $\cdot$ 8,9} & \textbf{25 $\cdot$ 8,8}\\
+\hline
+\end{tabular}
+\end{table}
+
+Hình~\ref{m4:fig:success} và Hình~\ref{m4:fig:runtime} vẽ lại hai đại lượng này cho CBS và hai cấu hình có $w=1{,}2$.
+
+\hinhchup{M4/figures/solvers_success_rate.pdf}{Success rate theo số agent của CBS, ECBS và EECBS với $w=1{,}2$, mỗi ô một bản đồ.}{m4:fig:success}
+
+\hinhchup{M4/figures/solvers_runtime.pdf}{Trung vị runtime theo số agent trên trục log--log; vùng tô là khoảng tứ phân vị, đường nét đứt là giới hạn 60 giây.}{m4:fig:runtime}
+
+\subsubsection{Nhận xét}
+\label{m4:sec:kq-nhan-xet}
+Từ ba bảng trên có thể rút ra năm điều.
+\begin{itemize}[nosep]
+  \item \textbf{CBS gãy đột ngột, không chậm dần.} Trên \texttt{empty-32-32}, trung vị runtime của CBS đi từ 0,03 giây ở 30 agent lên 6,4 giây ở 40 agent, rồi chạm giới hạn 60 giây ở 50 agent. CBS còn giải được quá nửa số instance đến 40 agent trên \texttt{empty-32-32}, 25 agent trên \texttt{random-32-32-20} và 30 agent trên \texttt{warehouse-10-20-10-2-1}; nó không giải được instance nào từ 80, 50 và 60 agent tương ứng.
+  \item \textbf{ECBS và EECBS với $w=1{,}2$ tăng đều và không thất bại lần nào.} Hai cấu hình này giải được cả 775 instance. Ở mức số agent cao nhất, trung vị runtime là 1,1 giây trên \texttt{empty-32-32}, 1,2 giây trên \texttt{random-32-32-20} và khoảng 9 giây trên \texttt{warehouse-10-20-10-2-1}. So với mức mà CBS còn giải được quá nửa số instance, số agent gấp từ 3,75 đến 5 lần.
+  \item \textbf{Bản đồ có vật cản khó hơn cho mọi thuật toán.} CBS gãy sớm nhất trên \texttt{random-32-32-20}. Đây cũng là bản đồ duy nhất mà $w=1{,}05$ hụt rõ: từ 60 agent, và gần như không giải được từ 80 agent, trong khi $w=1{,}2$ vẫn giải hết. Bản đồ càng chật thì càng cần $w$ lớn hơn.
+  \item \textbf{Prioritized Conflicts giúp nhiều hay ít tuỳ bản đồ.} Trên \texttt{random-32-32-20} ở 30 agent, CBS+PC giải được 24 instance so với 9 của CBS; trên \texttt{warehouse-10-20-10-2-1} ở 50 agent là 15 so với 5. Trên \texttt{empty-32-32} chênh lệch nhỏ hơn, 9 so với 4 ở 60 agent. Mục~\ref{muc:ablation} phân tích riêng cải tiến này.
+  \item \textbf{ECBS và EECBS không bên nào hơn hẳn.} Hai thuật toán gần như trùng nhau ở $w=1{,}2$. Chúng chỉ khác nhau khi instance khó so với $w$: trên \texttt{random-32-32-20} với $w=1{,}05$, EECBS giải được 20 instance ở 60 agent so với 16 của ECBS; nhưng ở 150 agent trên hai bản đồ còn lại, ECBS giải được nhiều hơn (25 so với 20, và 23 so với 20).
+\end{itemize}
+Ở các instance dễ (10 đến 20 agent), mọi cấu hình đều giải trong vài phần trăm giây, nên lợi ích của bounded-suboptimal chỉ xuất hiện khi số agent đủ lớn.
+
+\paragraph{Kiểm định.} Kiểm định Wilcoxon signed-rank giữa CBS và ECBS với $w=1{,}2$ cho $p<0{,}01$ theo hướng ECBS nhanh hơn từ 20 agent trên \texttt{random-32-32-20} và từ 40 agent trên hai bản đồ còn lại. Ở 10 agent thì ngược lại: CBS nhanh hơn trên cả ba bản đồ ($p<0{,}05$), với chênh lệch vài mili giây. Giữa ECBS và EECBS ở cùng $w$, trong 31 phép kiểm định của mỗi giá trị $w$ chỉ có từ 8 đến 10 phép cho $p<0{,}05$, và các phép này không cùng một hướng: không có bằng chứng rằng một trong hai thuật toán nhanh hơn một cách nhất quán.
+
+\paragraph{Điều các bảng không cho biết.} Các bảng chỉ có số instance giải được và runtime; chất lượng lời giải được bàn ở Mục~\ref{muc:optimality_gap}. Ô ``$\ge$ 60'' chỉ cho biết quá nửa số instance hết giờ, không cho biết cần thêm bao lâu. Với $w=1{,}2$, không lần chạy nào thất bại trong dải số agent đã chọn, nên giới hạn của cấu hình này chưa được xác định (Mục~\ref{muc:han_che}).
+
+\subsubsection{Bộ nhớ}
+Bộ nhớ đỉnh của một lần chạy khác nhau rõ giữa các solver. CBS dùng nhiều nhất 459 MB, ECBS và EECBS không quá 150 MB ở mọi giá trị $w$, còn CBS+PC lên tới 4119 MB, trong một lần chạy hết giờ với 20 agent trên \texttt{warehouse-10-20-10-2-1}. Các giá trị lớn đều thuộc về những lần chạy hết giờ, khi cây ràng buộc đã lớn.
+
+\subsubsection{Sum-of-costs và makespan}
+\candien{sum-of-costs và makespan trung bình trên các instance chung, theo số agent}
+
+\subsubsection{Đối chiếu với bài báo EECBS}
+Bài báo EECBS~\cite{li2021eecbs} dùng cùng benchmark, cũng với các scenario loại \texttt{random}, 25 instance cho mỗi mức số agent và giới hạn một phút, nhưng cài đặt bằng C++. Vì vậy thời gian tuyệt đối không so trực tiếp được với kết quả của nhóm; chỉ có thể so về xu hướng.
+
+Về xu hướng, hai kết quả khớp nhau. Bài báo ghi nhận rằng EECBS chưa có cải tiến hơn ECBS trên một số bản đồ, và ngang hoặc kém hơn một chút trên các bản đồ khác; riêng trên \texttt{random-32-32-20}, EECBS có success rate cao hơn, và mức hơn tăng khi $w$ giảm. Kết quả của nhóm cũng vậy. EECBS giải được nhiều instance hơn ECBS khi $w$ nhỏ: 67{,}6\% so với 61{,}5\% của cả 775 instance ở $w=1{,}01$, và trên \texttt{random-32-32-20} cả ở $w=1{,}05$. Với $w$ lớn hơn, hai thuật toán ngang nhau hoặc ECBS nhỉnh hơn: 88{,}8\% cho cả hai ở $w=1{,}05$, 95{,}0\% so với 93{,}9\% ở $w=1{,}1$, và 100\% cho cả hai ở $w=1{,}2$. Kết luận ``nhanh hơn đáng kể'' của bài báo là cho EECBS có thêm bốn cải tiến (bypass, ưu tiên conflict, symmetry reasoning và heuristic WDG); bản của nhóm là EECBS cơ bản (Mục~\ref{muc:eecbs}), nên không kỳ vọng tái hiện được mức chênh lệch đó.
