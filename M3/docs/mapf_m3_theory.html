@@ -1,0 +1,859 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MAPF và phần việc của M3</title>
+<style>
+/* Layout: sticky section rail on the left, one column of "labs" on the right. */
+:root{
+  --bg:#f1f5f5; --surface:#ffffff; --sunken:#e6eded; --ink:#14252b; --muted:#4f626a; --line:#cfdadc;
+  --accent:#0b6b72; --accent-soft:#d5eaea; --alert:#c3283a; --alert-soft:#fbe1e3; --door:#f2c84f; --good:#157a4a; --good-soft:#d9f0e3;
+  --a0:#2a78d6; --a1:#eb6834; --a2:#1baf7a; --a3:#5a6470; --on-agent:#ffffff; --block:#8b9ba1;
+  --body:system-ui,"Segoe UI",sans-serif; --mono:ui-monospace,Consolas,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  color-scheme:dark; --bg:#11171a; --surface:#1a1f24; --sunken:#242c32; --ink:#e7eef0; --muted:#a3b4bb; --line:#37444c;
+  --accent:#62c5ca; --accent-soft:#1d3f43; --alert:#ff7580; --alert-soft:#4a2229; --door:#a98016; --good:#5fd19a; --good-soft:#1c3f30;
+  --a0:#3987e5; --a1:#d95926; --a2:#199e70; --a3:#7d8a95; --block:#4d5b64;
+}}
+:root[data-theme="dark"]{
+  color-scheme:dark; --bg:#11171a; --surface:#1a1f24; --sunken:#242c32; --ink:#e7eef0; --muted:#a3b4bb; --line:#37444c;
+  --accent:#62c5ca; --accent-soft:#1d3f43; --alert:#ff7580; --alert-soft:#4a2229; --door:#a98016; --good:#5fd19a; --good-soft:#1c3f30;
+  --a0:#3987e5; --a1:#d95926; --a2:#199e70; --a3:#7d8a95; --block:#4d5b64;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:20px}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 17px/1.6 var(--body)}
+.shell{display:grid;grid-template-columns:236px minmax(0,1fr);max-width:1360px;margin:0 auto}
+nav.rail{position:sticky;top:0;height:100vh;overflow:auto;padding:28px 12px 28px 22px;border-right:1px solid var(--line);font-size:14px}
+nav.rail p{margin:18px 0 6px;color:var(--muted);font-weight:600}
+nav.rail p:first-child{margin-top:0}
+nav.rail a{display:flex;gap:9px;padding:5px 8px;border-radius:6px;color:var(--ink);text-decoration:none;line-height:1.35}
+nav.rail a span{color:var(--muted);font-family:var(--mono);font-size:12.5px;min-width:18px;padding-top:1px}
+nav.rail a:hover{background:var(--sunken)} nav.rail a.on{background:var(--accent-soft);font-weight:600}
+main{padding:40px clamp(16px,4vw,56px) 90px;min-width:0}
+h1{font-size:clamp(31px,4.4vw,46px);line-height:1.14;margin:0 0 14px;letter-spacing:-.02em;text-wrap:balance;font-weight:700}
+h2{font-size:27px;line-height:1.25;margin:0 0 10px;letter-spacing:-.01em;text-wrap:balance}
+h2 .n{color:var(--accent);font-family:var(--mono);font-weight:500;margin-right:10px}
+h3{font-size:18px;margin:26px 0 8px;line-height:1.35}
+p{max-width:66ch;margin:0 0 14px} .lede{font-size:19px;color:var(--muted)}
+section{padding:52px 0 8px}
+.part{margin:64px 0 0;padding:16px 22px;background:var(--accent);color:var(--bg);border-radius:10px;font-size:21px;font-weight:700}
+.lab{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:20px;margin:18px 0}
+.cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px;align-items:start}
+.cols.grid-tree{grid-template-columns:minmax(230px,320px) minmax(0,1fr)}
+.cols>*{min-width:0}
+.cap{font-size:14.5px;color:var(--muted);margin:8px 0 0;max-width:70ch}
+.ttl{font-weight:600;margin:0 0 8px;font-size:15.5px}
+svg{display:block;max-width:100%;height:auto} svg text{font-family:var(--body);fill:var(--ink)} svg .m{font-family:var(--mono)}
+.scroll{overflow-x:auto;padding-bottom:6px} .scroll svg{max-width:none}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 14px}
+.bar.under{margin:12px 0 0}
+button{font:600 14.5px/1.2 var(--body);color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:7px;padding:9px 13px;cursor:pointer}
+button:hover:not(:disabled){border-color:var(--accent)} button:disabled{opacity:.45;cursor:default}
+button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--bg)}
+button.go{background:var(--accent);border-color:var(--accent);color:var(--bg)}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+input[type=range]{accent-color:var(--accent);flex:1;min-width:110px}
+.time{font-family:var(--mono);font-size:14px;min-width:52px}
+.say{border-left:4px solid var(--accent);background:var(--sunken);padding:10px 14px;border-radius:0 8px 8px 0;margin:14px 0 0;min-height:48px;max-width:none}
+.say.bad{border-color:var(--alert);background:var(--alert-soft)} .say.ok{border-color:var(--good);background:var(--good-soft)}
+.keys{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;color:var(--muted);margin:10px 0 0}
+.keys i{display:inline-block;width:15px;height:15px;border-radius:4px;vertical-align:-2px;margin-right:6px}
+.chip{display:inline-block;padding:2px 9px;border-radius:99px;font-weight:600;font-size:14px;background:var(--sunken)}
+.chip.bad{background:var(--alert-soft);color:var(--alert)} .chip.ok{background:var(--good-soft);color:var(--good)}
+table{border-collapse:collapse;width:100%;font-size:15px} th,td{text-align:left;padding:9px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;color:var(--muted)} td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+.twrap{overflow-x:auto}
+.kids{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:14px}
+.kid{border:1px solid var(--line);border-radius:9px;padding:12px 14px} .kid b.big{font-size:22px;font-variant-numeric:tabular-nums}
+details{margin:10px 0 0;font-size:15.5px} summary{cursor:pointer;font-weight:600;color:var(--accent)} details p{margin:8px 0}
+.proofs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.proofs .lab{margin:0}
+td code{white-space:nowrap}
+code{font-family:var(--mono);font-size:.9em;background:var(--sunken);padding:1px 5px;border-radius:4px}
+.figure-edge{cursor:pointer} .figure-node{cursor:pointer}
+.tip{position:fixed;pointer-events:none;background:var(--ink);color:var(--bg);padding:6px 10px;border-radius:6px;font-size:13.5px;z-index:9;max-width:260px}
+.rec{outline:2px solid var(--accent)}
+@media(max-width:980px){.shell{grid-template-columns:minmax(0,1fr)} nav.rail{position:static;height:auto;border:0;border-bottom:1px solid var(--line);padding:14px 16px;display:flex;overflow-x:auto;gap:4px} nav.rail p{display:none} nav.rail a{white-space:nowrap}
+ .cols,.cols.grid-tree,.proofs{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:520px){.kids{grid-template-columns:1fr}.lab{padding:14px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<div class="shell">
+<nav class="rail" aria-label="Mục lục">
+<p>Phần 1: Bài toán</p>
+<a href="#s1"><span>1</span>MAPF là gì</a><a href="#s2"><span>2</span>Hai kiểu va chạm</a><a href="#s3"><span>3</span>Đo chi phí</a><a href="#s4"><span>4</span>Vì sao khó</a><a href="#s5"><span>5</span>CBS giải thế nào</a><a href="#s6"><span>6</span>M3 chen vào đâu</a>
+<p>Phần 2: Lý thuyết M3</p>
+<a href="#s7"><span>7</span>MDD</a><a href="#s8"><span>8</span>Ba loại conflict</a><a href="#s9"><span>9</span>Chọn conflict nào</a><a href="#s10"><span>10</span>Vì sao cây nhỏ hơn</a><a href="#s11"><span>11</span>Thử nhiều bản đồ</a><a href="#s12"><span>12</span>Khi nào bó tay</a><a href="#s13"><span>13</span>Chứng minh bằng hình</a><a href="#s14"><span>14</span>Độ phức tạp</a><a href="#s15"><span>15</span>Tự kiểm tra</a>
+</nav>
+<main>
+<header>
+<h1>Tìm đường cho nhiều robot, và phần việc của M3</h1>
+<p class="lede">Mọi mô phỏng dưới đây chạy thuật toán thật ngay trong trang. Bấm, kéo, thử rồi mới đọc chữ.</p>
+</header>
+
+<section id="s1" style="padding-top:20px"><h2><span class="n">1</span>MAPF là gì</h2>
+<p><b>Multi-Agent Path Finding:</b> mỗi agent có một ô xuất phát và một ô đích. Tìm đường cho tất cả sao cho không ai va vào ai, với tổng chi phí nhỏ nhất.</p>
+<div class="lab"><div class="bar" id="heroMode"></div><div class="cols"><div><div id="heroGrid"></div><div id="heroPlay"></div></div>
+<div><p class="ttl">Cách đọc bản đồ</p><div id="heroKey"></div><p class="say" id="heroSay"></p></div></div></div></section>
+
+<section id="s2"><h2><span class="n">2</span>Hai kiểu va chạm (conflict)</h2>
+<div class="cols"><div class="lab"><p class="ttl">Vertex conflict: cùng ô, cùng lúc</p><div id="vcGrid"></div><div id="vcPlay"></div><p class="cap">Ghi là <code>(A, B, b2, t=1)</code>.</p></div>
+<div class="lab"><p class="ttl">Edge conflict: đổi chỗ cho nhau</p><div id="ecGrid"></div><div id="ecPlay"></div><p class="cap">Ghi là <code>(A, B, b1→c1, t=1)</code>. Hai agent đi xuyên qua nhau giữa t=1 và t=2.</p></div></div></section>
+
+<section id="s3"><h2><span class="n">3</span>Đo chi phí</h2>
+<p>Chi phí của một agent là thời điểm nó đến đích và đứng yên luôn. Đứng chờ cũng tốn 1 bước.</p>
+<div class="lab"><div id="costBars"></div><p class="cap">Lời giải tối ưu của ví dụ ở mục 1. <b>Sum-of-costs</b> cộng mọi thanh, là thứ CBS tối thiểu hóa. <b>Makespan</b> là thanh dài nhất.</p></div></section>
+
+<section id="s4"><h2><span class="n">4</span>Vì sao khó</h2>
+<p>Nếu coi cả nhóm là một "siêu agent", số vị trí phải xét nhân lên theo từng agent thêm vào.</p>
+<div class="lab"><div class="bar"><label for="kR">Số agent</label><input type="range" id="kR" min="1" max="10" value="3"><span class="time" id="kV"></span></div><div id="hard"></div><p class="cap">Bản đồ 8×8, 64 ô. Trục là thang log: mỗi vạch gấp 1.000 lần. Tìm lời giải MAPF tối ưu là NP-hard (Yu &amp; LaValle 2013).</p></div></section>
+
+<section id="s5"><h2><span class="n">5</span>CBS giải thế nào</h2>
+<p>CBS không gộp agent. Nó để mỗi agent đi riêng, thấy va chạm thì <b>rẽ hai nhánh</b>: hoặc cấm agent này, hoặc cấm agent kia.</p>
+<div class="lab"><div class="bar" id="cbsBar"></div><div class="cols grid-tree"><div><p class="ttl" id="cbsTtl"></p><div id="cbsGrid"></div><div id="cbsPlay"></div></div><div><p class="ttl">Cây ràng buộc (constraint tree)</p><div class="scroll" id="cbsTree"></div><div class="keys" id="treeKey"></div></div></div><p class="say" id="cbsSay" aria-live="polite"></p></div>
+<p class="cap">Bấm vào một node để xem các đường đi của nó. CBS luôn mở node rẻ nhất trước, nên node đầu tiên hết conflict là lời giải tối ưu.</p></section>
+
+<section id="s6"><h2><span class="n">6</span>CBS chậm ở đâu, và M3 chen vào đâu</h2>
+<p>Mỗi lần rẽ là gấp đôi, nên rẽ sai chỗ rất tốn. CBS gốc rẽ ở conflict đầu tiên nó gặp. M3 thay đúng một quyết định: <b>chọn conflict nào để rẽ</b>.</p>
+<figure class="lab" style="margin-inline:0"><div class="scroll" id="loopFig"></div><figcaption class="cap">Ô viền đậm là phần của M3. MDD cho biết conflict nào chắc chắn làm tăng chi phí, prioritized conflicts chọn conflict đó trước.</figcaption></figure>
+<p class="say"><b>Phạm vi M3:</b> một cải tiến là <b>prioritized conflicts</b>, vì dễ hiểu nhất, cộng với <b>MDD</b> làm nền. Nhóm đã thống nhất M3 chỉ làm một cải tiến này.</p></section>
+
+<div class="part">Phần 2: Lý thuyết của M3</div>
+
+<section id="s7"><h2><span class="n">7</span>MDD: bản đồ của mọi đường ngắn nhất</h2>
+<p>Một đường đi chỉ là một lựa chọn. <b>MDD</b> (multi-value decision diagram) gom <b>tất cả</b> đường có cùng chi phí <code>c</code> vào một sơ đồ xếp tầng theo thời gian.</p>
+<div class="lab"><div class="bar" id="mddStage"></div><div class="bar" id="mddCost"></div>
+<div class="cols grid-tree"><div><p class="ttl">Agent A đi từ a1 đến c2</p><div id="mddGrid"></div><div class="bar under"><label for="mddT">Tầng</label><input type="range" id="mddT" min="0" max="3" value="1"><span class="time" id="mddTv"></span></div><p class="cap">Các ô A có thể đứng tại thời điểm này.</p></div>
+<div><div class="scroll" id="mddFig"></div><div class="keys"><span><i style="background:var(--door)"></i>tầng rộng 1: chỗ bắt buộc phải qua</span><span><i style="border:1.5px dashed var(--muted)"></i>bị loại vì không kịp đến đích</span></div></div></div>
+<p class="say" id="mddSay" aria-live="polite"></p><div class="bar under"><button type="button" id="mddReset">Bỏ hết lệnh cấm</button><span class="cap" style="margin:0">Bấm vào một ô trong sơ đồ để cấm A đứng ở đó vào lúc đó.</span></div></div>
+<p><b>Ý cần nhớ:</b> tầng rộng 1 nghĩa là mọi đường chi phí <code>c</code> đều phải qua ô đó. Cấm ô đó thì agent chắc chắn phải trả thêm.</p></section>
+
+<section id="s8"><h2><span class="n">8</span>Ba loại conflict</h2>
+<p>Đặt hai MDD cạnh nhau, nhìn chỗ xảy ra va chạm. Agent chỉ còn đúng 1 lựa chọn ở đó thì <b>bị ép</b>. Đếm xem có mấy agent bị ép.</p>
+<div class="lab"><p class="ttl">Vertex conflict: đếm số ô ở tầng t</p><div class="bar" id="pcTabs"></div><div class="cols grid-tree"><div><div id="pcGrid"></div><div id="pcPlay"></div></div><div><p class="ttl">MDD của A</p><div class="scroll" id="pcA"></div><p class="ttl" style="margin-top:14px">MDD của B</p><div class="scroll" id="pcB"></div></div></div><div class="kids" id="pcKids"></div><p class="say" id="pcSay" aria-live="polite"></p></div>
+<div class="lab"><p class="ttl">Edge conflict: đếm số cạnh giữa tầng t và t+1</p><div class="bar" id="ec8Tabs"></div><div class="cols grid-tree"><div><div id="ec8Grid"></div><div id="ec8Play"></div></div><div><p class="ttl">MDD của A</p><div class="scroll" id="ec8A"></div><p class="ttl" style="margin-top:14px">MDD của B</p><div class="scroll" id="ec8B"></div></div></div><div class="kids" id="ec8Kids"></div><p class="say" id="ec8Say" aria-live="polite"></p><p class="cap">Phải đếm cạnh, không đếm ô. Xem B trong tab Semi-cardinal: lúc t=0 chỉ có 1 ô (d1) nhưng đi được 2 hướng, nên B không bị ép ở đó.</p></div>
+<div class="lab twrap"><table><thead><tr><th>Loại</th><th>Ai bị ép</th><th>Sau khi tách</th><th>Ưu tiên</th></tr></thead><tbody>
+<tr><td><b>Cardinal</b></td><td>cả hai agent</td><td>cả hai nhánh đắt hơn</td><td>1</td></tr><tr><td><b>Semi-cardinal</b></td><td>một agent</td><td>một nhánh đắt hơn</td><td>2</td></tr><tr><td><b>Non-cardinal</b></td><td>không agent nào</td><td>không nhánh nào đắt hơn ngay</td><td>3</td></tr></tbody></table></div>
+<p class="cap">Bảng này dùng chung cho cả vertex và edge conflict. Nếu agent đã đến đích và đứng yên, tầng đó luôn rộng 1.</p>
+<h3>Vì sao chỉ cần một cardinal là chắc chắn phải trả thêm?</h3>
+<div class="lab"><p class="ttl" id="ocTtl"></p><div class="bar" id="ocTabs"></div><div class="cols grid-tree"><div><div id="ocGrid"></div><div id="ocPlay"></div></div><div><div class="twrap"><table><thead><tr><th>Cặp</th><th>Loại lúc đầu</th><th>Ở cách đi này</th></tr></thead><tbody id="ocRows"></tbody></table></div><p class="say" id="ocSay" aria-live="polite"></p></div></div></div>
+<figure class="lab" style="margin-inline:0"><div class="scroll" id="ocFig"></div><p class="cap">Kết luận này chỉ đúng cho node đang xét và các node con của nó. Một node khác cùng giá mà không có cardinal vẫn có thể ra lời giải ở giá đó.</p></figure></section>
+
+<section id="s9"><h2><span class="n">9</span>Thuật toán: chọn conflict nào để tách</h2>
+<figure class="lab" style="margin-inline:0"><div class="scroll" id="algoFig"></div></figure>
+<p>Đến lượt bạn: node này có ba conflict. Bạn sẽ tách cái nào?</p>
+<div class="lab"><div class="cols grid-tree"><div><div id="chGrid"></div><div id="chPlay"></div></div><div><div id="chCards"></div><p class="say" id="chSay" aria-live="polite"></p></div></div></div></section>
+
+<section id="s10"><h2><span class="n">10</span>Vì sao cây nhỏ hơn</h2>
+<p>Chi phí của node là <b>báo giá thấp nhất</b> cho mọi lời giải nằm dưới nó. Node báo giá thấp hơn lời giải thật là <b>rẻ giả</b>, và CBS phải mở hết chúng. Tách cardinal làm lộ giá thật sớm hơn.</p>
+<figure class="lab" style="margin-inline:0"><div class="scroll" id="whyFig"></div></figure>
+<div class="lab"><p class="ttl" id="trT0"></p><div class="scroll" id="tr0"></div><p class="ttl" id="trT1" style="margin-top:26px"></p><div class="scroll" id="tr1"></div><div class="keys" id="trKey"></div><p class="cap">Cùng một bài toán 4 agent, cùng chi phí tối ưu. Node nét đứt được sinh ra nhưng không bao giờ phải mở.</p><p class="cap">Có bỏ sót lời giải rẻ hơn không? Không. CBS luôn mở node rẻ nhất trước, nên nếu có lời giải 18 thì nó được lấy ra trước mọi node 19.</p></div></section>
+
+<section id="s11"><h2><span class="n">11</span>Thử trên nhiều bản đồ</h2>
+<p>Đổi bản đồ và so hai thanh. Bản đồ bên trái chạy lời giải tối ưu.</p>
+<div class="lab"><div class="bar" id="plMaps"></div><div class="cols"><div><div id="plGrid"></div><div id="plPlay"></div></div><div><p class="ttl">Số node phải mở</p><div id="plBars"></div><p class="say ok" id="plSay" aria-live="polite"></p></div></div></div>
+<h3>Có phải lúc nào cũng tốt hơn?</h3>
+<div class="lab"><div class="scroll" id="statFig"></div><p class="cap">1.000 bài ngẫu nhiên trên lưới 5×5, 4 agent, 15% vật cản, đều có ít nhất một conflict và được cả hai cách giải xong trong 500 node (37 bài khác vượt mức này nên bị loại). Trung bình số node mở giảm từ 13,4 xuống 8,2. Prioritized conflicts là một <b>quy tắc chọn tốt</b>, không phải bảo đảm: có 36 bài nó mở nhiều node hơn.</p></div></section>
+
+<section id="s12"><h2><span class="n">12</span>Khi nào nó bó tay: symmetry</h2>
+<p>Hai agent cắt chéo nhau ở vùng trống. Có rất nhiều đường ngắn nhất, đường nào cũng đụng, mà ở node gốc không có cardinal conflict nào để ưu tiên.</p>
+<div class="lab"><div class="cols"><div><div id="symGrid"></div><div id="symPlay"></div></div><div id="symFig"></div></div><div class="twrap" id="symTab"></div><p class="cap">Vùng giao k×k, 2 agent, mỗi lần chạy dừng ở 6.000 node. Ở 4×4, prioritized conflicts giảm được gần một nửa, nhưng số node vẫn bùng nổ. Cách trị tận gốc là <b>symmetry reasoning</b>: nhận ra cả hình chữ nhật rồi cấm một lần. Đề yêu cầu phân tích phần này, không bắt buộc cài.</p></div>
+<p class="cap">Số liệu ở mục 11 và 12 đến từ bản mô phỏng JavaScript nhỏ, dùng để hiểu ý tưởng. Số liệu trong báo cáo phải lấy từ code Python trên bản đồ MovingAI.</p></section>
+
+<section id="s13"><h2><span class="n">13</span>Chứng minh bằng hình</h2>
+<p>Bốn điều M3 phải chứng minh. Xem hình trước, mở lời giải khi viết báo cáo.</p>
+<div class="proofs" id="proofs"></div></section>
+
+<section id="s14"><h2><span class="n">14</span>Độ phức tạp</h2>
+<div class="lab twrap"><table><thead><tr><th>Phần</th><th>Thời gian</th><th>Phình theo cái gì</th></tr></thead><tbody>
+<tr><td><b>Dựng một MDD</b></td><td><code>O(c · (|V| + |E|))</code></td><td>c tầng, mỗi tầng tối đa cả bản đồ. Bộ nhớ cùng bậc. Trên lưới 4 hướng có thêm bước đứng yên, |E| ≤ 5|V|.</td></tr>
+<tr><td><b>Phân loại một conflict</b></td><td><code>O(1)</code></td><td>Chỉ đọc độ rộng tầng của hai MDD đã dựng.</td></tr>
+<tr><td><b>Chọn conflict tại một node</b></td><td><code>O(số conflict)</code></td><td>Quét một lượt, giữ cái ưu tiên cao nhất.</td></tr>
+<tr><td><b>Cây ràng buộc</b></td><td>Tối đa <code>2^d</code> node</td><td>d là số lần rẽ. Cải tiến này không xóa số mũ, chỉ làm cây nhỏ đi trong thực tế.</td></tr></tbody></table>
+<p class="cap"><b>Lưu ý khi code:</b> chi phí thật nằm ở dựng MDD. Khi tách, chỉ một agent có thêm lệnh cấm, nên chỉ phải dựng lại MDD của agent đó và dùng cache cho phần còn lại.</p></div></section>
+
+<section id="s15"><h2><span class="n">15</span>Tự kiểm tra</h2>
+<div class="lab" id="quiz"></div></section>
+</main></div>
+<script>
+/* ---------- Engine: space-time search, MDD, CBS and the three M3 improvements ---------- */
+const MapfEngine = (() => {
+  const makeGrid = (rows) => {
+    const h = rows.length, w = rows[0].length, blocked = new Set();
+    rows.forEach((r, y) => [...r].forEach((ch, x) => { if (ch === '#') blocked.add(y * w + x); }));
+    return { w, h, blocked, size: w * h };
+  };
+  const cellName = (g, v) => String.fromCharCode(97 + (v % g.w)) + (Math.floor(v / g.w) + 1);
+  const cellAt = (g, name) => (Number(name.slice(1)) - 1) * g.w + (name.charCodeAt(0) - 97);
+
+  // Move order is fixed (right, down, left, up, wait) so every run is reproducible.
+  const neighbors = (g, v) => {
+    const x = v % g.w, y = Math.floor(v / g.w), out = [];
+    if (x + 1 < g.w) out.push(v + 1);
+    if (y + 1 < g.h) out.push(v + g.w);
+    if (x > 0) out.push(v - 1);
+    if (y > 0) out.push(v - g.w);
+    out.push(v);
+    return out.filter((n) => !g.blocked.has(n));
+  };
+  const distancesTo = (g, goal) => {
+    const d = new Array(g.size).fill(Infinity), q = [goal];
+    d[goal] = 0;
+    for (let i = 0; i < q.length; i++)
+      for (const n of neighbors(g, q[i])) if (d[n] === Infinity) { d[n] = d[q[i]] + 1; q.push(n); }
+    return d;
+  };
+
+  const vKey = (v, t) => `v${v}@${t}`, eKey = (u, v, t) => `e${u}>${v}@${t}`;
+  const constraintTable = (cons, agent) => {
+    const set = new Set(); let maxT = 0; const at = [];
+    for (const c of cons) if (c.agent === agent) {
+      set.add(c.type === 'v' ? vKey(c.v, c.t) : eKey(c.u, c.v, c.t));
+      maxT = Math.max(maxT, c.t + 1);
+      if (c.type === 'v') at.push(c);
+    }
+    return { set, maxT, at };
+  };
+
+  // Shortest path in space-time; an agent stays at its goal after the last step.
+  const planPath = (g, start, goal, table) => {
+    const minEnd = table.at.reduce((m, c) => (c.v === goal ? Math.max(m, c.t + 1) : m), 0);
+    const horizon = table.maxT + g.size + 1;
+    let layer = new Map([[start, null]]);
+    if (table.set.has(vKey(start, 0))) return null;
+    const layers = [layer];
+    for (let t = 0; t <= horizon; t++) {
+      if (t >= minEnd && layer.has(goal)) {
+        const path = [goal];
+        for (let k = t, v = goal; k > 0; k--) { v = layers[k].get(v); path.unshift(v); }
+        return path;
+      }
+      const next = new Map();
+      for (const u of layer.keys()) for (const v of neighbors(g, u))
+        if (!next.has(v) && !table.set.has(vKey(v, t + 1)) && !table.set.has(eKey(u, v, t))) next.set(v, u);
+      if (!next.size) return null;
+      layers.push(next); layer = next;
+    }
+    return null;
+  };
+
+  // MDD: forward layers, then drop whatever cannot reach the goal at exactly time c.
+  const buildMdd = (g, start, goal, c, table) => {
+    const forward = [new Set([start])], raw = [];
+    for (let t = 0; t < c; t++) {
+      const next = new Set(), es = [];
+      for (const u of forward[t]) for (const v of neighbors(g, u))
+        if (!table.set.has(vKey(v, t + 1)) && !table.set.has(eKey(u, v, t))) { next.add(v); es.push([u, v]); }
+      forward.push(next); raw.push(es);
+    }
+    const levels = Array.from({ length: c + 1 }, () => new Set()), edges = Array.from({ length: c }, () => []);
+    if (forward[c].has(goal)) levels[c].add(goal);
+    for (let t = c - 1; t >= 0; t--) for (const [u, v] of raw[t])
+      if (levels[t + 1].has(v)) { levels[t].add(u); edges[t].push([u, v]); }
+    return { c, goal, forward, raw, levels, edges, empty: levels[0].size === 0 };
+  };
+
+  const at = (path, t) => path[Math.min(t, path.length - 1)];
+  const findConflicts = (paths) => {
+    const out = [], T = Math.max(...paths.map((p) => p.length));
+    for (let t = 0; t < T; t++) for (let a = 0; a < paths.length; a++) for (let b = a + 1; b < paths.length; b++) {
+      const ua = at(paths[a], t), ub = at(paths[b], t), va = at(paths[a], t + 1), vb = at(paths[b], t + 1);
+      if (ua === ub) out.push({ a, b, type: 'v', v: ua, t });
+      else if (ua === vb && ub === va && ua !== va) out.push({ a, b, type: 'e', u: ua, v: va, t });
+    }
+    return out;
+  };
+
+  const forced = (mdd, conflict) => {
+    if (conflict.type === 'v') return conflict.t > mdd.c || mdd.levels[conflict.t].size === 1;
+    return conflict.t < mdd.c && mdd.edges[conflict.t].length === 1;
+  };
+  const RANK = { cardinal: 2, semi: 1, non: 0 };
+  const classify = (conflict, mddA, mddB) => ['non', 'semi', 'cardinal'][Number(forced(mddA, conflict)) + Number(forced(mddB, conflict))];
+
+  // Joint MDD: which pairs of positions can both agents occupy without ever colliding?
+  const jointMdd = (A, B) => {
+    const T = Math.max(A.c, B.c);
+    const level = (M, t) => (t <= M.c ? [...M.levels[t]] : [M.goal]);
+    const succ = (M, u, t) => (t < M.c ? M.edges[t].filter((e) => e[0] === u).map((e) => e[1]) : [M.goal]);
+    let alive = new Set([`${level(A, 0)[0]},${level(B, 0)[0]}`]);
+    const steps = [{ rows: level(A, 0), cols: level(B, 0), alive }];
+    for (let t = 0; t < T; t++) {
+      const next = new Set();
+      for (const key of alive) {
+        const [u, v] = key.split(',').map(Number);
+        for (const u2 of succ(A, u, t)) for (const v2 of succ(B, v, t))
+          if (u2 !== v2 && !(u2 === v && v2 === u)) next.add(`${u2},${v2}`);
+      }
+      alive = next;
+      steps.push({ rows: level(A, t + 1), cols: level(B, t + 1), alive });
+      if (!alive.size) break;
+    }
+    return { steps, dependent: alive.size === 0 };
+  };
+
+  const minVertexCover = (n, edges) => {
+    let best = null;
+    for (let mask = 0; mask < 1 << n; mask++) {
+      const nodes = []; for (let i = 0; i < n; i++) if (mask >> i & 1) nodes.push(i);
+      if ((!best || nodes.length < best.length) && edges.every(([a, b]) => mask >> a & 1 || mask >> b & 1)) best = nodes;
+    }
+    return best;
+  };
+
+  const solve = (inst, opts = {}) => {
+    const { grid: g, starts, goals } = inst, k = starts.length, limit = opts.limit || 4000;
+    const nodes = [], open = [], events = [];
+    let expanded = 0, bypasses = 0;
+    const mddsOf = (n) => (n.mdds ||= n.paths.map((p, i) => buildMdd(g, starts[i], goals[i], p.length - 1, constraintTable(n.cons, i))));
+    const dependency = (n) => {
+      const M = mddsOf(n), pairs = new Map(), edges = [];
+      for (const c of n.conflicts) { const id = `${c.a},${c.b}`; pairs.set(id, [...(pairs.get(id) || []), c]); }
+      for (const [id, cs] of pairs) {
+        const [a, b] = id.split(',').map(Number);
+        if (cs.some((c) => classify(c, M[a], M[b]) === 'cardinal') || jointMdd(M[a], M[b]).dependent) edges.push([a, b]);
+      }
+      return edges;
+    };
+    const refresh = (n) => { n.conflicts = findConflicts(n.paths); n.cost = n.paths.reduce((s, p) => s + p.length - 1, 0); };
+    const evaluate = (n, parent) => {
+      n.dgEdges = opts.dg ? dependency(n) : [];
+      n.h = opts.dg ? minVertexCover(k, n.dgEdges).length : 0;
+      n.f = Math.max(n.cost + n.h, parent ? parent.f : 0);
+    };
+    const push = (n) => { n.id = nodes.length; nodes.push(n); open.push(n); };
+
+    const root = { cons: [], paths: starts.map((s, i) => planPath(g, s, goals[i], constraintTable([], i))), parent: null, children: [] };
+    if (root.paths.some((p) => !p)) return { solved: false, nodes, events, expanded, bypasses };
+    refresh(root); evaluate(root, null); push(root);
+
+    while (open.length && expanded < limit) {
+      let bi = 0;
+      for (let i = 1; i < open.length; i++) {
+        const x = open[i], y = open[bi];
+        if (x.f - y.f || x.conflicts.length - y.conflicts.length || x.id - y.id)
+          if ((x.f - y.f || x.conflicts.length - y.conflicts.length || x.id - y.id) < 0) bi = i;
+      }
+      const n = open.splice(bi, 1)[0];
+      n.order = ++expanded;
+      events.push({ type: 'pop', id: n.id });
+      for (;;) {
+        if (!n.conflicts.length) { n.solution = true; events.push({ type: 'goal', id: n.id }); return { solved: true, cost: n.cost, paths: n.paths, nodes, events, expanded, bypasses, root }; }
+        let pick = n.conflicts[0];
+        if (opts.pc) {
+          const M = mddsOf(n);
+          for (const c of n.conflicts) { c.kind = classify(c, M[c.a], M[c.b]); if (RANK[c.kind] > RANK[pick.kind ?? 'non']) pick = c; }
+        }
+        n.picked = pick;
+        const sides = [
+          pick.type === 'v' ? { agent: pick.a, type: 'v', v: pick.v, t: pick.t } : { agent: pick.a, type: 'e', u: pick.u, v: pick.v, t: pick.t },
+          pick.type === 'v' ? { agent: pick.b, type: 'v', v: pick.v, t: pick.t } : { agent: pick.b, type: 'e', u: pick.v, v: pick.u, t: pick.t },
+        ];
+        const kids = [];
+        for (const con of sides) {
+          const cons = [...n.cons, con], i = con.agent, path = planPath(g, starts[i], goals[i], constraintTable(cons, i));
+          if (!path) continue;
+          const kid = { cons, added: con, parent: n.id, children: [], paths: n.paths.map((p, j) => (j === i ? path : p)) };
+          refresh(kid); kids.push(kid);
+        }
+        if (opts.bp) {
+          const better = kids.find((c) => c.cost === n.cost && c.conflicts.length < n.conflicts.length);
+          if (better) {
+            events.push({ type: 'bypass', id: n.id, from: n.conflicts.length, to: better.conflicts.length, agent: better.added.agent });
+            n.bypassed = (n.bypassed || 0) + 1; bypasses++;
+            n.paths = better.paths; n.conflicts = better.conflicts;
+            continue; // constraints are unchanged, so the cached MDDs stay valid
+          }
+        }
+        for (const kid of kids) { evaluate(kid, n); push(kid); n.children.push(kid.id); }
+        events.push({ type: 'split', id: n.id, conflict: pick, kids: [...n.children] });
+        break;
+      }
+    }
+    return { solved: false, nodes, events, expanded, bypasses, capped: open.length > 0, root };
+  };
+
+  return { makeGrid, cellName, cellAt, neighbors, distancesTo, constraintTable, planPath, buildMdd, at, findConflicts, classify, forced, jointMdd, minVertexCover, solve };
+})();
+
+const E = MapfEngine, L = ['A', 'B', 'C', 'D'], $ = (id) => document.getElementById(id);
+const NS = 'http://www.w3.org/2000/svg', calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const svg = (tag, at = {}, ...kids) => {
+  const n = document.createElementNS(NS, tag);
+  for (const k in at) if (at[k] !== undefined) n.setAttribute(k, at[k]);
+  kids.flat().forEach((c) => n.append(c));
+  return n;
+};
+const el = (tag, at = {}, ...kids) => {
+  const n = document.createElement(tag);
+  for (const k in at) k === 'onclick' ? n.addEventListener('click', at[k]) : n.setAttribute(k, at[k]);
+  kids.flat().forEach((c) => n.append(c));
+  return n;
+};
+const text = (x, y, s, at = {}) => svg('text', { x, y, 'text-anchor': 'middle', 'font-size': 13, ...at }, s);
+const agentColor = (i) => `var(--a${i})`;
+const keyAct = (n, fn) => {
+  n.setAttribute('tabindex', 0); n.setAttribute('role', 'button'); n.addEventListener('click', fn);
+  n.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fn(); } });
+};
+const instance = (rows, pairs) => {
+  const grid = E.makeGrid(rows);
+  return { grid, starts: pairs.map((p) => E.cellAt(grid, p[0])), goals: pairs.map((p) => E.cellAt(grid, p[1])) };
+};
+const none = E.constraintTable([], 0);
+const solo = (inst) => inst.starts.map((s, i) => E.planPath(inst.grid, s, inst.goals[i], none));
+const soloMdds = (inst, paths) => paths.map((p, i) => E.buildMdd(inst.grid, inst.starts[i], inst.goals[i], p.length - 1, none));
+const total = (paths) => paths.reduce((s, p) => s + p.length - 1, 0);
+const when = (c) => c.t + (c.type === 'e' ? 0.5 : 0);
+const conflictText = (g, c) => `${L[c.a]} và ${L[c.b]} ` + (c.type === 'v' ? `cùng ở ${E.cellName(g, c.v)} lúc t=${c.t}` : `đổi chỗ ${E.cellName(g, c.u)}↔${E.cellName(g, c.v)} sau t=${c.t}`);
+const consText = (g, c) => `${L[c.agent]}: cấm ` + (c.type === 'v' ? E.cellName(g, c.v) : `${E.cellName(g, c.u)}→${E.cellName(g, c.v)}`) + `, t=${c.t}`;
+const legend = (host, items) => host.append(...items.map(([s, t]) => el('span', {}, el('i', { style: s }), t)));
+const choices = (host, items, onPick, start = 0) => {
+  const bs = items.map((name, i) => el('button', { type: 'button', onclick: () => pick(i) }, name));
+  const pick = (i) => { bs.forEach((b, j) => b.setAttribute('aria-pressed', i === j)); onPick(i); };
+  host.append(...bs); pick(start);
+};
+const tip = el('div', { class: 'tip', hidden: '' }); document.body.append(tip);
+const tipOn = (n, msg) => {
+  n.addEventListener('pointermove', (e) => { tip.hidden = false; tip.textContent = msg; tip.style.left = Math.min(e.clientX + 14, innerWidth - 270) + 'px'; tip.style.top = e.clientY + 16 + 'px'; });
+  n.addEventListener('pointerleave', () => { tip.hidden = true; });
+};
+
+/* ---------- Grid with moving agents ---------- */
+class GridView {
+  constructor(host, inst, { cell = 58, trails = true, max = 380 } = {}) {
+    const g = (this.g = inst.grid); this.c = cell; this.o = 22; this.trailsOn = trails;
+    const W = g.w * cell + this.o + 4, H = g.h * cell + this.o + 4;
+    this.svg = svg('svg', { viewBox: `0 0 ${W} ${H}`, width: Math.min(W, max), role: 'img', 'aria-label': `Bản đồ ${g.w}×${g.h} với ${inst.starts.length} agent` });
+    const axis = { class: 'm', 'font-size': 12, style: 'fill:var(--muted)' };
+    for (let x = 0; x < g.w; x++) this.svg.append(text(this.o + (x + 0.5) * cell, 14, String.fromCharCode(97 + x), axis));
+    for (let y = 0; y < g.h; y++) this.svg.append(text(9, this.o + (y + 0.5) * cell + 4, y + 1, axis));
+    this.rects = [];
+    for (let v = 0; v < g.size; v++) {
+      const [x, y] = this.xy(v), r = svg('rect', { x: x - cell / 2 + 1, y: y - cell / 2 + 1, width: cell - 2, height: cell - 2, rx: 5 });
+      r.style.fill = g.blocked.has(v) ? 'var(--block)' : 'var(--sunken)'; this.rects.push(r); this.svg.append(r);
+    }
+    this.trails = svg('g'); const goals = svg('g'), agents = svg('g'); this.boom = svg('g');
+    inst.goals.forEach((v, i) => {
+      const [x, y] = this.xy(v), d = cell / 2 - 5;
+      goals.append(svg('rect', { x: x - d, y: y - d, width: 2 * d, height: 2 * d, rx: 5, fill: 'none', 'stroke-width': 2.5, 'stroke-dasharray': '5 4', style: `stroke:${agentColor(i)}` }), text(x + d - 7, y + d - 4, L[i], { 'font-size': 11, 'font-weight': 700 }));
+    });
+    this.dots = inst.starts.map((_, i) => {
+      const n = svg('g', {}, svg('circle', { r: cell * 0.26, style: `fill:${agentColor(i)};stroke:var(--surface)`, 'stroke-width': 2 }), text(0, 5, L[i], { 'font-weight': 700, 'font-size': 15, style: 'fill:var(--on-agent)' }));
+      agents.append(n); return n;
+    });
+    this.svg.append(this.trails, goals, agents, this.boom);
+    host.replaceChildren(this.svg);
+    this.setPaths(solo(inst));
+  }
+  xy(v) { return [this.o + ((v % this.g.w) + 0.5) * this.c, this.o + (Math.floor(v / this.g.w) + 0.5) * this.c]; }
+  setPaths(paths) {
+    this.paths = paths; this.T = Math.max(...paths.map((p) => p.length - 1)); this.conf = E.findConflicts(paths); this.trails.replaceChildren();
+    if (this.trailsOn) paths.forEach((p, i) => {
+      const off = (i - (paths.length - 1) / 2) * 6, pts = p.map((v) => this.xy(v).map((q) => q + off).join(',')).join(' ');
+      this.trails.append(svg('polyline', { points: pts, fill: 'none', 'stroke-width': 4, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', opacity: 0.5, style: `stroke:${agentColor(i)}` }));
+    });
+    this.setTime(0);
+  }
+  setTime(t) {
+    this.t = t; const a = Math.floor(t + 1e-6), f = Math.max(0, t - a);
+    const pos = this.paths.map((p) => { const [x1, y1] = this.xy(E.at(p, a)), [x2, y2] = this.xy(E.at(p, a + 1)); return [x1 + (x2 - x1) * f, y1 + (y2 - y1) * f]; });
+    this.dots.forEach((d, i) => {
+      // Agents sharing a spot are spread around it so every letter stays readable.
+      const group = pos.flatMap((q, j) => (Math.hypot(q[0] - pos[i][0], q[1] - pos[i][1]) < 4 ? [j] : [])), n = group.length;
+      const angle = Math.PI + (group.indexOf(i) * 2 * Math.PI) / n, s = n > 1 ? this.c * 0.25 : 0;
+      d.setAttribute('transform', `translate(${pos[i][0] + s * Math.cos(angle)} ${pos[i][1] + s * Math.sin(angle)}) scale(${n > 1 ? 0.82 : 1})`);
+    });
+    this.boom.replaceChildren();
+    for (const c of this.conf) {
+      if (Math.abs(t - when(c)) > 0.3) continue;
+      const [x1, y1] = this.xy(c.v), [x2, y2] = c.type === 'v' ? [x1, y1] : this.xy(c.u), x = (x1 + x2) / 2, y = (y1 + y2) / 2, r = this.c * 0.46;
+      this.boom.append(svg('circle', { cx: x, cy: y, r, fill: 'none', 'stroke-width': 4, style: 'stroke:var(--alert)' }),
+        svg('g', { transform: `translate(${x + r * 0.72} ${y - r * 0.72})` }, svg('circle', { r: 9, style: 'fill:var(--alert)' }), text(0, 5, '!', { 'font-weight': 700, style: 'fill:var(--surface)' })));
+    }
+  }
+  paint(cells, fill) { this.rects.forEach((r, v) => { if (!this.g.blocked.has(v)) r.style.fill = cells.has(v) ? fill : 'var(--sunken)'; }); }
+}
+
+let playing = null;
+class Player {
+  constructor(host, view, t0 = 0) {
+    this.v = view;
+    this.b = el('button', { type: 'button', class: 'go', onclick: () => (playing === this ? this.stop() : this.play()) }, 'Chạy');
+    this.r = el('input', { type: 'range', min: 0, step: 0.01, 'aria-label': 'Thời điểm' }); this.l = el('span', { class: 'time' });
+    this.r.addEventListener('input', () => { this.stop(); this.go(Number(this.r.value)); });
+    this.r.addEventListener('change', () => this.go(Math.round(this.v.t * 2) / 2));
+    host.replaceChildren(el('div', { class: 'bar under' }, this.b, this.r, this.l)); this.reset(t0);
+  }
+  reset(t = 0) { this.stop(); this.r.max = this.v.T; this.go(Math.min(t, this.v.T)); }
+  go(t) { this.v.setTime(t); this.r.value = t; this.l.textContent = `t=${Number.isInteger(t) ? t : t.toFixed(1)}`; }
+  play() {
+    playing?.stop(); playing = this; this.b.textContent = 'Dừng';
+    let t = this.v.t >= this.v.T ? 0 : this.v.t, last = performance.now(), acc = 0;
+    const tick = (now) => {
+      if (playing !== this) return;
+      const dt = (now - last) / 1000; last = now;
+      if (calm) { acc += dt; if (acc < 0.9) return requestAnimationFrame(tick); acc = 0; t = Math.floor(t) + 1; } else t += dt * 1.15;
+      if (t >= this.v.T) { this.go(this.v.T); return this.stop(); }
+      this.go(t); requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  }
+  stop() { if (playing === this) playing = null; this.b.textContent = 'Chạy'; }
+}
+
+/* ---------- MDD drawing ---------- */
+const drawMdd = (host, g, M, agent, { ghosts = false, stage = 2, conflict = null, banned = null, onNode = null, level = null } = {}) => {
+  const cw = 92, rh = 37, nw = 42, nh = 27, top = 30, T = M.c, bans = [...(banned || [])].map((k) => k.split('@').map(Number));
+  const cols = Array.from({ length: T + 1 }, (_, t) => [...new Set([...(ghosts ? M.forward[t] : []), ...M.levels[t], ...bans.filter((b) => b[1] === t).map((b) => b[0])])].sort((a, b) => a - b));
+  const rows = Math.max(1, ...cols.map((c) => c.length)), W = T * cw + nw + 40, H = top + rows * rh + 30;
+  const s = svg('svg', { viewBox: `0 0 ${W} ${H}`, width: W, role: onNode ? 'group' : 'img', 'aria-label': `MDD của agent ${L[agent]}, chi phí ${T}` });
+  const P = (t, v) => [20 + nw / 2 + t * cw, top + rh / 2 + (cols[t].indexOf(v) + (rows - cols[t].length) / 2) * rh];
+  const byEdge = conflict?.type === 'e', swap = byEdge && [conflict.u, conflict.v][agent === conflict.a ? 'slice' : 'reverse']();
+  cols.forEach((c, t) => {
+    const x = 20 + nw / 2 + t * cw, band = { x: x - nw / 2 - 9, y: 22, width: nw + 18, height: H - 44, rx: 8 };
+    if (stage === 2 && !byEdge && !M.empty && M.levels[t].size === 1) s.append(svg('rect', { ...band, opacity: 0.5, style: 'fill:var(--door)' }));
+    if (level === t) s.append(svg('rect', { ...band, fill: 'none', 'stroke-width': 2, style: 'stroke:var(--accent)' }));
+    s.append(text(x, 15, `t=${t}`, { class: 'm', 'font-size': 12.5, style: 'fill:var(--muted)' }));
+    if (stage === 2 && !byEdge && !M.empty) s.append(text(x, H - 5, `rộng ${M.levels[t].size}`, { 'font-size': 12.5, 'font-weight': M.levels[t].size === 1 ? 700 : 400 }));
+    if (byEdge && t < T) {
+      const n = M.edges[t].length, mid = x + cw / 2;
+      if (n === 1) s.append(svg('rect', { x: mid - 23, y: 22, width: 46, height: H - 44, rx: 8, opacity: 0.5, style: 'fill:var(--door)' }));
+      s.append(text(mid, H - 5, `${n} cạnh`, { 'font-size': 12.5, 'font-weight': n === 1 ? 700 : 400 }));
+    }
+  });
+  for (let t = 0; t < T; t++) for (const [u, v] of ghosts ? M.raw[t] : M.edges[t]) {
+    const on = stage > 0 && M.edges[t].some((e) => e[0] === u && e[1] === v), [x1, y1] = P(t, u), [x2, y2] = P(t + 1, v);
+    const hit = byEdge && t === conflict.t && u === swap[0] && v === swap[1];
+    s.append(svg('line', { x1: x1 + nw / 2, y1, x2: x2 - nw / 2, y2, 'stroke-width': hit ? 3.5 : on ? 2.2 : 1.2, opacity: hit ? 1 : on ? 0.85 : 0.35, style: `stroke:${hit ? 'var(--alert)' : on ? agentColor(agent) : 'var(--muted)'}` }));
+    if (hit) s.append(svg('circle', { cx: (x1 + x2) / 2, cy: (y1 + y2) / 2, r: 8, style: 'fill:var(--alert)' }), text((x1 + x2) / 2, (y1 + y2) / 2 + 4.5, '!', { 'font-weight': 700, style: 'fill:var(--surface)' }));
+  }
+  cols.forEach((c, t) => c.forEach((v) => {
+    const [x, y] = P(t, v), ban = bans.some((b) => b[0] === v && b[1] === t), live = M.levels[t].has(v), on = live || (stage === 0 && !ban), hit = conflict?.type === 'v' && conflict.v === v && conflict.t === t;
+    if (stage === 2 && !on && !ban) return;
+    const solid = on && stage > 0 && !ban;
+    const r = svg('rect', { x: x - nw / 2, y: y - nh / 2, width: nw, height: nh, rx: 6, 'stroke-width': hit ? 3.5 : 1.5, 'stroke-dasharray': on ? undefined : '4 3', style: `fill:${ban ? 'var(--alert-soft)' : solid ? agentColor(agent) : 'var(--surface)'};stroke:${hit || ban ? 'var(--alert)' : solid ? agentColor(agent) : 'var(--muted)'}` });
+    const n = svg('g', { class: onNode ? 'figure-node' : undefined, opacity: on || ban ? 1 : 0.55 }, r, text(x, y + 4.5, (ban ? '✕ ' : '') + E.cellName(g, v), { class: 'm', 'font-size': 13, 'font-weight': 600, style: `fill:${solid ? 'var(--on-agent)' : 'var(--ink)'}` }));
+    if (hit) n.append(svg('circle', { cx: x + nw / 2, cy: y - nh / 2, r: 8, style: 'fill:var(--alert)' }), text(x + nw / 2, y - nh / 2 + 4.5, '!', { 'font-weight': 700, style: 'fill:var(--surface)' }));
+    if (onNode && t > 0) { n.setAttribute('aria-label', `${ban ? 'Bỏ cấm' : 'Cấm'} ${E.cellName(g, v)} lúc t=${t}`); keyAct(n, () => onNode(v, t)); }
+    s.append(n);
+  }));
+  host.replaceChildren(s);
+};
+
+/* ---------- Constraint tree drawing ---------- */
+const FAKE = 'color-mix(in srgb,var(--door) 45%,var(--surface))';
+const TREE_KEY = [['background:var(--surface);border:1.5px dashed var(--muted)', 'đang chờ trong hàng đợi'], ['background:var(--accent-soft);border:1.5px solid var(--accent)', 'đã mở, số tròn là thứ tự'], ['background:var(--good-soft);border:2px solid var(--good)', 'lời giải']];
+const drawTree = (host, g, res, { step = Infinity, sel = null, onPick = null, kinds = false, optimal = 0 } = {}) => {
+  const seen = new Set([0]), done = new Set(), split = new Set(); let goal = null;
+  res.events.slice(0, step === Infinity ? undefined : step).forEach((e) => {
+    if (e.type === 'pop') done.add(e.id);
+    if (e.type === 'split') { split.add(e.id); e.kids.forEach((k) => seen.add(k)); }
+    if (e.type === 'goal') goal = e.id;
+  });
+  const bw = 124, bh = 46, gx = 14, gy = kinds ? 62 : 46, pos = new Map(); let leaf = 0, deep = 0;
+  const place = (id, d) => {
+    deep = Math.max(deep, d); const xs = res.nodes[id].children.map((k) => place(k, d + 1));
+    const x = xs.length ? (xs[0] + xs.at(-1)) / 2 : leaf++ * (bw + gx) + bw / 2 + 4;
+    pos.set(id, [x, d * (bh + gy) + 4]); return x;
+  };
+  place(0, 0);
+  const W = Math.max(leaf * (bw + gx), bw + 10), H = (deep + 1) * (bh + gy) - gy + 10;
+  const s = svg('svg', { viewBox: `0 0 ${W} ${H}`, width: W, role: onPick ? 'group' : 'img', 'aria-label': `Cây ràng buộc, ${res.nodes.length} node` });
+  for (const id of split) for (const k of res.nodes[id].children) { const [x1, y1] = pos.get(id), [x2, y2] = pos.get(k); s.append(svg('line', { x1, y1: y1 + bh + (kinds ? 20 : 0), x2, y2: y2 - 20, 'stroke-width': 1.6, style: 'stroke:var(--muted)' })); }
+  for (const id of seen) {
+    const n = res.nodes[id], [x, y] = pos.get(id), isGoal = goal === id, dn = done.has(id), c = n.conflicts.length, fake = dn && n.cost < optimal;
+    if (n.added) s.append(svg('rect', { x: x - bw / 2 - 1, y: y - 20, width: bw + 2, height: 17, style: 'fill:var(--surface)' }), text(x, y - 7, consText(g, n.added), { 'font-size': 11.5 }));
+    const box = svg('rect', { x: x - bw / 2, y, width: bw, height: bh, rx: 7, 'stroke-width': sel === id ? 3.5 : isGoal ? 3 : 1.5, 'stroke-dasharray': dn ? undefined : '5 4', style: `fill:${isGoal ? 'var(--good-soft)' : fake ? FAKE : dn ? 'var(--accent-soft)' : 'var(--surface)'};stroke:${isGoal ? 'var(--good)' : sel === id || dn ? 'var(--accent)' : 'var(--muted)'}` });
+    const w = svg('g', { class: onPick ? 'figure-node' : undefined }, box, text(x, y + 19, `chi phí ${n.cost}`, { 'font-weight': 700, 'font-size': 14 }), text(x, y + 36, isGoal ? '✓ lời giải' : fake ? 'rẻ giả' : c ? `${c} conflict` : 'hết conflict', { 'font-size': 12.5, style: `fill:${isGoal ? 'var(--good)' : fake ? 'var(--ink)' : 'var(--muted)'}` }));
+    if (dn) w.append(svg('circle', { cx: x + bw / 2 - 11, cy: y + 11, r: 8.5, style: 'fill:var(--accent)' }), text(x + bw / 2 - 11, y + 15, n.order, { 'font-size': 11, 'font-weight': 700, style: 'fill:var(--bg)' }));
+    if (kinds && split.has(id)) w.append(text(x, y + bh + 15, `tách: ${n.splitKind === 'cardinal' ? 'cardinal' : n.splitKind + '-cardinal'}`, { 'font-size': 12, 'font-weight': 700, style: `fill:var(--${n.splitKind === 'cardinal' ? 'accent' : 'ink'});paint-order:stroke;stroke:var(--surface);stroke-width:5px` }));
+    if (onPick) { w.setAttribute('aria-label', `Xem node chi phí ${n.cost}, ${c} conflict`); keyAct(w, () => onPick(id)); }
+    s.append(w);
+  }
+  host.replaceChildren(s);
+};
+
+/* ---------- Box-and-arrow figures ---------- */
+let arrowId = 0;
+const BOX = { m3: 'fill:var(--accent-soft);stroke:var(--accent)', ok: 'fill:var(--good-soft);stroke:var(--good)', bad: 'fill:var(--alert-soft);stroke:var(--alert)', base: 'fill:var(--door);stroke:var(--door)' };
+const flow = (W, H, label, boxes, arrows) => {
+  const id = `arrow${arrowId++}`, s = svg('svg', { viewBox: `0 0 ${W} ${H}`, width: W, role: 'img', 'aria-label': label });
+  s.append(svg('defs', {}, svg('marker', { id, viewBox: '0 0 10 10', refX: 9, refY: 5, markerWidth: 7, markerHeight: 7, orient: 'auto' }, svg('path', { d: 'M0 0L10 5L0 10z', style: 'fill:var(--muted)' }))));
+  arrows.forEach(([points, name, x, y, anchor = 'middle']) => {
+    s.append(svg('polyline', { points, fill: 'none', 'stroke-width': 2, 'marker-end': `url(#${id})`, style: 'stroke:var(--muted)' }));
+    if (name) s.append(text(x, y, name, { 'text-anchor': anchor }));
+  });
+  boxes.forEach(([x, y, w, h, lines, kind]) => {
+    s.append(svg('rect', { x, y, width: w, height: h, rx: 9, 'stroke-width': kind === 'm3' ? 3 : 1.5, style: BOX[kind] || 'fill:var(--sunken);stroke:var(--line)' }));
+    lines.forEach((l, i) => s.append(text(x + w / 2, y + h / 2 + 5 + (i - (lines.length - 1) / 2) * 19, l, { 'font-size': i ? 13 : 14.5, 'font-weight': i ? 400 : 700 })));
+  });
+  return s;
+};
+
+/* ---------- 1 to 4: the problem ---------- */
+const hero = instance(['.....', '.#.#.', '.....', '.#.#.'], [['a3', 'e1'], ['e3', 'a3'], ['c1', 'c4']]);
+{
+  const best = E.solve(hero, { pc: 1, bp: 1, dg: 1 }), alone = solo(hero), view = new GridView($('heroGrid'), hero), player = new Player($('heroPlay'), view);
+  const key = el('div', { class: 'keys', style: 'flex-direction:column;margin:0 0 14px' }); $('heroKey').append(key);
+  legend(key, [['background:var(--a0);border-radius:50%', 'Chấm tròn có chữ: agent'], ['border:2px dashed var(--a0)', 'Khung nét đứt cùng màu: đích của agent đó'], ['background:var(--block)', 'Ô sẫm: vật cản'], ['border:3px solid var(--alert);border-radius:50%', 'Vòng đỏ có dấu !: va chạm']]);
+  choices($('heroMode'), ['Mỗi agent tự đi đường ngắn nhất', 'Có phối hợp'], (i) => {
+    const paths = i ? best.paths : alone, cs = E.findConflicts(paths);
+    view.setPaths(paths); player.reset(cs.length ? when(cs[0]) : 0);
+    $('heroSay').className = 'say ' + (cs.length ? 'bad' : 'ok');
+    $('heroSay').textContent = cs.length ? `Tổng chi phí ${total(paths)}, nhưng có ${cs.length} va chạm: ${cs.slice(0, 2).map((c) => conflictText(hero.grid, c)).join('; ')}. Không dùng được.` : `Tổng chi phí ${total(paths)}, không va chạm. Chỉ trả thêm ${total(paths) - total(alone)} bước so với khi mỗi agent đi một mình.`;
+  });
+  new Player($('vcPlay'), new GridView($('vcGrid'), instance(['...', '...', '...'], [['a2', 'c2'], ['b1', 'b3']]), { max: 260 }), 1);
+  new Player($('ecPlay'), new GridView($('ecGrid'), instance(['....', '####'], [['a1', 'd1'], ['d1', 'a1']]), { max: 330 }), 1.5);
+
+  const ps = best.paths, mk = Math.max(...ps.map((p) => p.length - 1)), u = Math.min(56, 480 / mk), H = ps.length * 48 + 36;
+  const s = svg('svg', { viewBox: `0 0 640 ${H}`, width: 640, role: 'img', 'aria-label': 'Chi phí từng agent theo thời gian' });
+  ps.forEach((p, i) => {
+    const y = i * 48 + 6, n = p.length - 1; s.append(text(20, y + 25, L[i], { 'font-weight': 700, 'font-size': 16 }));
+    for (let t = 0; t < n; t++) {
+      const wait = p[t] === p[t + 1];
+      s.append(svg('rect', { x: 44 + t * u, y, width: u - 2, height: 36, rx: 4, opacity: wait ? 0.4 : 1, style: `fill:${agentColor(i)}` }), text(43 + (t + 0.5) * u, y + 23, wait ? 'chờ' : t + 1, { 'font-weight': 600, style: wait ? '' : 'fill:var(--on-agent)' }));
+    }
+    s.append(text(54 + n * u, y + 24, `${n} bước`, { 'text-anchor': 'start', 'font-weight': 600, 'font-size': 14 }));
+  });
+  s.append(text(44, H - 8, `Sum-of-costs = ${ps.map((p) => p.length - 1).join(' + ')} = ${total(ps)}.  Makespan = ${mk}.`, { 'text-anchor': 'start', 'font-size': 16, 'font-weight': 700 }));
+  $('costBars').append(el('div', { class: 'scroll' }, s));
+}
+{
+  const sup = (n) => [...String(n)].map((d) => '⁰¹²³⁴⁵⁶⁷⁸⁹'[d]).join('');
+  const draw = () => {
+    const k = Number($('kR').value), x0 = 190, w = 520, s = svg('svg', { viewBox: '0 0 760 150', width: 760, role: 'img', 'aria-label': `Số trạng thái với ${k} agent` });
+    $('kV').textContent = k;
+    for (let p = 0; p <= 18; p += 3) { const x = x0 + (w * p) / 18.1; s.append(svg('line', { x1: x, x2: x, y1: 8, y2: 116, style: 'stroke:var(--line)' }), text(x, 134, p ? `10${sup(p)}` : '1', { style: 'fill:var(--muted)' })); }
+    [['Gộp thành siêu agent', Math.log10(64) * k, 'var(--alert)'], ['Từng agent riêng lẻ', Math.log10(64 * k), 'var(--accent)']].forEach(([name, e, col], i) => s.append(text(0, 40 + i * 50, name, { 'text-anchor': 'start', 'font-size': 14.5 }), svg('rect', { x: x0, y: 22 + i * 50, width: (w * e) / 18.1, height: 26, rx: 4, style: `fill:${col}` })));
+    const exp = Math.floor(Math.log10(64) * k), big = k <= 3 ? (64 ** k).toLocaleString('vi-VN') : `khoảng ${(64 ** k / 10 ** exp).toFixed(1).replace('.', ',')} × 10${sup(exp)}`;
+    $('hard').replaceChildren(el('div', { class: 'scroll' }, s), el('p', { class: 'say' }, `${k} agent: gộp lại có 64${sup(k)}, tức ${big} cách đứng. Xét riêng từng agent thì chỉ có ${64 * k}. CBS khai thác đúng khoảng cách này.`));
+  };
+  $('kR').addEventListener('input', draw); draw();
+}
+
+/* ---------- 5: CBS walkthrough ---------- */
+{
+  const inst = instance(['....', '#...', '...#'], [['c1', 'b3'], ['b2', 'a3'], ['b3', 'a1']]), g = inst.grid, r = E.solve(inst), view = new GridView($('cbsGrid'), inst), player = new Player($('cbsPlay'), view);
+  let step = 0, sel = 0; legend($('treeKey'), TREE_KEY);
+  const render = () => { drawTree($('cbsTree'), g, r, { step, sel, onPick: pick }); prev.disabled = !step; next.disabled = step === r.events.length; };
+  const pick = (id) => { sel = id; const n = r.nodes[id], c = n.conflicts[0]; view.setPaths(n.paths); player.reset(c ? when(c) : 0); $('cbsTtl').textContent = `Đường đi tại node đang chọn, chi phí ${n.cost}`; render(); };
+  const go = (d) => {
+    step = Math.max(0, Math.min(r.events.length, step + d)); const e = r.events[step - 1], n = e && r.nodes[e.id];
+    let msg = 'Bắt đầu: mỗi agent tìm đường ngắn nhất, không quan tâm agent khác. Đó là node gốc.', cls = 'say';
+    if (e?.type === 'pop') { msg = `Lấy node rẻ nhất ra khỏi hàng đợi (chi phí ${n.cost}). ` + (n.conflicts.length ? `Còn va chạm: ${conflictText(g, n.conflicts[0])}.` : 'Không còn va chạm nào.'); if (n.conflicts.length) cls += ' bad'; }
+    if (e?.type === 'split') msg = `Tách thành ${e.kids.length} nhánh: ${e.kids.map((k) => `"${consText(g, r.nodes[k].added)}" (chi phí ${r.nodes[k].cost})`).join(' và ')}. Chỉ agent bị cấm phải tìm đường lại.`;
+    if (e?.type === 'goal') { msg = `Xong. Chi phí ${r.cost} là tối ưu, vì mọi node còn trong hàng đợi đều không rẻ hơn.`; cls += ' ok'; }
+    $('cbsSay').textContent = msg; $('cbsSay').className = cls; pick(e ? e.id : 0);
+  };
+  const btn = (name, d, cls = '') => el('button', { type: 'button', class: cls, onclick: () => go(d) }, name), prev = btn('Lùi', -1), next = btn('Bước tiếp', 1, 'go');
+  $('cbsBar').append(prev, next, btn('Về đầu', -99), btn('Tới lời giải', 99)); go(3);
+}
+
+/* ---------- 6: where M3 plugs in ---------- */
+$('loopFig').append(flow(940, 300, 'Vòng lặp CBS và điểm M3 chen vào',
+  [[10, 44, 150, 64, ['Hàng đợi', 'lấy node rẻ nhất']], [215, 44, 140, 64, ['Còn conflict?']], [410, 36, 190, 80, ['Chọn conflict để tách', 'prioritized conflicts'], 'm3'], [655, 44, 150, 64, ['Sinh 2 node con', 'tìm đường lại']], [215, 196, 140, 60, ['Lời giải tối ưu'], 'ok'], [410, 196, 190, 74, ['MDD', 'agent bị ép ở đâu?'], 'base']],
+  [['160,76 213,76'], ['355,76 408,76', 'còn', 382, 66], ['600,76 653,76'], ['285,108 285,194', 'hết', 295, 155, 'start'], ['730,44 730,24 85,24 85,42', 'đưa hai node con vào hàng đợi', 285, 17], ['505,196 505,120', 'độ rộng từng tầng', 515, 163, 'start']]));
+
+/* ---------- 7: MDD lab ---------- */
+{
+  const inst = instance(['...', '...', '...'], [['a1', 'c2']]), g = inst.grid, view = new GridView($('mddGrid'), inst, { max: 260, trails: false }), ban = new Set(); let stage = 2, c = 3;
+  view.dots[0].style.display = 'none';
+  const render = () => {
+    const table = E.constraintTable([...ban].map((k) => { const [v, t] = k.split('@').map(Number); return { agent: 0, type: 'v', v, t }; }), 0), M = E.buildMdd(g, inst.starts[0], inst.goals[0], c, table);
+    $('mddT').max = c; const t = Math.min(Number($('mddT').value), c); $('mddTv').textContent = `t=${t}`;
+    drawMdd($('mddFig'), g, M, 0, { ghosts: stage < 2, stage, banned: ban, level: t, onNode: (v, q) => { const k = `${v}@${q}`; if (!ban.delete(k)) ban.add(k); render(); } });
+    view.paint(stage ? M.levels[t] : M.forward[t], 'color-mix(in srgb, var(--a0) 40%, var(--surface))');
+    let ways = new Map([[inst.starts[0], 1]]);
+    for (const es of M.edges) { const n = new Map(); for (const [u, v] of es) n.set(v, (n.get(v) || 0) + (ways.get(u) || 0)); ways = n; }
+    const narrow = M.levels.flatMap((l, i) => (l.size === 1 && i > 0 && i < c ? [`${E.cellName(g, [...l][0])} lúc t=${i}`] : []));
+    $('mddSay').className = 'say' + (stage && M.empty ? ' bad' : '');
+    $('mddSay').textContent = stage === 0 ? 'Loang xuôi: từ a1, mỗi bước đánh dấu mọi ô có thể tới, kể cả đứng yên.'
+      : M.empty ? `Không còn đường nào có chi phí ${c}. ${c === 3 ? 'Agent buộc phải trả thêm: đây là điều xảy ra khi tách một cardinal conflict.' : ''}`
+      : stage === 1 ? 'Loại ngược: đi từ đích về, bỏ mọi ô (nét đứt) không kịp đến c2 đúng hạn.'
+      : `MDD chi phí ${c} chứa ${ways.get(inst.goals[0])} đường đi. ` + (narrow.length ? `Chỗ bắt buộc phải qua: ${narrow.join(', ')}.` : 'Ở giữa đường không có chỗ nào bắt buộc phải qua. Thử cấm một ô ở t=1 xem.');
+  };
+  $('mddT').addEventListener('input', render); $('mddReset').addEventListener('click', () => { ban.clear(); render(); });
+  $('mddCost').append(el('span', {}, 'Chi phí c'));
+  choices($('mddCost'), ['3 (ngắn nhất)', '4', '5'], (i) => { c = 3 + i; ban.clear(); render(); });
+  choices($('mddStage'), ['1. Loang xuôi', '2. Loại ngược', '3. MDD hoàn chỉnh'], (i) => { stage = i; render(); }, 2);
+}
+
+/* ---------- 8: the three conflict types ---------- */
+const sideConstraint = (c, agent) => (c.type === 'v' ? { agent, type: 'v', v: c.v, t: c.t } : agent === c.a ? { agent, type: 'e', u: c.u, v: c.v, t: c.t } : { agent, type: 'e', u: c.v, v: c.u, t: c.t });
+const childCards = (inst, paths, c) => [c.a, c.b].map((k) => {
+  const con = sideConstraint(c, k), a = paths[k].length - 1, b = E.planPath(inst.grid, inst.starts[k], inst.goals[k], E.constraintTable([con], k)).length - 1;
+  return el('div', { class: 'kid' }, el('div', {}, `Nhánh "${consText(inst.grid, con)}"`), el('b', { class: 'big' }, `${a} → ${b} `), el('span', { class: 'chip' + (b > a ? ' bad' : '') }, b > a ? `phải trả +${b - a}` : 'không tốn thêm'));
+});
+const KIND = { cardinal: 'Cardinal', semi: 'Semi-cardinal', non: 'Non-cardinal' };
+const rect = (k) => { const n = k + 2, id = (x, y) => String.fromCharCode(97 + x) + (y + 1); return instance(Array(n).fill('.'.repeat(n)), [[id(0, 1), id(n - 1, n - 2)], [id(1, 0), id(n - 2, n - 1)]]); };
+const conflictLab = (id, demo) => {
+  const cases = demo.map(([inst, say, routes]) => {
+    const ps = routes ? routes.map((r) => r.split(' ').map((n) => E.cellAt(inst.grid, n))) : solo(inst), M = soloMdds(inst, ps), c = E.findConflicts(ps)[0];
+    return { inst, say, ps, M, c, kind: KIND[E.classify(c, M[0], M[1])] };
+  });
+  choices($(id + 'Tabs'), cases.map((d) => d.kind), (i) => {
+    const { inst, say, ps, M, c } = cases[i];
+    const view = new GridView($(id + 'Grid'), inst, { max: 300 }); view.setPaths(ps); new Player($(id + 'Play'), view, when(c));
+    drawMdd($(id + 'A'), inst.grid, M[0], 0, { conflict: c }); drawMdd($(id + 'B'), inst.grid, M[1], 1, { conflict: c });
+    $(id + 'Kids').replaceChildren(...childCards(inst, ps, c)); $(id + 'Say').textContent = say;
+  });
+};
+conflictLab('pc', [
+  [instance(['#.#', '...', '#.#'], [['a2', 'c2'], ['b1', 'b3']]), 'Cardinal: cả hai tầng đều rộng 1. Nhánh nào cũng phải trả thêm, nên chi phí tăng ngay. Tách trước tiên.'],
+  [instance(['....', '....', '....'], [['a2', 'd2'], ['b1', 'c3']]), 'Semi-cardinal: chỉ tầng của A rộng 1. Một nhánh phải trả thêm, nhánh kia thì không. Tách thứ nhì.'],
+  [instance(['....', '....', '....'], [['d2', 'b1'], ['c1', 'a3']]), 'Non-cardinal: cả hai tầng đều rộng hơn 1. Nhánh nào cũng còn đường cùng giá, nên tách ra chỉ thêm node. Để sau cùng.'],
+]);
+const roomy = ['....', '....', '....'];
+conflictLab('ec8', [
+  [instance(roomy, [['a1', 'd1'], ['d1', 'a1']]), 'Cardinal: từ t=1 sang t=2, mỗi agent chỉ có 1 cạnh. Cấm cạnh đó của ai thì người đó phải trả thêm.', ['a1 b1 c1 d1', 'd1 c1 b1 a1']],
+  [instance(roomy, [['a1', 'd1'], ['d1', 'a2']]), 'Semi-cardinal: A chỉ có 1 cạnh, B có 3. Cấm A thì đắt lên, cấm B thì B đi cạnh khác cùng giá.', ['a1 b1 c1 d1', 'd1 c1 b1 a1 a2']],
+  [instance(roomy, [['a1', 'd2'], ['d1', 'a2']]), 'Non-cardinal: mỗi agent có 3 cạnh. Cấm ai thì người đó cũng còn đường cùng giá.', ['a1 b1 c1 d1 d2', 'd1 c1 b1 a1 a2']],
+]);
+
+/* ---------- 8b: one cardinal is enough ---------- */
+const mddPaths = (M) => M.edges.reduce((ps, es) => ps.flatMap((p) => es.filter((e) => e[0] === p.at(-1)).map((e) => [...p, e[1]])), [[...M.levels[0]]]);
+{
+  const inst = instance(['....', '....', '.#..', '#..#'], [['c4', 'b1'], ['a3', 'd1'], ['a2', 'd2']]), g = inst.grid, ps = solo(inst), M = soloMdds(inst, ps), cost = total(ps), best = E.solve(inst);
+  const roots = E.findConflicts(ps).map((c) => ({ c, kind: E.classify(c, M[c.a], M[c.b]) })), card = roots.find((r) => r.kind === 'cardinal').c;
+  // Every way to keep the current price: one shortest path per agent, the node's own paths first.
+  const ways = M.map(mddPaths).reduce((all, own) => all.flatMap((w) => own.map((p) => [...w, p])), [[]]), same = (w) => w.every((p, i) => p.join() === ps[i].join());
+  ways.sort((x, y) => same(y) - same(x));
+  const hits = ways.map((w) => E.findConflicts(w)), free = hits.filter((h) => !h.length).length, stuck = hits.filter((h) => h.some((c) => c.a === card.a && c.b === card.b && c.t === card.t)).length;
+  const view = new GridView($('ocGrid'), inst, { max: 300 }), player = new Player($('ocPlay'), view);
+  $('ocTtl').textContent = `Node giá ${cost} có ${roots.length} conflict. Đây là toàn bộ ${ways.length} cách đi cùng giá, thử xem có cách nào thoát không`;
+  choices($('ocTabs'), [...ways.map((_, i) => `Cách ${i + 1}`), `Trả thêm: giá ${best.cost}`], (i) => {
+    const paid = i === ways.length, paths = paid ? best.paths : ways[i], cs = E.findConflicts(paths), left = cs.find((c) => c.a === card.a && c.b === card.b);
+    view.setPaths(paths); player.reset(left ? when(left) : 0);
+    $('ocRows').replaceChildren(...roots.map(({ c, kind }) => { const now = cs.find((q) => q.a === c.a && q.b === c.b); return el('tr', {}, el('td', {}, el('b', {}, `${L[c.a]}-${L[c.b]}`)), el('td', {}, KIND[kind]), el('td', {}, el('span', { class: 'chip ' + (now ? 'bad' : 'ok') }, now ? `✕ ${conflictText(g, now)}` : '✓ hết va chạm'))); }));
+    $('ocSay').className = 'say ' + (paid ? 'ok' : 'bad');
+    $('ocSay').textContent = paid ? `Hết sạch va chạm, nhưng ${paths.flatMap((p, k) => (p.length > ps[k].length ? [`${L[k]} đi ${p.length - 1} bước thay vì ${ps[k].length - 1}`] : [])).join(', ')}. Giá ${cost} → ${best.cost}.`
+      : `Conflict khác có thể tự hết, còn ${L[card.a]}-${L[card.b]} thì không: nó còn trong ${stuck}/${ways.length} cách. Số cách thoát hết va chạm ở giá ${cost}: ${free}.`;
+  });
+}
+$('ocFig').append(flow(900, 210, 'Một cardinal là đủ để giá phải tăng',
+  [[5, 8, 235, 66, ['Muốn có lời giải', 'phải hết MỌI conflict']], [330, 8, 235, 66, ['Phải gỡ cả cardinal', 'không còn đường cùng giá để né'], 'm3'], [660, 72, 235, 66, ['Giá tăng ít nhất 1', 'tách theo thứ tự nào cũng vậy'], 'bad'], [5, 136, 235, 66, ['Gỡ conflict khác trước?', 'chỉ là thêm lệnh cấm']], [330, 136, 235, 66, ['Đường không thể ngắn lại', 'nên không ai bù được giá'], 'base']],
+  [['240,41 328,41'], ['240,169 328,169'], ['565,41 612,41 612,95 658,95'], ['565,169 612,169 612,115 658,115']]));
+
+/* ---------- 9: choosing a conflict ---------- */
+$('algoFig').append(flow(940, 226, 'Thuật toán chọn conflict',
+  [[5, 80, 170, 66, ['Conflict của node', 'mỗi cái: hai agent, ô, t']], [225, 80, 160, 66, ['Độ rộng tầng t', 'trong MDD hai agent'], 'base'], [470, 4, 200, 58, ['Cardinal', 'cả hai rộng 1'], 'm3'], [470, 84, 200, 58, ['Semi-cardinal', 'một bên rộng 1'], 'm3'], [470, 164, 200, 58, ['Non-cardinal', 'không bên nào'], 'm3'], [775, 80, 160, 66, ['Tách conflict này'], 'ok']],
+  [['175,113 223,113'], ['385,113 425,113 425,33 468,33'], ['385,113 468,113'], ['385,113 425,113 425,193 468,193'], ['670,33 855,33 855,78', 'có thì lấy ngay', 765, 25], ['670,113 773,113', 'nếu không', 721, 104], ['670,193 855,193 855,148', 'cuối cùng mới lấy', 765, 211]]));
+{
+  const inst = instance(['#....', '##...', '.....', '#...#', '#....'], [['b4', 'd2'], ['c5', 'e3'], ['d3', 'c3'], ['a3', 'b1']]);
+  const g = inst.grid, ps = solo(inst), M = soloMdds(inst, ps), cs = E.findConflicts(ps), player = new Player($('chPlay'), new GridView($('chGrid'), inst, { cell: 54, max: 320 }));
+  const base = E.solve(inst), pc = E.solve(inst, { pc: 1 }), why = { cardinal: `Đúng, đây là cái prioritized conflicts chọn: cả hai nhánh đều đắt lên. Bài này chỉ cần sinh ${pc.nodes.length} node, còn CBS gốc sinh ${base.nodes.length}.`, semi: 'Tạm được: một nhánh đắt lên, nhánh kia vẫn rẻ như cũ. Nhưng ở đây còn conflict tốt hơn.', non: 'Đây là conflict CBS gốc chọn vì nó xảy ra sớm nhất. Hai nhánh con vẫn rẻ như cũ: tốn thêm node mà không tiến thêm.' };
+  const show = (i) => {
+    const c = cs[i], kind = E.classify(c, M[c.a], M[c.b]); player.reset(when(c));
+    $('chCards').replaceChildren(...cs.map((q, j) => {
+      const w = (k) => (q.t > M[k].c ? 1 : q.type === 'v' ? M[k].levels[q.t].size : M[k].edges[q.t].length), box = el('div', { class: 'kid', style: 'margin-bottom:12px' + (j === i ? ';border-color:var(--accent);border-width:2px' : '') });
+      box.append(el('button', { type: 'button', 'aria-pressed': j === i, onclick: () => show(j) }, `Tách: ${conflictText(g, q)}`));
+      if (j === i) box.append(el('p', { style: 'margin:12px 0 0' }, `Tầng t=${q.t}: ${L[q.a]} rộng ${w(q.a)}, ${L[q.b]} rộng ${w(q.b)}. `, el('span', { class: 'chip' + (kind === 'cardinal' ? ' ok' : '') }, KIND[kind])), el('div', { class: 'kids' }, ...childCards(inst, ps, q)));
+      return box;
+    }));
+    $('chSay').textContent = why[kind]; $('chSay').className = 'say' + (kind === 'cardinal' ? ' ok' : '');
+  };
+  show(0);
+}
+
+/* ---------- 10: smaller tree ---------- */
+$('whyFig').append(flow(900, 210, 'Tách cardinal trước so với tách conflict khác trước',
+  [[5, 72, 190, 66, ['Node giá 18', 'có một cardinal']], [300, 8, 250, 66, ['Hai con vẫn 18', 'cardinal còn nguyên'], 'base'], [670, 8, 225, 66, ['Phải mở tiếp cả hai', 'rồi mới tách cardinal'], 'bad'], [300, 136, 250, 66, ['Hai con đều từ 19', 'giá thật lộ ra ngay'], 'm3'], [670, 136, 225, 66, ['Xong node 18 này', 'không đẻ thêm node 18'], 'ok']],
+  [['195,95 240,95 240,41 298,41', 'non trước', 236, 60, 'end'], ['195,115 240,115 240,169 298,169', 'cardinal trước', 236, 164, 'end'], ['550,41 668,41'], ['550,169 668,169']]));
+{
+  const inst = instance(['#....', '.#...', '#....', '..#..', '...#.'], [['e2', 'b4'], ['e4', 'b5'], ['e5', 'd1'], ['d3', 'e2']]); legend($('trKey'), [[`background:${FAKE};border:1.5px solid var(--accent)`, 'đã mở nhưng rẻ giả: không có lời giải ở giá này'], ...TREE_KEY]);
+  [{}, { pc: 1 }].forEach((o, i) => {
+    const r = E.solve(inst, o);
+    r.events.filter((e) => e.type === 'split').forEach((e) => { const n = r.nodes[e.id], M = n.paths.map((p, k) => E.buildMdd(inst.grid, inst.starts[k], inst.goals[k], p.length - 1, E.constraintTable(n.cons, k))); n.splitKind = E.classify(e.conflict, M[e.conflict.a], M[e.conflict.b]); });
+    drawTree($(`tr${i}`), inst.grid, r, { kinds: true, optimal: r.cost }); $(`trT${i}`).textContent = `${i ? 'Prioritized conflicts' : 'CBS gốc'}: mở ${r.expanded} node (${r.nodes.filter((n) => n.order && n.cost < r.cost).length} node rẻ giả), sinh ${r.nodes.length} node, lời giải ${r.cost}`;
+  });
+}
+
+/* ---------- 11: playground and statistics ---------- */
+{
+  const maps = [
+    ['Kho có kệ', instance(['.....', '...##', '.....', '.#.#.', '....#'], [['a3', 'c4'], ['a4', 'e4'], ['b1', 'a4'], ['c3', 'c3']])],
+    ['Lối hẹp', instance(['.#...', '.#...', '....#', '.....', '....#'], [['b4', 'c2'], ['c4', 'a1'], ['a3', 'a3'], ['c2', 'a5']])],
+    ['Gần như trống', instance(['.....', '.....', '.....', '.....', '..#.#'], [['b1', 'a4'], ['d1', 'a5'], ['e2', 'b4'], ['e3', 'c2']])],
+    ['Cắt chéo', rect(3)],
+  ];
+  choices($('plMaps'), maps.map((m) => m[0]), (i) => {
+    const inst = maps[i][1], rs = [E.solve(inst), E.solve(inst, { pc: 1 })], mx = Math.max(...rs.map((r) => r.expanded)), s = svg('svg', { viewBox: '0 0 470 100', width: 470, role: 'img', 'aria-label': `CBS gốc mở ${rs[0].expanded} node, prioritized conflicts mở ${rs[1].expanded} node` });
+    ['CBS gốc', 'Prioritized conflicts'].forEach((name, j) => {
+      const r = rs[j], y = 10 + j * 44, w = Math.max(5, (250 * r.expanded) / mx), bar = svg('g', {}, svg('rect', { x: 0, y: y - 6, width: 470, height: 40, style: 'fill:transparent' }), text(155, y + 19, name, { 'text-anchor': 'end', 'font-size': 14 }), svg('path', { d: `M165 ${y}h${w - 4}a4 4 0 0 1 4 4v20a4 4 0 0 1-4 4h-${w - 4}z`, style: `fill:var(--${j ? 'accent' : 'block'})` }), text(173 + w, y + 19, r.expanded, { 'text-anchor': 'start', 'font-size': 15, 'font-weight': 700 }));
+      tipOn(bar, `${name}: mở ${r.expanded} node, sinh ${r.nodes.length} node, chi phí ${r.cost}`); s.append(bar);
+    });
+    $('plBars').replaceChildren(el('div', { class: 'scroll' }, s));
+    const v = new GridView($('plGrid'), inst, { cell: 54, max: 320 }); v.setPaths(rs[1].paths); new Player($('plPlay'), v);
+    $('plSay').textContent = `Cả hai cách đều ra chi phí ${rs[1].cost}` + (rs[0].cost === rs[1].cost ? ': cải tiến chỉ làm nhanh hơn, không làm lời giải đắt hơn.' : '.');
+  });
+
+  // Offline run of this engine: 1000 random 5x5 instances, 4 agents, seed 20261222.
+  const parts = [[262, 'Ít node hơn', 'accent', 'bg'], [702, 'Bằng nhau', 'sunken', 'ink'], [36, 'Nhiều hơn', 'alert', 'surface']], s = svg('svg', { viewBox: '0 0 800 92', width: 800, role: 'img', 'aria-label': 'Ít node hơn 262 bài, bằng nhau 702 bài, nhiều hơn 36 bài' }); let x = 0;
+  parts.forEach(([n, name, fill, ink], i) => { const w = (796 * n) / 1000, last = i === 2, b = svg('g', {}, svg('rect', { x, y: 28, width: w - 2, height: 40, rx: 4, style: `fill:var(--${fill})` }), last ? '' : text(x + 12, 54, n, { 'text-anchor': 'start', 'font-size': 17, 'font-weight': 700, style: `fill:var(--${ink})` }), text(last ? x + w - 2 : x, 18, last ? `${name}: ${n}` : name, { 'text-anchor': last ? 'end' : 'start', 'font-size': 14, 'font-weight': 600 })); tipOn(b, `${name}: ${n} trên 1.000 bài`); s.append(b); x += w; });
+  $('statFig').append(s);
+}
+
+/* ---------- 12: symmetry ---------- */
+{
+  const inst = rect(3); new Player($('symPlay'), new GridView($('symGrid'), inst, { cell: 54, max: 320 }), when(E.findConflicts(solo(inst))[0]));
+  // Measured offline with this engine, limit 6000 expansions; null = stopped at the limit.
+  const S = { 'CBS gốc': [2, 7, 45, 622, null], 'Prioritized conflicts': [2, 6, 32, 344, null] }, x = (k) => 60 + (k - 1) * 82, y = (v) => 262 - (Math.log10(v) * 230) / 4;
+  const s = svg('svg', { viewBox: '0 0 470 312', width: 470, role: 'img', 'aria-label': 'Số node phải mở theo kích thước vùng giao, thang log' });
+  s.append(text(4, 14, 'Node phải mở (thang log)', { 'text-anchor': 'start' }), text(225, 306, 'Kích thước vùng giao'));
+  [1, 10, 100, 1000, 10000].forEach((v) => s.append(svg('line', { x1: 50, x2: 400, y1: y(v), y2: y(v), style: 'stroke:var(--line)' }), text(45, y(v) + 4, v.toLocaleString('vi-VN'), { 'text-anchor': 'end', 'font-size': 12, style: 'fill:var(--muted)' })));
+  [1, 2, 3, 4, 5].forEach((k) => s.append(text(x(k), 284, `${k}×${k}`, { style: 'fill:var(--muted)' })));
+  Object.entries(S).forEach(([name, vs], j) => {
+    const col = `var(--${j ? 'accent' : 'alert'})`, pts = vs.map((v, i) => [x(i + 1), y(v ?? 6000), v]);
+    s.append(svg('polyline', { points: pts.map((p) => `${p[0]},${p[1]}`).join(' '), fill: 'none', 'stroke-width': 2, style: `stroke:${col}` }));
+    pts.forEach(([px, py, v], i) => { const hit = svg('circle', { cx: px, cy: py, r: 14, style: 'fill:transparent' }); s.append(svg('circle', { cx: px, cy: py, r: 5, 'stroke-width': 2, style: `fill:${v ? col : 'var(--surface)'};stroke:${v ? 'var(--surface)' : col}` }), hit); tipOn(hit, `${name}, vùng ${i + 1}×${i + 1}: ${v ? `${v} node` : 'hơn 6.000 node, đã dừng'}`); });
+  });
+  s.append(text(x(4) - 12, y(622) - 10, 'CBS gốc', { 'text-anchor': 'end', 'font-weight': 700 }), text(x(4) + 12, y(344) + 16, 'Prioritized', { 'text-anchor': 'start', 'font-weight': 700 }), text(x(5), y(6000) - 12, 'hơn 6.000', { 'font-size': 12 }));
+  $('symFig').append(el('div', { class: 'scroll' }, s));
+  $('symTab').append(el('table', {}, el('thead', {}, el('tr', {}, el('th', {}, 'Node phải mở'), ...[1, 2, 3, 4, 5].map((k) => el('th', { class: 'num' }, `${k}×${k}`)))), el('tbody', {}, ...Object.entries(S).map(([n, v]) => el('tr', {}, el('td', {}, n), ...v.map((q) => el('td', { class: 'num' }, q ?? '> 6.000')))))));
+}
+
+/* ---------- 13: proofs ---------- */
+{
+  const card = (title, fig, claim, proof) => $('proofs').append(el('div', { class: 'lab' }, el('p', { class: 'ttl' }, title), el('div', { class: 'scroll' }, fig), el('p', { class: 'cap' }, claim), el('details', {}, el('summary', {}, 'Viết thành chứng minh'), ...proof.map((p) => el('p', {}, p)))));
+  const box = (h, label, ...k) => svg('svg', { viewBox: `0 0 400 ${h}`, width: 400, role: 'img', 'aria-label': label }, ...k);
+  const pill = (x, y, s, st, dash) => [svg('rect', { x: x - 32, y, width: 64, height: 36, rx: 7, 'stroke-width': 2, 'stroke-dasharray': dash, style: st }), text(x, y + 23, s, { class: 'm', 'font-weight': 600 })];
+  const left = { 'text-anchor': 'start' }, line = (x1, y1, x2, y2, col, dash) => svg('line', { x1, y1, x2, y2, 'stroke-width': 2.5, 'stroke-dasharray': dash, style: `stroke:${col}` });
+  card('1. MDD chứa đúng mọi đường chi phí c', box(180, 'Một ô được giữ lại khi vừa tới được từ start vừa kịp đến đích',
+    ...pill(42, 74, 'start', 'fill:var(--sunken);stroke:var(--line)'), ...pill(200, 74, 'v, t', 'fill:var(--accent-soft);stroke:var(--accent)'), ...pill(358, 74, 'đích', 'fill:var(--sunken);stroke:var(--line)'), line(74, 92, 168, 92, 'var(--a0)'), line(232, 92, 326, 92, 'var(--a0)'),
+    text(121, 62, 'loang xuôi:', {}), text(121, 80, 't bước', {}), text(279, 62, 'loại ngược:', {}), text(279, 80, 'c − t bước', {}), text(200, 150, 'Giữ v ở tầng t khi và chỉ khi cả hai đoạn đều có', { 'font-weight': 600 })),
+  'Đường nào có chi phí c cũng đi từ start tới v rồi từ v tới đích, và ngược lại.', ['Chiều thuận: lấy một đường π có chi phí c thỏa ràng buộc. Với mỗi t, π[t] tới được từ start sau t bước nên được loang xuôi đánh dấu, và tới đích sau c − t bước nên không bị loại ngược. Vậy π nằm trọn trong MDD.', 'Chiều ngược: mỗi đường đi từ tầng 0 tới tầng c trong MDD chỉ dùng cạnh thỏa ràng buộc và đến đích lúc c, nên là một đường hợp lệ có chi phí c.', 'Ghi chú: ở đây c là chi phí nhỏ nhất dưới ràng buộc hiện tại, nên không có đường nào đến đích sớm hơn rồi đứng yên.']);
+  card('2. Cardinal: nhánh nào cũng phải trả thêm', box(180, 'Cấm ô duy nhất của tầng thì MDD bị cắt đứt',
+    text(6, 16, 'Trước: mọi đường chi phí c đều qua b2', left), ...pill(60, 28, 'a2', 'fill:var(--sunken);stroke:var(--line)'), ...pill(200, 28, 'b2', 'fill:var(--door);stroke:var(--door)'), ...pill(340, 28, 'c2', 'fill:var(--sunken);stroke:var(--line)'), line(92, 46, 168, 46, 'var(--a0)'), line(232, 46, 308, 46, 'var(--a0)'),
+    text(6, 108, 'Sau khi cấm b2: không còn đường chi phí c', left), ...pill(60, 120, 'a2', 'fill:var(--sunken);stroke:var(--line)'), ...pill(200, 120, '✕ b2', 'fill:var(--alert-soft);stroke:var(--alert)', '5 4'), ...pill(340, 120, 'c2', 'fill:var(--sunken);stroke:var(--line)'), line(92, 138, 168, 138, 'var(--alert)', '4 5'), line(232, 138, 308, 138, 'var(--alert)', '4 5')),
+  'Tầng chỉ có một ô. Cấm ô đó thì sơ đồ đứt, chi phí mới ít nhất là c + 1.', ['Theo điều 1, MDD của agent i chứa đúng mọi đường có chi phí cᵢ. Nếu tầng t chỉ có ô v thì mọi đường đó đều qua v lúc t.', 'Thêm lệnh cấm (i, v, t) thì không còn đường nào có chi phí cᵢ. Chi phí là số nguyên và cᵢ là nhỏ nhất trước khi cấm, nên chi phí mới ≥ cᵢ + 1. Cardinal thì điều này đúng cho cả hai agent, nên cả hai node con đều đắt hơn node cha.']);
+  card('3. Tách conflict nào cũng không mất lời giải', box(190, 'Hai nhánh con phủ hết các lời giải của node cha',
+    svg('rect', { x: 5, y: 5, width: 390, height: 180, rx: 12, 'stroke-width': 2, style: 'fill:var(--sunken);stroke:var(--line)' }), svg('ellipse', { cx: 145, cy: 100, rx: 125, ry: 62, opacity: 0.35, style: 'fill:var(--a0)' }), svg('ellipse', { cx: 255, cy: 100, rx: 125, ry: 62, opacity: 0.35, style: 'fill:var(--a1)' }),
+    text(200, 26, 'Đường đi thỏa ràng buộc của node cha', { 'font-weight': 600 }), text(76, 96, 'A không ở'), text(76, 114, 'v lúc t'), text(324, 96, 'B không ở'), text(324, 114, 'v lúc t'), text(200, 105, 'cả hai không'), text(200, 178, 'Ngoài hai hình: A và B cùng ở v lúc t, đụng nhau', { 'font-size': 12.5 })),
+  'Không đụng nhau nghĩa là ít nhất một agent tránh v lúc t. Hai nhánh phủ hết.', ['Xét conflict (A, B, v, t) tại node N. Trong mọi lời giải thỏa ràng buộc của N, A và B không cùng ở v lúc t. Vậy lời giải đó thỏa "A cấm v lúc t" hoặc "B cấm v lúc t", tức là nằm trong ít nhất một node con. Edge conflict lập luận tương tự.', 'Lập luận đúng với bất kỳ conflict nào được chọn, nên đổi thứ tự chọn không làm mất lời giải.']);
+  card('4. Kết quả vẫn tối ưu', box(190, 'Mọi node còn trong hàng đợi có chi phí không nhỏ hơn node được lấy ra', ...[8, 9, 9, 10].flatMap((c, i) => { const y = 160 - (c - 6) * 26, first = !i; return [svg('rect', { x: 30 + i * 92, y, width: 72, height: (c - 6) * 26, rx: 5, style: `fill:var(--${first ? 'good' : 'block'})` }), text(66 + i * 92, y - 8, c, { 'font-weight': 700, 'font-size': 15 }), text(66 + i * 92, 180, first ? 'lấy ra' : 'còn chờ')]; }), text(110, 24, 'Lấy ra node chi phí 8, đã hết conflict', left)),
+  'Chi phí node là cận dưới cho mọi lời giải bên dưới nó. Node rẻ nhất đã hết conflict thì không ai rẻ hơn được. Các số trong hình là ví dụ.', ['Tại mỗi node, từng agent đi đường rẻ nhất thỏa ràng buộc, nên chi phí node ≤ chi phí mọi lời giải nằm dưới nó.', 'Theo điều 3, lời giải tối ưu luôn nằm dưới một node nào đó trong hàng đợi. Khi CBS lấy ra node rẻ nhất N đã hết conflict, chi phí N ≤ chi phí node đó ≤ chi phí tối ưu. N là lời giải hợp lệ, nên N tối ưu.', 'Prioritized conflicts chỉ đổi việc chọn conflict, không đổi cách xếp hàng đợi, nên chứng minh này giữ nguyên.']);
+}
+
+/* ---------- 15: quiz ---------- */
+[['Vì sao tầng rộng 1 trong MDD lại quan trọng?', 'Mọi đường có chi phí c đều phải qua ô đó. Cấm nó thì agent chắc chắn phải trả thêm.'],
+  ['Prioritized conflicts có làm lời giải khác đi không?', 'Chi phí thì không, vì tách conflict nào cũng không mất lời giải. Đường đi cụ thể có thể khác nếu có nhiều lời giải cùng chi phí tối ưu.'],
+  ['Vì sao tách cardinal trước lại tốt hơn?', 'Cả hai node con đều đắt hơn ngay. Các nhánh không dẫn tới lời giải tối ưu sớm vượt chi phí tối ưu và không phải mở nữa.'],
+  ['Nó có luôn mở ít node hơn CBS gốc không?', 'Không. Đây là quy tắc chọn, không phải bảo đảm. Trong 1.000 bài thử ở mục 11 có 36 bài nó mở nhiều node hơn.'],
+  ['Khi một agent nhận thêm lệnh cấm, phải dựng lại bao nhiêu MDD?', 'Chỉ một, của chính agent đó. Các agent khác có ràng buộc và chi phí không đổi nên dùng lại từ cache.'],
+  ['Trường hợp nào nó gần như không giúp được?', 'Rectangle symmetry ở mục 12: ở node gốc không có cardinal conflict, dù hai agent đằng nào cũng đụng nhau.'],
+].forEach(([q, a]) => $('quiz').append(el('details', {}, el('summary', {}, q), el('p', {}, a))));
+
+/* ---------- Section rail ---------- */
+{
+  const links = [...document.querySelectorAll('nav.rail a')], io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) links.forEach((l) => l.classList.toggle('on', l.hash === '#' + e.target.id)); }), { rootMargin: '-15% 0px -75% 0px' });
+  document.querySelectorAll('section').forEach((s) => io.observe(s));
+}
+</script>
+</body>
+</html>

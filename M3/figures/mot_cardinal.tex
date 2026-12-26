@@ -1,0 +1,16 @@
+% Three agents; the only cardinal conflict is A-C at c2, t=2.
+\begin{tikzpicture}
+  \begin{scope}[shift={(0,0)}, scale=0.9]
+    \mbaLuoi{4}{4}{1/2,0/3,3/3}
+    \draw[mba duong, mbaA] (1.84,-3.16) -- (1.84,-2.16) -- (1.84,-1.16) -- (0.84,-1.16) -- (0.84,-0.16);
+    \draw[mba duong, mbaB] (0.00,-2.00) -- (0.00,-1.00) -- (1.00,-1.00) -- (2.00,-1.00) -- (3.00,-1.00) -- (3.00,0.00);
+    \draw[mba duong, mbaC] (0.16,-0.84) -- (1.16,-0.84) -- (2.16,-0.84) -- (3.16,-0.84);
+    \node[mba dich=mbaA, fill=white] at (1,0) {A};
+    \node[mba dich=mbaB, fill=white] at (3,0) {B};
+    \node[mba dich=mbaC, fill=white] at (3,-1) {C};
+    \node[mba dau=mbaA] at (2,-3) {A};
+    \node[mba dau=mbaB] at (0,-2) {B};
+    \node[mba dau=mbaC] at (0,-1) {C};
+    \mbaVaCham{2}{-1}
+  \end{scope}
+\end{tikzpicture}%

@@ -1,0 +1,180 @@
+% Edge conflicts of the three types: count MDD edges between levels t and t+1.
+\begin{tikzpicture}
+  % Cardinal
+  \begin{scope}[shift={(0.67,0)}, scale=0.72]
+    \mbaLuoi{4}{3}{}
+    \draw[mba duong, mbaA] (-0.08,-0.08) -- (0.92,-0.08) -- (1.92,-0.08) -- (2.92,-0.08);
+    \draw[mba duong, mbaB] (3.08,0.08) -- (2.08,0.08) -- (1.08,0.08) -- (0.08,0.08);
+    \node[mba dich=mbaA, fill=white] at (3,0) {A};
+    \node[mba dich=mbaB, fill=white] at (0,0) {B};
+    \node[mba dau=mbaA] at (0,0) {A};
+    \node[mba dau=mbaB] at (3,0) {B};
+    \mbaVaCham{1.5}{-0.0}
+  \end{scope}
+  \node[font=\small\bfseries] at (1.75,1.35) {Cardinal};
+  \begin{scope}[shift={(0.05,-3.30)}]
+    \node[mba nut=mbaA] (A0a1) at (0.00,0.00) {a1};
+    \node[font=\tiny, text=black!60] at (0.00,0.95) {$t=0$};
+    \node[mba nut=mbaA] (A1b1) at (0.92,0.00) {b1};
+    \node[font=\tiny, text=black!60] at (0.92,0.95) {$t=1$};
+    \node[mba nut=mbaA] (A2c1) at (1.84,0.00) {c1};
+    \node[font=\tiny, text=black!60] at (1.84,0.95) {$t=2$};
+    \node[mba nut=mbaA] (A3d1) at (2.76,0.00) {d1};
+    \node[font=\tiny, text=black!60] at (2.76,0.95) {$t=3$};
+    \draw[mba canh] (A0a1) -- (A1b1);
+    \draw[mba canh ep=mbaA] (A1b1) -- (A2c1);
+    \draw[mba canh] (A2c1) -- (A3d1);
+    \node[font=\scriptsize\bfseries, text=mbaA, anchor=east] at (-0.3,0) {A};
+  \end{scope}
+  \node[font=\scriptsize, text=mbaA] at (1.43,-4.30) {1 cạnh};
+  \begin{scope}[shift={(0.05,-6.05)}]
+    \node[mba nut=mbaB] (B0d1) at (0.00,0.00) {d1};
+    \node[font=\tiny, text=black!60] at (0.00,0.95) {$t=0$};
+    \node[mba nut=mbaB] (B1c1) at (0.92,0.00) {c1};
+    \node[font=\tiny, text=black!60] at (0.92,0.95) {$t=1$};
+    \node[mba nut=mbaB] (B2b1) at (1.84,0.00) {b1};
+    \node[font=\tiny, text=black!60] at (1.84,0.95) {$t=2$};
+    \node[mba nut=mbaB] (B3a1) at (2.76,0.00) {a1};
+    \node[font=\tiny, text=black!60] at (2.76,0.95) {$t=3$};
+    \draw[mba canh] (B0d1) -- (B1c1);
+    \draw[mba canh ep=mbaB] (B1c1) -- (B2b1);
+    \draw[mba canh] (B2b1) -- (B3a1);
+    \node[font=\scriptsize\bfseries, text=mbaB, anchor=east] at (-0.3,0) {B};
+  \end{scope}
+  \node[font=\scriptsize, text=mbaB] at (1.43,-7.05) {1 cạnh};
+  \node[mba ct] (g0) at (1.75,-7.75) {node này: \textbf{6}};
+  \node[mba tang] (g00) at (0.70,-9.05) {\textbf{7} (đắt hơn)};
+  \draw[draw=black!60] (g0) -- node[font=\tiny, fill=white, inner sep=1pt] {cấm A} (g00);
+  \node[mba tang] (g01) at (2.80,-9.05) {\textbf{7} (đắt hơn)};
+  \draw[draw=black!60] (g0) -- node[font=\tiny, fill=white, inner sep=1pt] {cấm B} (g01);
+  % Semi-cardinal
+  \begin{scope}[shift={(6.02,0)}, scale=0.72]
+    \mbaLuoi{4}{3}{}
+    \draw[mba duong, mbaA] (-0.08,-0.08) -- (0.92,-0.08) -- (1.92,-0.08) -- (2.92,-0.08);
+    \draw[mba duong, mbaB] (3.08,0.08) -- (2.08,0.08) -- (1.08,0.08) -- (0.08,0.08) -- (0.08,-0.92);
+    \node[mba dich=mbaA, fill=white] at (3,0) {A};
+    \node[mba dich=mbaB, fill=white] at (0,-1) {B};
+    \node[mba dau=mbaA] at (0,0) {A};
+    \node[mba dau=mbaB] at (3,0) {B};
+    \mbaVaCham{1.5}{-0.0}
+  \end{scope}
+  \node[font=\small\bfseries] at (7.10,1.35) {Semi-cardinal};
+  \begin{scope}[shift={(5.40,-3.30)}]
+    \node[mba nut=mbaA] (A0a1) at (0.00,0.00) {a1};
+    \node[font=\tiny, text=black!60] at (0.00,0.95) {$t=0$};
+    \node[mba nut=mbaA] (A1b1) at (0.92,0.00) {b1};
+    \node[font=\tiny, text=black!60] at (0.92,0.95) {$t=1$};
+    \node[mba nut=mbaA] (A2c1) at (1.84,0.00) {c1};
+    \node[font=\tiny, text=black!60] at (1.84,0.95) {$t=2$};
+    \node[mba nut=mbaA] (A3d1) at (2.76,0.00) {d1};
+    \node[font=\tiny, text=black!60] at (2.76,0.95) {$t=3$};
+    \draw[mba canh] (A0a1) -- (A1b1);
+    \draw[mba canh ep=mbaA] (A1b1) -- (A2c1);
+    \draw[mba canh] (A2c1) -- (A3d1);
+    \node[font=\scriptsize\bfseries, text=mbaA, anchor=east] at (-0.3,0) {A};
+  \end{scope}
+  \node[font=\scriptsize, text=mbaA] at (6.78,-4.30) {1 cạnh};
+  \begin{scope}[shift={(5.40,-6.05)}]
+    \node[mba nut=mbaB] (B0d1) at (0.00,0.00) {d1};
+    \node[font=\tiny, text=black!60] at (0.00,0.95) {$t=0$};
+    \node[mba nut=mbaB] (B1c1) at (0.86,0.28) {c1};
+    \node[mba nut=mbaB] (B1d2) at (0.86,-0.28) {d2};
+    \node[font=\tiny, text=black!60] at (0.86,0.95) {$t=1$};
+    \node[mba nut=mbaB] (B2b1) at (1.72,0.28) {b1};
+    \node[mba nut=mbaB] (B2c2) at (1.72,-0.28) {c2};
+    \node[font=\tiny, text=black!60] at (1.72,0.95) {$t=2$};
+    \node[mba nut=mbaB] (B3a1) at (2.58,0.28) {a1};
+    \node[mba nut=mbaB] (B3b2) at (2.58,-0.28) {b2};
+    \node[font=\tiny, text=black!60] at (2.58,0.95) {$t=3$};
+    \node[mba nut=mbaB] (B4a2) at (3.44,0.00) {a2};
+    \node[font=\tiny, text=black!60] at (3.44,0.95) {$t=4$};
+    \draw[mba canh] (B0d1) -- (B1d2);
+    \draw[mba canh] (B0d1) -- (B1c1);
+    \draw[mba canh, draw=mbaB, line width=1.1pt] (B1d2) -- (B2c2);
+    \draw[mba canh, draw=mbaB, line width=1.1pt] (B1c1) -- (B2c2);
+    \draw[mba canh, draw=mbaB, line width=1.1pt] (B1c1) -- (B2b1);
+    \draw[mba canh] (B2c2) -- (B3b2);
+    \draw[mba canh] (B2b1) -- (B3b2);
+    \draw[mba canh] (B2b1) -- (B3a1);
+    \draw[mba canh] (B3b2) -- (B4a2);
+    \draw[mba canh] (B3a1) -- (B4a2);
+    \node[font=\scriptsize\bfseries, text=mbaB, anchor=east] at (-0.3,0) {B};
+  \end{scope}
+  \node[font=\scriptsize, text=mbaB] at (6.69,-7.05) {3 cạnh};
+  \node[mba ct] (g1) at (7.10,-7.75) {node này: \textbf{7}};
+  \node[mba tang] (g10) at (6.05,-9.05) {\textbf{8} (đắt hơn)};
+  \draw[draw=black!60] (g1) -- node[font=\tiny, fill=white, inner sep=1pt] {cấm A} (g10);
+  \node[mba ct] (g11) at (8.15,-9.05) {\textbf{7} (như cũ)};
+  \draw[draw=black!60] (g1) -- node[font=\tiny, fill=white, inner sep=1pt] {cấm B} (g11);
+  % Non-cardinal
+  \begin{scope}[shift={(11.37,0)}, scale=0.72]
+    \mbaLuoi{4}{3}{}
+    \draw[mba duong, mbaA] (-0.08,-0.08) -- (0.92,-0.08) -- (1.92,-0.08) -- (2.92,-0.08) -- (2.92,-1.08);
+    \draw[mba duong, mbaB] (3.08,0.08) -- (2.08,0.08) -- (1.08,0.08) -- (0.08,0.08) -- (0.08,-0.92);
+    \node[mba dich=mbaA, fill=white] at (3,-1) {A};
+    \node[mba dich=mbaB, fill=white] at (0,-1) {B};
+    \node[mba dau=mbaA] at (0,0) {A};
+    \node[mba dau=mbaB] at (3,0) {B};
+    \mbaVaCham{1.5}{-0.0}
+  \end{scope}
+  \node[font=\small\bfseries] at (12.45,1.35) {Non-cardinal};
+  \begin{scope}[shift={(10.75,-3.30)}]
+    \node[mba nut=mbaA] (A0a1) at (0.00,0.00) {a1};
+    \node[font=\tiny, text=black!60] at (0.00,0.95) {$t=0$};
+    \node[mba nut=mbaA] (A1b1) at (0.86,0.28) {b1};
+    \node[mba nut=mbaA] (A1a2) at (0.86,-0.28) {a2};
+    \node[font=\tiny, text=black!60] at (0.86,0.95) {$t=1$};
+    \node[mba nut=mbaA] (A2c1) at (1.72,0.28) {c1};
+    \node[mba nut=mbaA] (A2b2) at (1.72,-0.28) {b2};
+    \node[font=\tiny, text=black!60] at (1.72,0.95) {$t=2$};
+    \node[mba nut=mbaA] (A3d1) at (2.58,0.28) {d1};
+    \node[mba nut=mbaA] (A3c2) at (2.58,-0.28) {c2};
+    \node[font=\tiny, text=black!60] at (2.58,0.95) {$t=3$};
+    \node[mba nut=mbaA] (A4d2) at (3.44,0.00) {d2};
+    \node[font=\tiny, text=black!60] at (3.44,0.95) {$t=4$};
+    \draw[mba canh] (A0a1) -- (A1b1);
+    \draw[mba canh] (A0a1) -- (A1a2);
+    \draw[mba canh, draw=mbaA, line width=1.1pt] (A1b1) -- (A2c1);
+    \draw[mba canh, draw=mbaA, line width=1.1pt] (A1b1) -- (A2b2);
+    \draw[mba canh, draw=mbaA, line width=1.1pt] (A1a2) -- (A2b2);
+    \draw[mba canh] (A2c1) -- (A3d1);
+    \draw[mba canh] (A2c1) -- (A3c2);
+    \draw[mba canh] (A2b2) -- (A3c2);
+    \draw[mba canh] (A3d1) -- (A4d2);
+    \draw[mba canh] (A3c2) -- (A4d2);
+    \node[font=\scriptsize\bfseries, text=mbaA, anchor=east] at (-0.3,0) {A};
+  \end{scope}
+  \node[font=\scriptsize, text=mbaA] at (12.04,-4.30) {3 cạnh};
+  \begin{scope}[shift={(10.75,-6.05)}]
+    \node[mba nut=mbaB] (B0d1) at (0.00,0.00) {d1};
+    \node[font=\tiny, text=black!60] at (0.00,0.95) {$t=0$};
+    \node[mba nut=mbaB] (B1c1) at (0.86,0.28) {c1};
+    \node[mba nut=mbaB] (B1d2) at (0.86,-0.28) {d2};
+    \node[font=\tiny, text=black!60] at (0.86,0.95) {$t=1$};
+    \node[mba nut=mbaB] (B2b1) at (1.72,0.28) {b1};
+    \node[mba nut=mbaB] (B2c2) at (1.72,-0.28) {c2};
+    \node[font=\tiny, text=black!60] at (1.72,0.95) {$t=2$};
+    \node[mba nut=mbaB] (B3a1) at (2.58,0.28) {a1};
+    \node[mba nut=mbaB] (B3b2) at (2.58,-0.28) {b2};
+    \node[font=\tiny, text=black!60] at (2.58,0.95) {$t=3$};
+    \node[mba nut=mbaB] (B4a2) at (3.44,0.00) {a2};
+    \node[font=\tiny, text=black!60] at (3.44,0.95) {$t=4$};
+    \draw[mba canh] (B0d1) -- (B1d2);
+    \draw[mba canh] (B0d1) -- (B1c1);
+    \draw[mba canh, draw=mbaB, line width=1.1pt] (B1d2) -- (B2c2);
+    \draw[mba canh, draw=mbaB, line width=1.1pt] (B1c1) -- (B2c2);
+    \draw[mba canh, draw=mbaB, line width=1.1pt] (B1c1) -- (B2b1);
+    \draw[mba canh] (B2c2) -- (B3b2);
+    \draw[mba canh] (B2b1) -- (B3b2);
+    \draw[mba canh] (B2b1) -- (B3a1);
+    \draw[mba canh] (B3b2) -- (B4a2);
+    \draw[mba canh] (B3a1) -- (B4a2);
+    \node[font=\scriptsize\bfseries, text=mbaB, anchor=east] at (-0.3,0) {B};
+  \end{scope}
+  \node[font=\scriptsize, text=mbaB] at (12.04,-7.05) {3 cạnh};
+  \node[mba ct] (g2) at (12.45,-7.75) {node này: \textbf{8}};
+  \node[mba ct] (g20) at (11.40,-9.05) {\textbf{8} (như cũ)};
+  \draw[draw=black!60] (g2) -- node[font=\tiny, fill=white, inner sep=1pt] {cấm A} (g20);
+  \node[mba ct] (g21) at (13.50,-9.05) {\textbf{8} (như cũ)};
+  \draw[draw=black!60] (g2) -- node[font=\tiny, fill=white, inner sep=1pt] {cấm B} (g21);
+\end{tikzpicture}%
