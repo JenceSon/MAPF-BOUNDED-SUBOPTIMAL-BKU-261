@@ -4,8 +4,10 @@ import sys
 import pandas as pd
 import pytest
 
-from M4.plots import make_figures, plot_by_w, plot_nodes, plot_runtime, plot_success, plot_suboptimality
+from M4.plots import (TEXTS, draw_figures, make_figures, plot_by_w, plot_maps, plot_nodes, plot_runtime,
+                      plot_success, plot_suboptimality)
 from M4.stats import load_runs, summarise
+from .helpers import make_data_dir
 from .test_stats import run_row, runs_file
 
 
@@ -323,3 +325,213 @@ def test_the_command_writes_the_figures(folder):
     assert done.returncode == 0, done.stderr
     assert (folder / "figures" / "success_rate.png").stat().st_size > 1000
     assert done.stderr == ""
+
+
+# ---- the language of the labels
+
+def title_of(figure):
+    """The title above the panels, on one line."""
+    return " ".join(figure._suptitle.get_text().split())
+
+
+def labels_of(axes):
+    return axes.get_xlabel(), axes.get_ylabel()
+
+
+def test_labels_are_in_english_unless_another_language_is_asked_for(folder):
+    figure = plot_success(tables(folder)[1], SETTINGS)
+
+    assert labels_of(figure.axes[0]) == ("Agents", "Solved")
+    assert title_of(figure) == "Share of scenarios solved within the time limit (2 scenarios per point)"
+
+
+def test_every_figure_can_be_labelled_in_vietnamese(folder):
+    runs, summary = tables(folder)
+
+    success = plot_success(summary, SETTINGS, language="vi")
+    assert labels_of(success.axes[0]) == ("Số agent", "Giải được")
+    assert title_of(success) == "Tỉ lệ scenario giải được trong giới hạn thời gian (2 scenario mỗi điểm)"
+
+    runtime = plot_runtime(summary, SETTINGS, time_limit=60, language="vi")
+    assert labels_of(runtime.axes[0]) == ("Số agent (thang log)", "Giây (thang log)")
+    assert "giới hạn 60 giây" in [text.get_text() for text in runtime.axes[0].texts]
+    assert title_of(runtime).startswith("Trung vị thời gian giải")
+
+    cost = plot_suboptimality(summary, SETTINGS, language="vi")
+    assert labels_of(cost.axes[0]) == ("Số agent", "Sum-of-costs / cận dưới")
+    assert title_of(cost).startswith("Trung bình sum-of-costs / cận dưới")
+
+    by_w = plot_by_w(runs, SETTINGS, language="vi")
+    assert (by_w.axes[0].get_ylabel(), by_w.axes[2].get_ylabel()) == ("Giải được", "Sum-of-costs / cận dưới")
+    assert "cận: w" in [text.get_text() for text in by_w.axes[2].texts]
+    assert title_of(by_w).startswith("Ảnh hưởng của hệ số w")
+
+
+def test_the_nodes_figure_can_be_labelled_in_vietnamese(tmp_path):
+    runs_file(tmp_path, [run_row("A", 1, soc=10, lb=10, hl_expanded=4)])
+
+    figure = plot_nodes(tables(tmp_path)[1], ["A"], language="vi")
+
+    assert labels_of(figure.axes[0]) == ("Số agent", "Số node CT được mở rộng (thang log)")
+    assert title_of(figure).startswith("Số node của cây ràng buộc được mở rộng")
+
+
+def test_every_text_exists_in_every_language():
+    assert set(TEXTS) == {"en", "vi"}
+    assert TEXTS["en"].keys() == TEXTS["vi"].keys()
+    for key in TEXTS["en"]:   # a text with a gap to fill in has the same gaps in both languages
+        assert TEXTS["en"][key].count("{") == TEXTS["vi"][key].count("{"), key
+
+
+def test_the_language_reaches_every_figure(folder):
+    runs, summary = tables(folder)
+
+    figures = draw_figures(runs, summary, SETTINGS, language="vi")
+
+    drawn = {name: figure for name, figure in figures.items() if figure is not None}
+    assert set(drawn) == {"success_rate", "runtime", "suboptimality", "by_w"}
+    for name, figure in drawn.items():
+        assert not title_of(figure).isascii(), name   # every Vietnamese title has accented letters
+
+
+def test_an_unknown_language_is_refused(folder):
+    with pytest.raises(ValueError, match="de"):
+        make_figures(folder, language="de")
+
+
+def test_the_command_takes_the_language(folder):
+    def command(language):
+        return subprocess.run([sys.executable, "-m", "M4.plots", str(folder), "--language", language],
+                              capture_output=True, text=True)
+
+    assert command("vi").returncode == 0
+    assert (folder / "figures" / "success_rate.png").stat().st_size > 1000
+    refused = command("de")
+    assert refused.returncode == 2 and "de" in refused.stderr
+
+
+# ---- the maps
+
+def test_maps_figure_has_a_panel_per_map_that_shows_its_obstacles():
+    figure = plot_maps({"lanes": ["..@", "...", "..."], "wall": ["@@@@", "...."]})
+
+    lanes, wall = figure.axes
+    assert lanes.get_title(loc="left") == "lanes · 3×3 · 11% obstacles"   # width × height
+    assert wall.get_title(loc="left") == "wall · 4×2 · 50% obstacles"
+    cells = lanes.images[0].get_array()
+    assert cells.shape == (3, 3)
+    assert cells[0][2] == 1 and cells.sum() == 1   # the one blocked cell, and no other
+    assert wall.images[0].get_array().tolist() == [[1, 1, 1, 1], [0, 0, 0, 0]]
+    assert lanes.get_aspect() == 1.0               # cells are drawn square
+
+
+def test_maps_figure_can_be_labelled_in_vietnamese():
+    figure = plot_maps({"wall": ["@@@@", "...."]}, language="vi")
+
+    assert figure.axes[0].get_title(loc="left") == "wall · 4×2 · 50% vật cản"
+    assert not title_of(figure).isascii()
+
+
+def test_make_figures_draws_the_maps_whose_files_are_in_the_data_folder(tmp_path):
+    data_dir = make_data_dir(tmp_path)   # holds the map "lanes"
+    runs_file(tmp_path, [run_row("CBS", 1, soc=10, lb=10, map_name="lanes")])
+
+    written = make_figures(tmp_path, tag="t", data_dir=data_dir)
+
+    assert {"t_maps.png", "t_maps.pdf"} <= {path.name for path in written}
+
+
+# ---- tick labels and the size of the text
+
+def drawn_labels(axes):
+    """The x tick labels that are shown, as (text, left edge, right edge) on the page."""
+    axes.figure.draw_without_rendering()   # settles the final layout
+    shown = [label for label in axes.get_xticklabels() if label.get_text()]
+    return [(label.get_text(), label.get_window_extent().x0, label.get_window_extent().x1) for label in shown]
+
+
+CLOSE_COUNTS = [10, 15, 20, 25, 30, 40, 50, 60, 80, 100, 120]   # as in the main experiment: the first five sit close
+
+
+@pytest.fixture
+def close_counts(tmp_path):
+    """Three maps, as in the main experiment: its panels are the narrowest that are drawn."""
+    rows = []
+    for map_name in ("a", "b", "c"):
+        rows += rows_for("A", "x:solve", "", map_name, {agents: [(OK, 1.0, 10, 10)] for agents in CLOSE_COUNTS})
+    runs_file(tmp_path, rows)
+    return tables(tmp_path)[1]
+
+
+@pytest.mark.parametrize("text_scale", [1.0, 1.5])
+def test_agent_labels_do_not_run_into_each_other(close_counts, text_scale):
+    for figure in (plot_success(close_counts, ["A"], text_scale=text_scale),
+                   plot_runtime(close_counts, ["A"], time_limit=60, text_scale=text_scale),
+                   plot_suboptimality(close_counts, ["A"], text_scale=text_scale)):
+        for axes in figure.axes:
+            labels = drawn_labels(axes)
+            for (_, _, right), (text, left, _) in zip(labels, labels[1:]):
+                assert left - right >= 3, (text, labels)       # a clear gap (3 pixels) to the label before it
+            assert list(axes.get_xticks()) == CLOSE_COUNTS     # every agent count keeps its tick
+            assert (labels[0][0], labels[-1][0]) == ("10", "120")   # both ends of the axis are labelled
+            assert len(labels) >= 5                            # and labels are dropped only where they collide
+
+
+def test_labels_that_have_room_are_all_shown(folder):
+    figure = plot_success(tables(folder)[1], SETTINGS)
+
+    assert [text for text, _, _ in drawn_labels(figure.axes[0])] == ["10", "20"]
+
+
+def test_text_can_be_drawn_larger_for_slides(folder):
+    summary = tables(folder)[1]
+    normal, large = plot_success(summary, SETTINGS), plot_success(summary, SETTINGS, text_scale=2)
+
+    # The same font sizes on a figure half as wide and half as high: in the
+    # picture the text is twice as large.
+    assert large.get_figwidth() == pytest.approx(normal.get_figwidth() / 2)
+    assert large.get_figheight() == pytest.approx(normal.get_figheight() / 2)
+    assert large.axes[0].xaxis.label.get_fontsize() == normal.axes[0].xaxis.label.get_fontsize()
+
+
+def test_the_text_scale_reaches_every_figure(folder):
+    runs, summary = tables(folder)
+    normal = draw_figures(runs, summary, SETTINGS)
+    large = draw_figures(runs, summary, SETTINGS, text_scale=2)
+
+    for name in ("success_rate", "runtime", "suboptimality", "by_w"):
+        assert large[name].get_figwidth() == pytest.approx(normal[name].get_figwidth() / 2), name
+
+
+def test_larger_text_keeps_the_pixels_of_the_picture(folder):
+    from PIL import Image   # comes with matplotlib
+
+    make_figures(folder, tag="normal")
+    make_figures(folder, tag="large", text_scale=2)
+
+    sizes = [Image.open(folder / "figures" / f"{tag}_success_rate.png").size for tag in ("normal", "large")]
+    assert sizes[1] == pytest.approx(sizes[0], abs=2)   # as sharp on a slide as the normal figure
+
+
+def test_a_text_scale_of_zero_or_less_is_refused(folder):
+    with pytest.raises(ValueError, match="text scale"):
+        make_figures(folder, text_scale=0)
+
+
+def test_the_command_takes_the_text_scale(folder):
+    done = subprocess.run([sys.executable, "-m", "M4.plots", str(folder), "--text-scale", "1.5"],
+                          capture_output=True, text=True)
+
+    assert done.returncode == 0, done.stderr
+    assert (folder / "figures" / "success_rate.png").stat().st_size > 1000
+
+
+def test_the_bound_is_named_at_its_high_end_away_from_the_costs(folder):
+    # Costs lie just above 1, where the bound line starts. Its name goes to the
+    # other end of the line, where nothing else is drawn.
+    figure = plot_by_w(tables(folder)[0], SETTINGS)
+
+    name = [text for text in figure.axes[2].texts if text.get_text() == "bound: w"][0]
+    assert tuple(name.xy) == (1.2, 1.2)
+    assert name.get_horizontalalignment() == "right"   # the text ends before the end of the line
+
