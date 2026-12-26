@@ -98,15 +98,15 @@ thêm node $(s_i,0)$ với số conflict $\mathrm{vertex}(s_i,0)$;\quad ngưỡn
 \While{OPEN khác rỗng}{
   $f_{\min}\gets$ $f$ nhỏ nhất trong OPEN\;
   \If{$w\cdot f_{\min}>$ ngưỡng}{ngưỡng $\gets w\cdot f_{\min}$; chuyển các node có $f\le$ ngưỡng từ WAIT sang FOCAL\;}
-  $x\gets$ node đầu FOCAL; lấy $x$ khỏi FOCAL\;
+  $x\gets$ node đầu FOCAL, ứng với trạng thái $(u,t)$; lấy $x$ khỏi FOCAL\;
   \lIf{$x$ là node ``dừng ở đích''}{\Return (path tới $x$, đã bỏ bước chờ thừa; $f_{\min}$)}
   đóng $x$ (lấy $x$ khỏi OPEN)\;
-  \lIf{$x.t+1>H$}{\textbf{continue}}
-  \ForEach{$v\in\{x.v\}\cup\mathrm{kề}(x.v)$}{
-    \If{$\langle a_i,v,x.t+1\rangle\notin\mathcal{C}_i$ \textbf{và} $\langle a_i,(x.v,v),x.t\rangle\notin\mathcal{C}_i$}{
-      $c\gets x.\mathit{conflicts}+\mathrm{move}(x.v,v,x.t)$\;
-      thêm node $(v,x.t+1)$ với số conflict $c$ vào OPEN, và vào FOCAL hoặc WAIT tùy theo $f$\;
-      \If{$v=g_i$ \textbf{và} $x.t+1\ge t_{\mathrm{stop}}$}{thêm node ``dừng ở đích'' với $f=x.t+1$ và số conflict $c+\mathrm{future}(g_i,x.t+1)$\;}
+  \lIf{$t+1>H$}{\textbf{continue}}
+  \ForEach{$v\in\{u\}\cup\mathrm{kề}(u)$}{
+    \If{$\langle a_i,v,t+1\rangle\notin\mathcal{C}_i$ \textbf{và} $\langle a_i,(u,v),t\rangle\notin\mathcal{C}_i$}{
+      $c\gets$ số conflict của $x$ cộng $\mathrm{move}(u,v,t)$\;
+      thêm node $(v,t+1)$ với số conflict $c$ vào OPEN, và vào FOCAL hoặc WAIT tùy theo $f$\;
+      \If{$v=g_i$ \textbf{và} $t+1\ge t_{\mathrm{stop}}$}{thêm node ``dừng ở đích'' với $f=t+1$ và số conflict $c+\mathrm{future}(g_i,t+1)$\;}
     }
   }
 }

@@ -65,14 +65,14 @@ Phần này chứng minh chuỗi bất đẳng thức bên phải. Lập luận 
 
 \begin{lemma}[Cận dưới của từng agent]
 \label{m2:lem:lb}
-Với mọi node $N$ được sinh ra và mọi agent $a_i$, ta có $N.\mathit{lb}_i\le C_i^*(N)$. Hơn nữa, nếu $N'$ là node con của $N$ thì $N'.\mathit{lb}\ge N.\mathit{lb}$.
+Với mọi node $N$ được sinh ra và mọi agent $a_i$, ta có $\mathit{lb}_i(N)\le C_i^*(N)$. Hơn nữa, nếu $N'$ là node con của $N$ thì $\mathit{lb}(N')\ge \mathit{lb}(N)$.
 \end{lemma}
 \begin{proof}
-Quy nạp theo độ sâu. Ở node gốc, $\mathit{lb}_i$ là $f_{\min}$ do tầng thấp trả về, nên $\mathit{lb}_i\le C_i^*$ theo Bổ đề~\ref{m2:lem:low-level}. Giả sử $N'$ là node con của $N$, sinh ra bằng cách thêm một constraint cho $a_i$ và lập lại path cho $a_i$. Tập constraint của $a_i$ trong $N'$ chứa tập constraint của $a_i$ trong $N$, nên mọi path thỏa các constraint ở $N'$ cũng thỏa các constraint ở $N$, và $C_i^*(N')\ge C_i^*(N)\ge N.\mathit{lb}_i$. Tầng thấp cho $f_{\min}\le C_i^*(N')$. Vậy
+Quy nạp theo độ sâu. Ở node gốc, $\mathit{lb}_i$ là $f_{\min}$ do tầng thấp trả về, nên $\mathit{lb}_i\le C_i^*$ theo Bổ đề~\ref{m2:lem:low-level}. Giả sử $N'$ là node con của $N$, sinh ra bằng cách thêm một constraint cho $a_i$ và lập lại path cho $a_i$. Tập constraint của $a_i$ trong $N'$ chứa tập constraint của $a_i$ trong $N$, nên mọi path thỏa các constraint ở $N'$ cũng thỏa các constraint ở $N$, và $C_i^*(N')\ge C_i^*(N)\ge \mathit{lb}_i(N)$. Tầng thấp cho $f_{\min}\le C_i^*(N')$. Vậy
 \[
-  N'.\mathit{lb}_i=\max\bigl(f_{\min},N.\mathit{lb}_i\bigr)\le C_i^*(N').
+  \mathit{lb}_i(N')=\max\bigl(f_{\min},\mathit{lb}_i(N)\bigr)\le C_i^*(N').
 \]
-Với $j\ne i$, constraint của $a_j$ không đổi và $N'.\mathit{lb}_j=N.\mathit{lb}_j$. Phép lấy max cho $N'.\mathit{lb}_i\ge N.\mathit{lb}_i$, nên $N'.\mathit{lb}\ge N.\mathit{lb}$.
+Với $j\ne i$, constraint của $a_j$ không đổi và $\mathit{lb}_j(N')=\mathit{lb}_j(N)$. Phép lấy max cho $\mathit{lb}_i(N')\ge \mathit{lb}_i(N)$, nên $\mathit{lb}(N')\ge \mathit{lb}(N)$.
 \end{proof}
 
 Cộng các cận dưới của từng agent, ta được hai bất biến cho mỗi node.
@@ -81,24 +81,24 @@ Cộng các cận dưới của từng agent, ta được hai bất biến cho m
 \label{m2:lem:bat-bien}
 Với mọi node $N$ được sinh ra:
 \begin{enumerate}[nosep,label=(B\arabic*)]
-  \item $N.\mathit{cost}\le w\cdot N.\mathit{lb}$;
-  \item $N.\mathit{lb}\le c(\Pi)$ với mọi $\Pi\in\mathrm{Sol}(N)$.
+  \item $\mathit{cost}(N)\le w\cdot \mathit{lb}(N)$;
+  \item $\mathit{lb}(N)\le c(\Pi)$ với mọi $\Pi\in\mathrm{Sol}(N)$.
 \end{enumerate}
 \end{lemma}
 \begin{proof}
-(B2). Lấy $\Pi\in\mathrm{Sol}(N)$. Path $\pi_i$ của $a_i$ trong $\Pi$ thỏa các constraint của $a_i$ trong $N$, nên $c(\pi_i)\ge C_i^*(N)\ge N.\mathit{lb}_i$ theo Bổ đề~\ref{m2:lem:lb}. Cộng theo mọi agent được $c(\Pi)\ge N.\mathit{lb}$.
+(B2). Lấy $\Pi\in\mathrm{Sol}(N)$. Path $\pi_i$ của $a_i$ trong $\Pi$ thỏa các constraint của $a_i$ trong $N$, nên $c(\pi_i)\ge C_i^*(N)\ge \mathit{lb}_i(N)$ theo Bổ đề~\ref{m2:lem:lb}. Cộng theo mọi agent được $c(\Pi)\ge \mathit{lb}(N)$.
 
-(B1). Xét agent $a_i$, và gọi $M$ là node nơi path hiện tại của $a_i$ trong $N$ được tính ra: $M$ là node gốc, hoặc là tổ tiên gần nhất của $N$, có thể chính là $N$, nhận một constraint mới cho $a_i$. Giữa $M$ và $N$, mỗi node con chỉ thêm constraint và lập lại path cho một agent khác $a_i$. Vì vậy constraint, path và $\mathit{lb}_i$ của $a_i$ ở $N$ giống hệt ở $M$. Tại $M$, tầng thấp trả về path $\pi_i$ cùng $f_{\min}$ với $c(\pi_i)\le w\cdot f_{\min}$ (Bổ đề~\ref{m2:lem:low-level}), và $M.\mathit{lb}_i\ge f_{\min}$ theo cách gán. Do đó $c(\pi_i)\le w\cdot M.\mathit{lb}_i=w\cdot N.\mathit{lb}_i$. Cộng theo mọi agent được $N.\mathit{cost}\le w\cdot N.\mathit{lb}$.
+(B1). Xét agent $a_i$, và gọi $M$ là node nơi path hiện tại của $a_i$ trong $N$ được tính ra: $M$ là node gốc, hoặc là tổ tiên gần nhất của $N$, có thể chính là $N$, nhận một constraint mới cho $a_i$. Giữa $M$ và $N$, mỗi node con chỉ thêm constraint và lập lại path cho một agent khác $a_i$. Vì vậy constraint, path và $\mathit{lb}_i$ của $a_i$ ở $N$ giống hệt ở $M$. Tại $M$, tầng thấp trả về path $\pi_i$ cùng $f_{\min}$ với $c(\pi_i)\le w\cdot f_{\min}$ (Bổ đề~\ref{m2:lem:low-level}), và $\mathit{lb}_i(M)\ge f_{\min}$ theo cách gán. Do đó $c(\pi_i)\le w\cdot \mathit{lb}_i(M)=w\cdot \mathit{lb}_i(N)$. Cộng theo mọi agent được $\mathit{cost}(N)\le w\cdot \mathit{lb}(N)$.
 \end{proof}
 
 Hai bất biến cho thấy chi phí và cận dưới của một node không bao giờ cách nhau quá $w$ lần. Bất biến (B1) đến từ vế phải của Bổ đề~\ref{m2:lem:low-level}, $c(\pi_i)\le w\cdot f_{\min}$, còn (B2) đến từ vế trái, $f_{\min}\le C_i^*$. Bước cuối cùng là chỉ ra rằng lời giải tối ưu không bao giờ bị loại khỏi cây.
 
 \begin{lemma}[Lời giải tối ưu không bị mất]
 \label{m2:lem:open}
-Giả sử instance có lời giải, và $\Pi^*$ là một lời giải tối ưu. Ở đầu mỗi vòng lặp của ECBS hoặc EECBS, tập các node đã sinh nhưng chưa mở rộng chứa một node $N$ với $\Pi^*\in\mathrm{Sol}(N)$. Do đó $\mathit{lb}_{\min}\le N.\mathit{lb}\le C^*$.
+Giả sử instance có lời giải, và $\Pi^*$ là một lời giải tối ưu. Ở đầu mỗi vòng lặp của ECBS hoặc EECBS, tập các node đã sinh nhưng chưa mở rộng chứa một node $N$ với $\Pi^*\in\mathrm{Sol}(N)$. Do đó $\mathit{lb}_{\min}\le \mathit{lb}(N)\le C^*$.
 \end{lemma}
 \begin{proof}
-Quy nạp như bất biến của CBS ở Mục~\ref{muc:chung_minh_cbs}. Node gốc không có constraint, nên $\Pi^*\in\mathrm{Sol}(R)$; mỗi agent có path khi đi một mình, nên node gốc được sinh ra. Giả sử vòng lặp mở rộng một node $N$ có $\Pi^*\in\mathrm{Sol}(N)$. Theo bổ đề tách conflict ở Mục~\ref{muc:chung_minh_cbs}, $\Pi^*$ thuộc $\mathrm{Sol}$ của một trong hai node con, chẳng hạn node $N'$ thêm constraint cho $a_i$. Khi đó path của $a_i$ trong $\Pi^*$ thỏa mọi constraint của $a_i$ trong $N'$, nên tầng thấp tìm được path (Bổ đề~\ref{m2:lem:low-level}, ý 1) và $N'$ được sinh ra. Tầng cao không loại node nào khác, nên $N'$ ở lại cho tới khi được mở rộng. Bất đẳng thức cuối suy ra từ (B2): $\mathit{lb}_{\min}\le N.\mathit{lb}\le c(\Pi^*)=C^*$.
+Quy nạp như bất biến của CBS ở Mục~\ref{muc:chung_minh_cbs}. Node gốc không có constraint, nên $\Pi^*\in\mathrm{Sol}(R)$; mỗi agent có path khi đi một mình, nên node gốc được sinh ra. Giả sử vòng lặp mở rộng một node $N$ có $\Pi^*\in\mathrm{Sol}(N)$. Theo bổ đề tách conflict ở Mục~\ref{muc:chung_minh_cbs}, $\Pi^*$ thuộc $\mathrm{Sol}$ của một trong hai node con, chẳng hạn node $N'$ thêm constraint cho $a_i$. Khi đó path của $a_i$ trong $\Pi^*$ thỏa mọi constraint của $a_i$ trong $N'$, nên tầng thấp tìm được path (Bổ đề~\ref{m2:lem:low-level}, ý 1) và $N'$ được sinh ra. Tầng cao không loại node nào khác, nên $N'$ ở lại cho tới khi được mở rộng. Bất đẳng thức cuối suy ra từ (B2): $\mathit{lb}_{\min}\le \mathit{lb}(N)\le c(\Pi^*)=C^*$.
 \end{proof}
 
 \subsubsection{ECBS}
@@ -110,21 +110,21 @@ Xét ECBS (Thuật toán~\ref{m2:alg:ecbs}) với $w\ge1$.
 \begin{enumerate}[nosep]
   \item Khi OPEN khác rỗng, FOCAL cũng khác rỗng.
   \item $\mathit{lb}_{\min}$ không giảm, và nếu instance có lời giải thì ở mọi thời điểm $\mathit{lb}_{\min}\le C^*$, kể cả lúc hết thời gian.
-  \item Nếu ECBS trả về $N.\mathit{paths}$ thì đó là một lời giải $\Pi$, và
+  \item Nếu ECBS trả về $\mathit{paths}(N)$ thì đó là một lời giải $\Pi$, và
   \[
     c(\Pi)\ \le\ w\cdot\mathit{lb}_{\min}\ \le\ w\cdot C^*.
   \]
 \end{enumerate}
 \end{theorem}
 \begin{proof}
-(1) Node $N_{\min}$ có $\mathit{lb}$ nhỏ nhất trong OPEN thỏa $N_{\min}.\mathit{cost}\le w\cdot N_{\min}.\mathit{lb}=w\cdot\mathit{lb}_{\min}$ theo (B1), nên nó thuộc FOCAL.
+(1) Node $N_{\min}$ có $\mathit{lb}$ nhỏ nhất trong OPEN thỏa $\mathit{cost}(N_{\min})\le w\cdot \mathit{lb}(N_{\min})=w\cdot\mathit{lb}_{\min}$ theo (B1), nên nó thuộc FOCAL.
 
 (2) Khi một node bị lấy khỏi OPEN, các node con của nó có $\mathit{lb}$ không nhỏ hơn nó (Bổ đề~\ref{m2:lem:lb}), nên cũng không nhỏ hơn $\mathit{lb}_{\min}$ cũ. Vậy $\mathit{lb}_{\min}$ không giảm. Bất đẳng thức $\mathit{lb}_{\min}\le C^*$ là Bổ đề~\ref{m2:lem:open}.
 
-(3) ECBS chỉ trả về $N.\mathit{paths}$ khi $N.h_c=0$, nên đó là một lời giải, có $c(\Pi)=N.\mathit{cost}$. Node $N$ vào FOCAL khi $N.\mathit{cost}$ không vượt ngưỡng lúc đó. Ngưỡng $w\cdot\mathit{lb}_{\min}$ chỉ tăng theo (2), nên $N.\mathit{cost}\le w\cdot\mathit{lb}_{\min}$ cả lúc $N$ được lấy ra. Kết hợp với (2) được điều phải chứng minh.
+(3) ECBS chỉ trả về $\mathit{paths}(N)$ khi $h_c(N)=0$, nên đó là một lời giải, có $c(\Pi)=\mathit{cost}(N)$. Node $N$ vào FOCAL khi $\mathit{cost}(N)$ không vượt ngưỡng lúc đó. Ngưỡng $w\cdot\mathit{lb}_{\min}$ chỉ tăng theo (2), nên $\mathit{cost}(N)\le w\cdot\mathit{lb}_{\min}$ cả lúc $N$ được lấy ra. Kết hợp với (2) được điều phải chứng minh.
 \end{proof}
 
-Từ định lý suy ra tỉ số $c(\Pi)/\mathit{lb}_{\min}$ mà ECBS trả về là một chứng nhận hợp lệ: $c(\Pi)/C^*\le c(\Pi)/\mathit{lb}_{\min}\le w$. Khi $w=1$, chứng nhận bằng 1, nên lời giải tối ưu. Trong trường hợp này, FOCAL ở tầng thấp chỉ nhận node có $f=f_{\min}$, nên tầng thấp là A* với cách phân xử theo số conflict, và ECBS trở thành CBS với cùng cách phân xử đó.
+Từ định lý suy ra tỉ số $c(\Pi)/\mathit{lb}_{\min}$ mà ECBS trả về là một cận trên của tỉ số giữa chi phí lời giải và chi phí tối ưu: $c(\Pi)/C^*\le c(\Pi)/\mathit{lb}_{\min}\le w$. Khi $w=1$, tỉ số này bằng 1, nên lời giải tối ưu. Trong trường hợp này, FOCAL ở tầng thấp chỉ nhận node có $f=f_{\min}$, nên tầng thấp là A* với cách phân xử theo số conflict, và ECBS trở thành CBS với cùng cách phân xử đó.
 
 \subsubsection{EECBS}
 EECBS dùng một heuristic không admissible để chọn node, nên cần kiểm tra rằng heuristic đó không làm hỏng cận $w$.
@@ -139,14 +139,14 @@ Xét EECBS (Thuật toán~\ref{m2:alg:eecbs}) với $w\ge1$ và \emph{bất kỳ
 \end{enumerate}
 \end{theorem}
 \begin{proof}
-(1) Ở nhánh thứ nhất và thứ hai của quy tắc chọn node, điều kiện $\mathit{cost}\le w\cdot\mathit{lb}_{\min}$ được kiểm tra trực tiếp. Ở nhánh thứ ba, node được chọn là $N_C$, có $N_C.\mathit{lb}=\mathit{lb}_{\min}$, nên $N_C.\mathit{cost}\le w\cdot\mathit{lb}_{\min}$ theo (B1).
+(1) Ở nhánh thứ nhất và thứ hai của quy tắc chọn node, điều kiện $\mathit{cost}\le w\cdot\mathit{lb}_{\min}$ được kiểm tra trực tiếp. Ở nhánh thứ ba, node được chọn là $N_C$, có $\mathit{lb}(N_C)=\mathit{lb}_{\min}$, nên $\mathit{cost}(N_C)\le w\cdot\mathit{lb}_{\min}$ theo (B1).
 
 (2) CLEANUP chứa mọi node đã sinh nhưng chưa mở rộng, nên lập luận giống Định lý~\ref{m2:thm:ecbs} và Bổ đề~\ref{m2:lem:open}.
 
 (3) EECBS chỉ trả về node không có conflict, và node đó đã được chọn theo (1). Kết hợp với (2) được điều phải chứng minh.
 \end{proof}
 
-Chứng minh không dùng tới $\hat h$, $\hat f$ hay nội dung của FOCAL, vì chúng chỉ quyết định \emph{node nào} được mở rộng trước. Đây là lý do EECBS được phép dùng một heuristic không admissible, học trong lúc chạy, mà vẫn giữ cận $w$. Ngược lại, phép kiểm tra $\mathit{cost}\le w\cdot\mathit{lb}_{\min}$ không thể bỏ: một node thuộc FOCAL chỉ thỏa $\hat f\le w\cdot\hat f_{\min}$, mà $\hat f_{\min}$ không phải cận dưới của $C^*$. Trong tình huống 2 của Bảng~\ref{m2:tab:vi-du-eecbs}, node A không còn conflict nhưng có $\mathit{cost}=112>1{,}1\cdot100$. Nếu trả về A ngay, ta chỉ chứng nhận được tỉ số $112/100=1{,}12>w$. Vì vậy EECBS mở rộng D để nâng $\mathit{lb}_{\min}$ trước.
+Chứng minh không dùng tới $\hat h$, $\hat f$ hay nội dung của FOCAL, vì chúng chỉ quyết định \emph{node nào} được mở rộng trước. Đây là lý do EECBS được phép dùng một heuristic không admissible, học trong lúc chạy, mà vẫn giữ cận $w$. Ngược lại, phép kiểm tra $\mathit{cost}\le w\cdot\mathit{lb}_{\min}$ không thể bỏ: một node thuộc FOCAL chỉ thỏa $\hat f\le w\cdot\hat f_{\min}$, mà $\hat f_{\min}$ không phải cận dưới của $C^*$. Trong tình huống 2 của Bảng~\ref{m2:tab:vi-du-eecbs}, node A không còn conflict nhưng có $\mathit{cost}=112>1{,}1\cdot100$. Nếu trả về A ngay, ta chỉ bảo đảm được chi phí không quá $112/100=1{,}12$ lần tối ưu, lớn hơn $w$. Vì vậy EECBS mở rộng D để nâng $\mathit{lb}_{\min}$ trước.
 
 \subsubsection{Tính đầy đủ}
 Cận $w$ chỉ nói về lời giải \emph{nếu} thuật toán trả về. Định lý sau bảo đảm thuật toán thực sự trả về khi instance có lời giải.
