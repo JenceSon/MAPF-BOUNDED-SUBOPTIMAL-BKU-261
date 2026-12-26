@@ -4,7 +4,7 @@ import sys
 import pandas as pd
 import pytest
 
-from M4.plots import make_figures, plot_by_w, plot_runtime, plot_success, plot_suboptimality
+from M4.plots import make_figures, plot_by_w, plot_nodes, plot_runtime, plot_success, plot_suboptimality
 from M4.stats import load_runs, summarise
 from .test_stats import run_row, runs_file
 
@@ -126,6 +126,38 @@ def test_by_w_figure_is_left_out_when_no_setting_has_a_w(tmp_path):
     assert plot_by_w(load_runs(tmp_path / "runs.csv"), ["CBS", "CBS+PC"]) is None
     assert sorted(p.name for p in make_figures(tmp_path) if p.suffix == ".png") == [
         "runtime.png", "suboptimality.png", "success_rate.png"]
+
+
+def test_nodes_figure_shows_mean_ct_nodes_expanded_on_common_instances(tmp_path):
+    # 10 agents: A expands 1 and 3 nodes, B 5 and 7. 20 agents: B fails on
+    # scenario 2, so only scenario 1 is compared there (A: 0 nodes, B: 40).
+    rows = [run_row("A", 1, soc=10, lb=10, hl_expanded=1), run_row("A", 2, soc=10, lb=10, hl_expanded=3),
+            run_row("B", 1, soc=10, lb=10, hl_expanded=5), run_row("B", 2, soc=10, lb=10, hl_expanded=7),
+            run_row("A", 1, soc=10, lb=10, hl_expanded=0, agents=20),
+            run_row("A", 2, soc=10, lb=10, hl_expanded=90, agents=20),
+            run_row("B", 1, soc=10, lb=10, hl_expanded=40, agents=20),
+            run_row("B", 2, "timeout", 60.0, agents=20)]
+    runs_file(tmp_path, rows)
+
+    figure = plot_nodes(tables(tmp_path)[1], ["A", "B"])
+
+    axes = figure.axes[0]
+    assert points(axes, "A") == ([10, 20], [2.0, 0.0])   # a mean of 0 nodes is drawn too
+    assert points(axes, "B") == ([10, 20], [6.0, 40.0])
+    assert axes.get_yscale() == "symlog"                  # a log scale that can show 0
+    assert list(axes.get_xticks()) == [10, 20]
+
+
+def test_nodes_figure_is_left_out_when_no_run_reports_node_counts(folder):
+    assert plot_nodes(tables(folder)[1], SETTINGS) is None
+
+
+def test_make_figures_writes_the_nodes_figure_when_runs_report_node_counts(tmp_path):
+    runs_file(tmp_path, [run_row("A", 1, soc=10, lb=10, hl_expanded=4)])
+
+    names = [path.name for path in make_figures(tmp_path)]
+
+    assert "nodes.png" in names and "nodes.pdf" in names
 
 
 # ---- which settings are drawn, and how

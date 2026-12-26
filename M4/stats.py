@@ -8,10 +8,17 @@ summary.csv   one line per map, setting and agent count:
     runs, solved, success_rate
     time_median, time_q1, time_q3   seconds; a run that was not solved counts
                                     as the time limit
+    peak_mem_mb_max                 highest memory use of a run, in MB
     common_instances                instances of this map and agent count that
                                     every setting solved
     soc_mean, soc_over_lb_mean,     averages over those common instances only,
     hl_expanded_mean                so that settings are compared on the same problems
+    opt_known, soc_over_opt_mean    the common instances whose optimum is known,
+                                    and the mean sum-of-costs / optimum over them
+
+The optimum of an instance is known when some run, of any setting in the file,
+solved it with a sum-of-costs equal to its own lower bound. CBS always does; a
+bounded-suboptimal solver sometimes does.
 
 wilcoxon.csv  one line per map, agent count and pair of settings: the Wilcoxon
     signed-rank test on their paired times (same scenario file, both
@@ -22,6 +29,8 @@ wilcoxon.csv  one line per map, agent count and pair of settings: the Wilcoxon
 
 The command also prints how the runs ended, and warns about "error" and
 "invalid" runs: in the tables they count as failures like a timeout does.
+It then checks the settings against each other (see cross_check) and warns
+when two of them contradict each other.
 """
 
 import argparse
@@ -33,6 +42,7 @@ import pandas as pd
 from scipy.stats import wilcoxon
 
 INSTANCE = ["map", "scen_set", "scen_id", "agents"]
+EPS = 1e-9  # costs and bounds are compared up to rounding
 
 
 def load_runs(path):
@@ -41,6 +51,13 @@ def load_runs(path):
     # Time used for statistics: a failed run (timeout, skipped, error, invalid,
     # no_solution) counts as the full time limit.
     runs["time_s"] = runs["wall_s"].where(runs["solved"], runs["timeout"])
+    # The optimum of an instance: the cost of a run that proved it, by solving
+    # the instance at a cost equal to its own lower bound. It is looked up here,
+    # over every setting in the file, so that it is still known when only some
+    # of the settings are compared.
+    proved = runs[runs["solved"] & (runs["soc"] <= runs["lb"] + EPS)]
+    runs = runs.join(proved.groupby(INSTANCE)["soc"].min().rename("optimal"), on=INSTANCE)
+    runs["soc_over_opt"] = (runs["soc"] / runs["optimal"]).where(runs["solved"])
     return runs
 
 
@@ -61,15 +78,19 @@ def summarise(runs):
         time_median=("time_s", "median"),
         time_q1=("time_s", lambda times: times.quantile(0.25)),
         time_q3=("time_s", lambda times: times.quantile(0.75)),
+        peak_mem_mb_max=("peak_mem_mb", "max"),
     )
     costs = common_runs(runs).groupby(by).agg(
         common_instances=("soc", "size"),
         soc_mean=("soc", "mean"),
         soc_over_lb_mean=("soc_over_lb", "mean"),
         hl_expanded_mean=("hl_expanded", "mean"),
+        opt_known=("soc_over_opt", "count"),
+        soc_over_opt_mean=("soc_over_opt", "mean"),
     )
     table = table.join(costs).reset_index()
-    table["common_instances"] = table["common_instances"].fillna(0).astype(int)
+    for count in ("common_instances", "opt_known"):
+        table[count] = table[count].fillna(0).astype(int)
     return table
 
 
@@ -95,6 +116,28 @@ def compare_runtimes(runs):
     return pd.DataFrame(lines, columns=columns)
 
 
+def cross_check(runs):
+    """The instances on which two settings contradict each other: one reports
+    a lower bound that is above the cost of a solution the other one found.
+
+    A lower bound holds for every solution of the instance, so this cannot
+    happen unless one of the two solvers is wrong. Two optimal solvers that
+    disagree on the cost are caught as well, because each one's cost is also
+    its lower bound. Runs judged "error" or "invalid" are left out: they are
+    reported on their own.
+    """
+    columns = INSTANCE + ["highest_lb", "lb_setting", "lowest_soc", "soc_setting"]
+    lines = []
+    for instance, group in runs[runs["status"].isin(["solved", "timeout"])].groupby(INSTANCE):
+        solved, bounded = group[group["solved"]], group.dropna(subset=["lb"])
+        if solved.empty or bounded.empty:
+            continue
+        cheapest, highest = solved.loc[solved["soc"].idxmin()], bounded.loc[bounded["lb"].idxmax()]
+        if highest["lb"] > cheapest["soc"] + EPS:
+            lines.append([*instance, highest["lb"], highest["setting"], cheapest["soc"], cheapest["setting"]])
+    return pd.DataFrame(lines, columns=columns)
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description="Write summary.csv and wilcoxon.csv for an experiment.")
     parser.add_argument("folder", type=Path, help="results folder that holds runs.csv")
@@ -111,6 +154,17 @@ def main(argv=None):
         print(f"WARNING: {suspect} runs ended as error or invalid. The tables count them as failures, "
               f"but they point at a crash or a wrong solution, not at a slow solver: read their "
               f"'detail' in runs.csv.")
+    checked = runs[runs["solved"]].groupby(INSTANCE).ngroups
+    instances = f"{checked} instance{'' if checked == 1 else 's'} with a solution"
+    contradictions = cross_check(runs)
+    if contradictions.empty:
+        print(f"cross-check: on {instances}, no setting reports a lower bound above a cost another setting found")
+    else:
+        print(f"WARNING: on {len(contradictions)} of {instances}, a setting reports a lower bound above "
+              f"the cost of a solution another setting found. One of the two solvers is wrong:")
+        for row in contradictions.itertuples():
+            print(f"  {row.map} {row.scen_set}-{row.scen_id}, {row.agents} agents: lower bound "
+                  f"{row.highest_lb:g} from {row.lb_setting}, cost {row.lowest_soc:g} from {row.soc_setting}")
     return 0
 
 

@@ -78,7 +78,7 @@ The results go to `M4/results/<name>/` (or to `--out`):
 | `environment.json` | machine, library versions and git commit of every session |
 | `summary.csv` | success rate, time and cost per map, setting and agent count |
 | `wilcoxon.csv` | Wilcoxon signed-rank test for every pair of settings, per map and agent count |
-| `figures/` | `success_rate`, `runtime`, `suboptimality` and `by_w`, each as PNG and PDF, and the `summary.csv` behind them |
+| `figures/` | `success_rate`, `runtime`, `suboptimality`, `nodes` and `by_w`, each as PNG and PDF, and the `summary.csv` behind them |
 
 ### How a batch runs
 
@@ -154,8 +154,11 @@ The cost of an agent is the time step at which it reaches its goal for the last 
 
 - `time_median`, `time_q1`, `time_q3`: a run that was not solved counts as the full time limit.
 - `soc_mean`, `soc_over_lb_mean`, `hl_expanded_mean`: averaged only over the instances that every setting solved (`common_instances`), so settings are compared on the same problems.
+- `opt_known`, `soc_over_opt_mean`: the gap to the optimum. The optimum of an instance is known when some run, of any setting in the folder, solved it with a sum-of-costs equal to its own lower bound. CBS always does; a bounded-suboptimal solver sometimes does. `soc_over_opt_mean` is the mean of sum-of-costs / optimum over the common instances whose optimum is known, and `opt_known` is how many those are.
+- `peak_mem_mb_max`: the highest memory use of one run, per map, setting and agent count.
 - `wilcoxon.csv`: one two-sided test per map, agent count and pair of settings, paired by scenario file. Each agent count is tested on its own, because the instances of one scenario file with 20 and with 40 agents share agents and are not independent. The p-values are not corrected for the number of tests.
 - `error` and `invalid` runs count as failures at the time limit, like timeouts. Check the warning the command prints.
+- Cross-check: `python -m M4.stats` also compares the settings with each other on every instance. It warns when one setting reports a lower bound above the cost of a solution another setting found, because one of the two solvers is then wrong. Two optimal solvers that disagree on the cost are caught in the same way.
 
 ### Figures
 
@@ -166,6 +169,8 @@ python -m M4.plots M4/results/main --settings "CBS" "ECBS w=1.2" "EECBS w=1.2" -
 ```
 
 `figures/summary.csv` (or `figures/<tag>_summary.csv`) is the table behind the figures. With `--settings` it differs from the `summary.csv` of the whole folder: "instances every setting solved" then means every chosen setting.
+
+The `nodes` figure shows the mean number of constraint-tree nodes expanded on the instances every chosen setting solved, on a log scale that can also show 0. It is left out when no setting reports node counts.
 
 Lines are drawn a few points to the side of each other, in legend order, so that lines with equal values do not hide each other. The step is small enough that a marker is always nearest to the agent count it belongs to. The data are not changed.
 

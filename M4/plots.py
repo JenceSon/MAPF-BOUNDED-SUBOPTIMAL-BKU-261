@@ -8,6 +8,7 @@ Reads <folder>/runs.csv and writes PNG and PDF files to <folder>/figures/:
     success_rate    share of scenarios solved, by number of agents
     runtime         median time with its quartile band, on log-log axes
     suboptimality   mean sum-of-costs / lower bound, by number of agents
+    nodes           mean constraint-tree nodes expanded, by number of agents
     by_w            success and sum-of-costs / lower bound against w, one line per solver
 
 Each figure has one panel per map and one line per setting. A figure holds at
@@ -186,6 +187,27 @@ def plot_suboptimality(summary, settings):
     return figure
 
 
+def plot_nodes(summary, settings):
+    """Constraint-tree nodes expanded against the number of agents. None if no
+    chosen setting reports node counts."""
+    if summary["hl_expanded_mean"].isna().all():
+        return None
+    maps = sorted(summary["map"].unique())
+    look = looks(settings)
+    figure, grid = panels("Mean number of constraint-tree nodes expanded, over the scenarios every "
+                          "setting solved", maps)
+    for axes, map_name in zip(grid[0], maps):
+        axes.set_yscale("symlog", linthresh=1)  # a log scale that can also show 0 nodes
+        for setting, lines, step in per_setting(axes, summary, map_name, settings):
+            lines = lines.dropna(subset=["hl_expanded_mean"])
+            draw(axes, lines["agents"], lines["hl_expanded_mean"], setting, look[setting], step)
+        axes.set_ylim(bottom=0)
+        axes.yaxis.set_major_formatter(FuncFormatter(lambda value, position: f"{value:g}"))
+    label_axes(grid, "Agents", "CT nodes expanded (log scale)")
+    add_legend(figure, grid[0][0])
+    return figure
+
+
 def solver_label(solver):
     """"M2:solve_eecbs" -> "EECBS"; "M1:solve" -> "M1"."""
     module, _, function = solver.partition(":")
@@ -244,6 +266,7 @@ def make_figures(folder, settings=None, tag=""):
         "success_rate": plot_success(summary, settings),
         "runtime": plot_runtime(summary, settings, float(chosen["timeout"].max())),
         "suboptimality": plot_suboptimality(summary, settings),
+        "nodes": plot_nodes(summary, settings),
         "by_w": plot_by_w(chosen, settings),
     }
     out_dir = folder / "figures"

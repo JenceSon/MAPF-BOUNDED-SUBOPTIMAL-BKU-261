@@ -6,7 +6,7 @@ import pandas as pd
 import pytest
 
 from M4.run_batch import COLUMNS
-from M4.stats import compare_runtimes, load_runs, summarise
+from M4.stats import compare_runtimes, cross_check, load_runs, summarise
 
 
 def run_row(setting, scen_id, status="solved", wall_s=1.0, soc="", lb="", hl_expanded="",
@@ -221,4 +221,142 @@ def test_the_command_gives_no_warning_when_runs_are_only_solved_or_out_of_time(t
 
     done = subprocess.run([sys.executable, "-m", "M4.stats", str(tmp_path)], capture_output=True, text=True)
 
+    assert "warning" not in done.stdout.lower()
+
+
+# ---- the gap to the optimum
+
+def test_gap_to_the_optimum_uses_the_cost_of_a_run_whose_lower_bound_meets_its_cost(tmp_path):
+    # A proves that 100 is optimal: its cost equals its lower bound. B found 104 and proved only 95.
+    table = summary_of(tmp_path, [run_row("A", 1, soc=100, lb=100), run_row("B", 1, soc=104, lb=95)])
+
+    a, b = line(table, setting="A"), line(table, setting="B")
+    assert (a["opt_known"], b["opt_known"]) == (1, 1)
+    assert a["soc_over_opt_mean"] == 1.0
+    assert b["soc_over_opt_mean"] == pytest.approx(1.04)
+
+
+def test_gap_to_the_optimum_is_empty_when_no_run_proved_its_cost_optimal(tmp_path):
+    table = summary_of(tmp_path, [run_row("A", 1, soc=104, lb=95), run_row("B", 1, soc=106, lb=96)])
+
+    a = line(table, setting="A")
+    assert a["opt_known"] == 0
+    assert pd.isna(a["soc_over_opt_mean"])
+
+
+def test_gap_to_the_optimum_is_averaged_over_the_common_instances_whose_optimum_is_known(tmp_path):
+    # Scenario 1: A proves the optimum 100. Scenario 2: nobody proves an optimum.
+    table = summary_of(tmp_path, [
+        run_row("A", 1, soc=100, lb=100), run_row("B", 1, soc=110, lb=90),
+        run_row("A", 2, soc=220, lb=200), run_row("B", 2, soc=260, lb=200)])
+
+    b = line(table, setting="B")
+    assert (b["common_instances"], b["opt_known"]) == (2, 1)
+    assert b["soc_over_opt_mean"] == pytest.approx(1.10)
+
+
+def test_an_optimum_belongs_to_one_instance_only(tmp_path):
+    # Proved with 10 agents. With 20 agents on the same scenario nobody proved anything.
+    table = summary_of(tmp_path, [
+        run_row("A", 1, soc=10, lb=10, agents=10), run_row("B", 1, soc=11, lb=10, agents=10),
+        run_row("A", 1, soc=42, lb=40, agents=20), run_row("B", 1, soc=44, lb=40, agents=20)])
+
+    assert line(table, setting="B", agents=10)["soc_over_opt_mean"] == pytest.approx(1.1)
+    assert line(table, setting="B", agents=20)["opt_known"] == 0
+
+
+def test_the_optimum_is_kept_when_the_setting_that_proved_it_is_left_out(tmp_path):
+    # The figures choose their settings after loading the runs: an optimum that
+    # CBS proved must still be there when only A and B are compared.
+    runs = load_runs(runs_file(tmp_path, [
+        run_row("CBS", 1, soc=100, lb=100), run_row("A", 1, soc=103, lb=98), run_row("B", 1, soc=106, lb=98)]))
+
+    table = summarise(runs[runs["setting"].isin(["A", "B"])])
+
+    assert line(table, setting="A")["soc_over_opt_mean"] == pytest.approx(1.03)
+    assert line(table, setting="B")["soc_over_opt_mean"] == pytest.approx(1.06)
+
+
+# ---- peak memory
+
+def test_peak_memory_is_the_highest_of_the_runs_that_recorded_one(tmp_path):
+    rows = [run_row("A", 1), run_row("A", 2), run_row("A", 3, "timeout", 60.0), run_row("A", 4, "skipped")]
+    for row, peak in zip(rows, (100.5, 300.25, 250.0, "")):
+        row["peak_mem_mb"] = peak
+
+    assert line(summary_of(tmp_path, rows), setting="A")["peak_mem_mb_max"] == 300.25
+
+
+def test_peak_memory_is_empty_when_no_run_recorded_one(tmp_path):
+    table = summary_of(tmp_path, [run_row("A", 1), run_row("A", 2)])
+
+    assert pd.isna(line(table, setting="A")["peak_mem_mb_max"])
+
+
+# ---- checking the solvers against each other
+
+def test_cross_check_passes_when_every_lower_bound_is_at_most_every_cost(tmp_path):
+    runs = load_runs(runs_file(tmp_path, [
+        run_row("A", 1, soc=100, lb=100), run_row("B", 1, soc=104, lb=95),
+        run_row("C", 1, "timeout", 60.0, lb=99)]))
+
+    assert cross_check(runs).empty
+
+
+def test_cross_check_reports_a_lower_bound_above_the_cost_another_setting_found(tmp_path):
+    # On scenario 1, B claims that no solution costs less than 103, but A found one that costs 100.
+    runs = load_runs(runs_file(tmp_path, [
+        run_row("A", 1, soc=100, lb=100), run_row("B", 1, "timeout", 60.0, lb=103),
+        run_row("A", 2, soc=50, lb=50), run_row("B", 2, soc=52, lb=50)]))
+
+    found = cross_check(runs)
+
+    assert len(found) == 1
+    row = found.iloc[0]
+    assert (row["scen_id"], row["highest_lb"], row["lb_setting"]) == (1, 103, "B")
+    assert (row["lowest_soc"], row["soc_setting"]) == (100, "A")
+
+
+def test_cross_check_reports_two_optimal_solvers_that_disagree_on_the_cost(tmp_path):
+    runs = load_runs(runs_file(tmp_path, [
+        run_row("CBS", 1, soc=100, lb=100), run_row("CBS+PC", 1, soc=101, lb=101)]))
+
+    assert len(cross_check(runs)) == 1
+
+
+def test_cross_check_leaves_out_the_numbers_of_runs_judged_invalid(tmp_path):
+    # An invalid run is reported on its own; its lower bound proves nothing about the other settings.
+    runs = load_runs(runs_file(tmp_path, [
+        run_row("A", 1, soc=100, lb=100), run_row("B", 1, "invalid", 2.0, lb=150)]))
+
+    assert cross_check(runs).empty
+
+
+def test_cross_check_keeps_instances_apart(tmp_path):
+    # A lower bound for 20 agents says nothing about the cost with 10 agents.
+    runs = load_runs(runs_file(tmp_path, [
+        run_row("A", 1, soc=100, lb=100, agents=10), run_row("B", 1, "timeout", 60.0, lb=180, agents=20)]))
+
+    assert cross_check(runs).empty
+
+
+def test_the_command_warns_about_a_lower_bound_above_another_setting_s_cost(tmp_path):
+    runs_file(tmp_path, [run_row("A", 1, soc=100, lb=100), run_row("Slow", 1, "timeout", 60.0, lb=103)])
+
+    done = subprocess.run([sys.executable, "-m", "M4.stats", str(tmp_path)], capture_output=True, text=True)
+
+    assert done.returncode == 0, done.stderr
+    assert "warning" in done.stdout.lower()
+    assert "Slow" in done.stdout and "103" in done.stdout   # which setting, and its bound
+
+
+def test_the_command_says_how_many_instances_it_checked_across_settings(tmp_path):
+    # Three instances have a solved run; the fourth has none, so there is no cost to check against.
+    runs_file(tmp_path, [run_row("A", i, soc=10, lb=10) for i in (1, 2, 3)]
+              + [run_row("B", i, soc=11, lb=10) for i in (1, 2, 3)]
+              + [run_row("A", 4, "timeout", 60.0, lb=9), run_row("B", 4, "timeout", 60.0, lb=9)])
+
+    done = subprocess.run([sys.executable, "-m", "M4.stats", str(tmp_path)], capture_output=True, text=True)
+
+    assert "3 instances" in done.stdout
     assert "warning" not in done.stdout.lower()
