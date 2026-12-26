@@ -3,12 +3,12 @@ EECBS (Explicit Estimation CBS)~\cite{li2021eecbs} giữ nguyên tầng thấp c
 
 \subsubsection{Hai điểm yếu của tầng cao ECBS}
 \begin{enumerate}[nosep]
-  \item \textbf{FOCAL chỉ nhìn chi phí hiện tại.} Điều kiện $N.\mathit{cost}\le w\cdot\mathit{lb}_{\min}$ không tính phần chi phí sẽ còn tăng khi giải nốt các conflict của $N$. ECBS có thể chọn một node ít conflict nhưng có chi phí đã sát ngưỡng. Giải nốt các conflict đó đẩy chi phí của các node con vượt ngưỡng, các node con rơi khỏi FOCAL, và công sức bỏ vào cây con này bị phí.
+  \item \textbf{FOCAL chỉ nhìn chi phí hiện tại.} Điều kiện $\mathit{cost}(N)\le w\cdot\mathit{lb}_{\min}$ không tính phần chi phí sẽ còn tăng khi giải nốt các conflict của $N$. ECBS có thể chọn một node ít conflict nhưng có chi phí đã sát ngưỡng. Giải nốt các conflict đó đẩy chi phí của các node con vượt ngưỡng, các node con rơi khỏi FOCAL, và công sức bỏ vào cây con này bị phí.
   \item \textbf{ECBS hầu như không chủ động nâng $\mathit{lb}_{\min}$.} Vì ECBS chọn theo số conflict, node có $\mathit{lb}$ nhỏ nhất, vốn thường còn nhiều conflict, ít khi được mở rộng. Khi $\mathit{lb}_{\min}$ đứng yên thì ngưỡng $w\cdot\mathit{lb}_{\min}$ cũng đứng yên. Một node đã hết conflict nhưng có chi phí hơi lớn hơn ngưỡng không được nhận, dù chỉ cần nâng cận dưới một chút là nhận được.
 \end{enumerate}
 
 \subsubsection{Ba danh sách của Explicit Estimation Search}
-Explicit Estimation Search sửa cả hai điểm yếu bằng cách nhìn cùng một tập node chưa mở rộng theo ba cách. Để nhìn được chi phí tương lai, mỗi node có thêm một ước lượng $N.\hat h$ của phần chi phí còn phải cộng thêm để giải hết conflict của $N$. Ước lượng này \emph{không} cần admissible: nó cố đoán đúng chứ không cố đoán thấp. Từ đó, $N.\hat f=N.\mathit{cost}+N.\hat h$ là ước lượng chi phí của lời giải tốt nhất trong cây con của $N$. Bảng~\ref{m2:tab:ees} mô tả ba danh sách; cả ba cùng chứa các node chưa mở rộng nhưng sắp theo ba khóa khác nhau.
+Explicit Estimation Search sửa cả hai điểm yếu bằng cách nhìn cùng một tập node chưa mở rộng theo ba cách. Để nhìn được chi phí tương lai, mỗi node có thêm một ước lượng $\hat h(N)$ của phần chi phí còn phải cộng thêm để giải hết conflict của $N$. Ước lượng này \emph{không} cần admissible: nó cố đoán đúng chứ không cố đoán thấp. Từ đó, $\hat f(N)=\mathit{cost}(N)+\hat h(N)$ là ước lượng chi phí của lời giải tốt nhất trong cây con của $N$. Bảng~\ref{m2:tab:ees} mô tả ba danh sách; cả ba cùng chứa các node chưa mở rộng nhưng sắp theo ba khóa khác nhau.
 
 \begin{table}[H]
 \centering\small
@@ -22,16 +22,16 @@ CLEANUP & mọi node chưa mở rộng & $\mathit{lb}$ & Cho cận dưới $\mat
 \hline
 OPEN & mọi node chưa mở rộng & $\hat f$ & Cho node hứa hẹn lời giải rẻ nhất và giá trị $\hat f_{\min}$\\
 \hline
-FOCAL & $\{N: N.\hat f\le w\cdot\hat f_{\min}\}$ & $h_c$ & Trong các node có triển vọng, cho node gần lời giải nhất\\
+FOCAL & $\{N: \hat f(N)\le w\cdot\hat f_{\min}\}$ & $h_c$ & Trong các node có triển vọng, cho node gần lời giải nhất\\
 \hline
 \end{tabularx}
 \end{table}
 
 \subsubsection{Quy tắc chọn node}
-Gọi $N_C$, $N_O$ và $N_F$ lần lượt là node đầu của CLEANUP, OPEN và FOCAL, và $\mathit{lb}_{\min}=N_C.\mathit{lb}$. Quy tắc chọn thử lần lượt từ node hấp dẫn nhất tới node an toàn nhất, và chỉ nhận một node khi chi phí hiện tại của nó còn nằm trong ngưỡng chấp nhận $w\cdot\mathit{lb}_{\min}$. Cụ thể, ở mỗi vòng lặp, EECBS chọn node để mở rộng như Hình~\ref{m2:fig:chon-node}:
+Gọi $N_C$, $N_O$ và $N_F$ lần lượt là node đầu của CLEANUP, OPEN và FOCAL, và $\mathit{lb}_{\min}=\mathit{lb}(N_C)$. Quy tắc chọn thử lần lượt từ node hấp dẫn nhất tới node an toàn nhất, và chỉ nhận một node khi chi phí hiện tại của nó còn nằm trong ngưỡng chấp nhận $w\cdot\mathit{lb}_{\min}$. Cụ thể, ở mỗi vòng lặp, EECBS chọn node để mở rộng như Hình~\ref{m2:fig:chon-node}:
 \begin{enumerate}[nosep]
-  \item nếu $N_F.\mathit{cost}\le w\cdot\mathit{lb}_{\min}$, chọn $N_F$, node gần lời giải nhất trong các node có triển vọng;
-  \item ngược lại, nếu $N_O.\mathit{cost}\le w\cdot\mathit{lb}_{\min}$, chọn $N_O$, node có lời giải ước lượng rẻ nhất;
+  \item nếu $\mathit{cost}(N_F)\le w\cdot\mathit{lb}_{\min}$, chọn $N_F$, node gần lời giải nhất trong các node có triển vọng;
+  \item ngược lại, nếu $\mathit{cost}(N_O)\le w\cdot\mathit{lb}_{\min}$, chọn $N_O$, node có lời giải ước lượng rẻ nhất;
   \item ngược lại, chọn $N_C$, node có cận dưới nhỏ nhất; mở rộng nó nâng $\mathit{lb}_{\min}$ và nới ngưỡng cho mọi node khác.
 \end{enumerate}
 Việc lọc và sắp theo $\hat f$ ở hai nhánh đầu sửa điểm yếu thứ nhất của ECBS, còn nhánh thứ ba sửa trực tiếp điểm yếu thứ hai.
@@ -51,17 +51,17 @@ Việc lọc và sắp theo $\hat f$ ở hai nhánh đầu sửa điểm yếu t
 \KwOut{Lời giải có sum-of-costs $\le w\cdot\mathit{lb}_{\min}\le w\cdot C^*$, kèm $\mathit{lb}_{\min}$}
 $R\gets$ node gốc\;
 \lIf{có agent không có path}{\Return ``không có lời giải''}
-tính $R.\hat h$ và $R.\hat f$; thêm $R$ vào CLEANUP, OPEN và FOCAL\;
+tính $\hat h(R)$ và $\hat f(R)$; thêm $R$ vào CLEANUP, OPEN và FOCAL\;
 \While{CLEANUP khác rỗng}{
   \lIf{hết thời gian}{\Return ``hết thời gian'', kèm $\mathit{lb}_{\min}$}
-  $N_C\gets$ đầu CLEANUP;\quad $N_O\gets$ đầu OPEN;\quad $\mathit{lb}_{\min}\gets N_C.\mathit{lb}$\;
-  cập nhật FOCAL theo ngưỡng mới $w\cdot N_O.\hat f$;\quad $N_F\gets$ đầu FOCAL\;
-  \lIf{$N_F.\mathit{cost}\le w\cdot\mathit{lb}_{\min}$}{$N\gets N_F$}
-  \lElseIf{$N_O.\mathit{cost}\le w\cdot\mathit{lb}_{\min}$}{$N\gets N_O$}
+  $N_C\gets$ đầu CLEANUP;\quad $N_O\gets$ đầu OPEN;\quad $\mathit{lb}_{\min}\gets \mathit{lb}(N_C)$\;
+  cập nhật FOCAL theo ngưỡng mới $w\cdot \hat f(N_O)$;\quad $N_F\gets$ đầu FOCAL\;
+  \lIf{$\mathit{cost}(N_F)\le w\cdot\mathit{lb}_{\min}$}{$N\gets N_F$}
+  \lElseIf{$\mathit{cost}(N_O)\le w\cdot\mathit{lb}_{\min}$}{$N\gets N_O$}
   \lElse{$N\gets N_C$}
-  \lIf{$N.h_c=0$}{\Return $N.\mathit{paths}$ và $\mathit{lb}_{\min}$}
+  \lIf{$h_c(N)=0$}{\Return $\mathit{paths}(N)$ và $\mathit{lb}_{\min}$}
   lấy $N$ khỏi cả ba danh sách; mở rộng $N$ như ECBS\;
-  \ForEach{node con $N'$}{tính $N'.\hat h$ từ các sai số trung bình hiện có; $N'.\hat f\gets N'.\mathit{cost}+N'.\hat h$; thêm $N'$ vào ba danh sách\;}
+  \ForEach{node con $N'$}{tính $\hat h(N')$ từ các sai số trung bình hiện có; $\hat f(N')\gets \mathit{cost}(N')+\hat h(N')$; thêm $N'$ vào ba danh sách\;}
   cập nhật các sai số một bước từ $N$ và node con tốt nhất của nó\;
 }
 \Return ``không có lời giải''\;
@@ -72,11 +72,11 @@ Câu hỏi mà $\hat h$ phải trả lời là: để giải hết conflict củ
 
 Sau khi mở rộng node $N$, gọi $N_b$ là node con tốt nhất của nó, tức node con có $\hat f$ nhỏ nhất, nếu bằng nhau thì có ít conflict hơn. Hai sai số một bước được đo như sau:
 \[
-  \varepsilon_d=N_b.h_c-\bigl(N.h_c-1\bigr),\qquad \varepsilon_h=N_b.\mathit{cost}-N.\mathit{cost}.
+  \varepsilon_d=h_c(N_b)-\bigl(h_c(N)-1\bigr),\qquad \varepsilon_h=\mathit{cost}(N_b)-\mathit{cost}(N).
 \]
-Trong trường hợp lý tưởng, mỗi lần mở rộng giải đúng một conflict mà không tạo ra conflict mới, nên $N_b.h_c=N.h_c-1$ và $\varepsilon_d=0$. Vì vậy $\varepsilon_d$ đo số conflict không được giải như mong đợi, còn $\varepsilon_h$ là mức tăng chi phí sau một lần mở rộng. Gọi $\bar\varepsilon_d$ và $\bar\varepsilon_h$ là trung bình cộng của các sai số trên mọi lần mở rộng đã có. Trung bình mỗi lần mở rộng giảm được $1-\bar\varepsilon_d$ conflict, nên cần khoảng $h_c/(1-\bar\varepsilon_d)$ lần mở rộng nữa để hết conflict, và mỗi lần làm chi phí tăng trung bình $\bar\varepsilon_h$. Nhân hai đại lượng này được
+Trong trường hợp lý tưởng, mỗi lần mở rộng giải đúng một conflict mà không tạo ra conflict mới, nên $h_c(N_b)=h_c(N)-1$ và $\varepsilon_d=0$. Vì vậy $\varepsilon_d$ đo số conflict không được giải như mong đợi, còn $\varepsilon_h$ là mức tăng chi phí sau một lần mở rộng. Gọi $\bar\varepsilon_d$ và $\bar\varepsilon_h$ là trung bình cộng của các sai số trên mọi lần mở rộng đã có. Trung bình mỗi lần mở rộng giảm được $1-\bar\varepsilon_d$ conflict, nên cần khoảng $h_c/(1-\bar\varepsilon_d)$ lần mở rộng nữa để hết conflict, và mỗi lần làm chi phí tăng trung bình $\bar\varepsilon_h$. Nhân hai đại lượng này được
 \[
-  N.\hat h=\frac{N.h_c}{1-\bar\varepsilon_d}\cdot\bar\varepsilon_h .
+  \hat h(N)=\frac{h_c(N)}{1-\bar\varepsilon_d}\cdot\bar\varepsilon_h .
 \]
 Ví dụ, với $\bar\varepsilon_d=0{,}5$, $\bar\varepsilon_h=1$ và $h_c=4$, cần khoảng $4/0{,}5=8$ lần mở rộng, mỗi lần chi phí tăng thêm 1, nên $\hat h=8$.
 
@@ -139,7 +139,7 @@ D & 100 & 100 & 6 & 112 & 100 & 100 & 7 & 114\\
   \item EECBS có $\hat f_{\min}=110$ tại node B, nên FOCAL $=\{N:\hat f\le121\}=\{A,B,C,D\}$. Node đầu FOCAL là A, nhưng A có $\mathit{cost}=112>110$ nên không được chọn. Node đầu OPEN là B, có $\mathit{cost}=104\le110$, nên EECBS chọn B. B nhiều conflict hơn C, nhưng dự kiến kết thúc trong ngưỡng.
 \end{itemize}
 
-\paragraph{Tình huống 2: EECBS chọn từ CLEANUP.} Node A đã là lời giải, nhưng $\mathit{cost}=112>1{,}1\cdot100$ nên chưa được nhận. A vừa là node đầu FOCAL vừa là node đầu OPEN, vì $\hat f=112$ là nhỏ nhất, và cả hai lần thử đều vượt ngưỡng, nên EECBS chọn node đầu CLEANUP là D. Mở rộng D thay nó bằng các node con có $\mathit{lb}\ge100$. Khi $\mathit{lb}_{\min}$ tăng tới 102, ngưỡng thành $112{,}2\ge112$, và A được nhận kèm chứng nhận $112\le1{,}1\cdot102$. Trong tình huống này, ECBS để A nằm trong WAIT và chỉ nâng $\mathit{lb}_{\min}$ khi D tình cờ là node ít conflict nhất; với 7 conflict, điều đó hiếm khi xảy ra.
+\paragraph{Tình huống 2: EECBS chọn từ CLEANUP.} Node A đã là lời giải, nhưng $\mathit{cost}=112>1{,}1\cdot100$ nên chưa được nhận. A vừa là node đầu FOCAL vừa là node đầu OPEN, vì $\hat f=112$ là nhỏ nhất, và cả hai lần thử đều vượt ngưỡng, nên EECBS chọn node đầu CLEANUP là D. Mở rộng D thay nó bằng các node con có $\mathit{lb}\ge100$. Khi $\mathit{lb}_{\min}$ tăng tới 102, ngưỡng thành $112{,}2\ge112$, và A được nhận vì $112\le1{,}1\cdot102$. Trong tình huống này, ECBS để A nằm trong WAIT và chỉ nâng $\mathit{lb}_{\min}$ khi D tình cờ là node ít conflict nhất; với 7 conflict, điều đó hiếm khi xảy ra.
 
 \subsubsection{So sánh CBS, ECBS và EECBS}
 Ba thuật toán dựng cùng một cây ràng buộc (Mục~\ref{muc:cbs}) và chỉ khác nhau ở tầng thấp và ở cách tầng cao chọn node để mở rộng. Bảng~\ref{m2:tab:so-sanh} đặt chúng cạnh nhau.

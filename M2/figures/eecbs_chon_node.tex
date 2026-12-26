@@ -4,8 +4,8 @@
   mo/.style={draw, rounded corners=3pt, align=center, font=\small, inner sep=4pt, text width=4.1cm},
   mt/.style={->, >=stealth, line width=0.8pt},
   nhan/.style={font=\scriptsize, fill=white, inner sep=1pt}]
-  \node[hoi] (q1) at (0,0)   {$N_F$ = node đầu FOCAL\\$N_F.\mathit{cost}\le w\cdot\mathit{lb}_{\min}$?};
-  \node[hoi] (q2) at (5,0)   {$N_O$ = node đầu OPEN\\$N_O.\mathit{cost}\le w\cdot\mathit{lb}_{\min}$?};
+  \node[hoi] (q1) at (0,0)   {$N_F$ = node đầu FOCAL\\$\mathit{cost}(N_F)\le w\cdot\mathit{lb}_{\min}$?};
+  \node[hoi] (q2) at (5,0)   {$N_O$ = node đầu OPEN\\$\mathit{cost}(N_O)\le w\cdot\mathit{lb}_{\min}$?};
   \node[mo, fill=orange!12] (c) at (10,0) {Mở $N_C$ = node đầu CLEANUP\\(node có $\mathit{lb}$ nhỏ nhất:\\nâng $\mathit{lb}_{\min}$)};
   \node[mo, fill=blue!8] (f) at (0,-2) {Mở $N_F$\\(ít conflict nhất trong các node có triển vọng)};
   \node[mo, fill=blue!8] (o) at (5,-2) {Mở $N_O$\\(lời giải ước lượng rẻ nhất, $\hat f$ nhỏ nhất)};
