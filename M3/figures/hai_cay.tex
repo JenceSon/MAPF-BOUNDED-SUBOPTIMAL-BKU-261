@@ -1,0 +1,45 @@
+% Constraint trees of the four-agent instance (bon_agent.tex): plain CBS and CBS with prioritized conflicts.
+\begin{tikzpicture}[
+  nhanh/.style={draw=black!60, line width=0.6pt},
+  cam/.style={font=\tiny, fill=white, inner sep=1pt, align=center}]
+  % #1 name, #2 style, #3 position, #4 opening order, #5 cost, #6 conflict chosen
+  \newcommand{\nut}[6]{\node[#2, text width=17mm] (#1) at #3 {#4 \textbf{#5}\\[-1pt]{\tiny #6}};}
+  \begin{scope}
+    \node[font=\small\bfseries] at (0,0.95) {CBS gốc: mở 6 node};
+    \nut{a0}{mba re}{(0,0)}{(1)}{18}{AD, non}
+    \nut{a1}{mba re}{(-2,-1.7)}{(2)}{18}{AB, semi}
+    \nut{a2}{mba re}{(2,-1.7)}{(4)}{18}{AB, semi}
+    \nut{a3}{mba re}{(-3,-3.4)}{(3)}{18}{AB, cardinal}
+    \nut{a4}{mba cho}{(-0.95,-3.4)}{}{19}{chưa mở}
+    \nut{a7}{mba re}{(1.1,-3.4)}{(5)}{18}{AD, cardinal}
+    \nut{a8}{mba cho}{(3.15,-3.4)}{}{19}{chưa mở}
+    \nut{a5}{mba xong}{(-4,-5.1)}{(6)}{19}{lời giải}
+    \nut{a6}{mba cho}{(-1.95,-5.1)}{}{19}{chưa mở}
+    \nut{a9}{mba cho}{(0.1,-5.1)}{}{19}{chưa mở}
+    \nut{a10}{mba cho}{(2.15,-5.1)}{}{19}{chưa mở}
+    \foreach \u/\v/\c in {a0/a1/{A: e3, 1}, a0/a2/{D: e3, 1}, a1/a3/{A: d3, 2}, a1/a4/{B: d3, 2}, a2/a7/{A: d3, 2}, a2/a8/{B: d3, 2}, a3/a5/{A: c3, 3}, a3/a6/{B: c3, 3}, a7/a9/{A: d2, 1}, a7/a10/{D: d2, 1}}
+      \draw[nhanh] (\u) -- node[cam] {\c} (\v);
+  \end{scope}
+  \begin{scope}[shift={(8.6,0)}]
+    \node[font=\small\bfseries] at (0,0.95) {Prioritized Conflicts: mở 4 node};
+    \nut{b0}{mba re}{(0,0)}{(1)}{18}{AB, cardinal}
+    \nut{b1}{mba ct}{(-1.1,-1.7)}{(2)}{19}{AB, semi}
+    \nut{b2}{mba cho}{(1.1,-1.7)}{}{19}{chưa mở}
+    \nut{b3}{mba ct}{(-2.1,-3.4)}{(3)}{19}{AD, non}
+    \nut{b4}{mba cho}{(0.1,-3.4)}{}{20}{chưa mở}
+    \nut{b5}{mba xong}{(-3,-5.1)}{(4)}{19}{lời giải}
+    \nut{b6}{mba cho}{(-0.9,-5.1)}{}{19}{chưa mở}
+    \foreach \u/\v/\c in {b0/b1/{A: c3, 3}, b0/b2/{B: c3, 3}, b1/b3/{A: d3, 2}, b1/b4/{B: d3, 2}, b3/b5/{A: e3, 1}, b3/b6/{D: e3, 1}}
+      \draw[nhanh] (\u) -- node[cam] {\c} (\v);
+  \end{scope}
+  % legend
+  \begin{scope}[shift={(-4,-6.6)}, every node/.append style={font=\scriptsize}]
+    \draw[black!40] (-0.9,0.55) -- (13.6,0.55);
+    \node[mba re, minimum width=8mm, minimum height=4.5mm] at (-0.3,0) {}; \node[anchor=west] at (0.2,0) {đã mở, rẻ hơn lời giải tối ưu (cost 18)};
+    \node[mba ct, minimum width=8mm, minimum height=4.5mm] at (6.7,0) {}; \node[anchor=west] at (7.2,0) {đã mở, cost 19 nhưng còn conflict};
+    \node[mba xong, minimum width=8mm, minimum height=4.5mm] at (-0.3,-0.65) {}; \node[anchor=west] at (0.2,-0.65) {lời giải tối ưu};
+    \node[mba cho, minimum width=8mm, minimum height=4.5mm] at (6.7,-0.65) {}; \node[anchor=west] at (7.2,-0.65) {đã sinh ra nhưng không cần mở};
+    \node[mba ct, text width=17mm] at (0.25,-1.6) {(1) \textbf{18}\\[-1pt]{\tiny AD, non}}; \node[anchor=west] at (1.4,-1.6) {thứ tự mở, \textbf{cost}, conflict được tách};
+    \node at (7,-1.6) {A: e3, 1}; \node[anchor=west] at (7.9,-1.6) {constraint thêm vào: cấm A ở e3 lúc $t=1$};
+  \end{scope}
+\end{tikzpicture}%

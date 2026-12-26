@@ -1,0 +1,55 @@
+% Shared TikZ colours, styles and macros for the M3 figures.
+% Input it at the top of a section file, not inside a figure. Safe to input more than once.
+% A cell such as c2 sits at (2,-1): column a = 0, row 1 = 0.
+\ifdefined\mbaLuoi\else
+\usetikzlibrary{arrows.meta,calc}
+\definecolor{mbaA}{RGB}{0,114,178}
+\definecolor{mbaB}{RGB}{190,80,0}
+\definecolor{mbaC}{RGB}{0,135,100}
+\definecolor{mbaD}{RGB}{150,80,130}
+\definecolor{mbaVat}{gray}{0.35}
+\definecolor{mbaVa}{RGB}{200,30,30}
+\definecolor{mbaRe}{RGB}{255,236,170}
+\definecolor{mbaXong}{RGB}{205,235,215}
+\tikzset{
+  mba duong/.style={line width=1.6pt, opacity=0.75, -{Stealth[length=5pt]}, rounded corners=1.5pt},
+  mba dau/.style={circle, fill=#1, text=white, font=\scriptsize\bfseries, inner sep=0pt, minimum size=10pt},
+  mba dich/.style={draw=#1, text=#1, densely dashed, line width=0.9pt, font=\scriptsize\bfseries, inner sep=0pt, minimum size=12pt},
+  mba nut/.style={circle, draw=#1, line width=0.7pt, fill=white, font=\scriptsize, inner sep=0pt, minimum size=13pt},
+  mba ep/.style={circle, draw=#1, line width=1.4pt, fill=#1!20, font=\scriptsize\bfseries, inner sep=0pt, minimum size=13pt},
+  mba loai/.style={circle, draw=black!35, text=black!45, densely dashed, font=\scriptsize, inner sep=0pt, minimum size=13pt},
+  mba canh/.style={draw=black!70, line width=0.6pt, -{Stealth[length=3.5pt]}},
+  mba canh ep/.style={draw=#1, line width=1.8pt, -{Stealth[length=5pt]}},
+  mba canh loai/.style={draw=black!25, densely dashed, line width=0.5pt},
+  mba ct/.style={draw=black!70, rounded corners=2pt, line width=0.6pt, align=center, font=\scriptsize, inner sep=2.5pt, fill=white},
+  mba re/.style={mba ct, fill=mbaRe},
+  mba cho/.style={mba ct, densely dashed, draw=black!45},
+  mba xong/.style={mba ct, fill=mbaXong, line width=1.3pt},
+  mba tang/.style={mba ct, fill=mbaVa!15, draw=mbaVa, line width=1.1pt},
+  mba con/.style={fill=mbaVa!18, draw=mbaVa, text=mbaVa!80!black, font=\scriptsize, minimum width=6.6mm, minimum height=5mm, inner sep=0pt},
+  mba het/.style={fill=mbaXong, draw=black!30, font=\scriptsize, minimum width=6.6mm, minimum height=5mm, inner sep=0pt},
+  mba buoc/.style={draw=black!70, rounded corners=2pt, align=center, font=\footnotesize, inner sep=4pt},
+  mba noi/.style={-{Stealth[length=5pt]}, line width=0.7pt, draw=black!70},
+}
+% Highlighted takeaway at the end of an explanation.
+\newtcolorbox{ychinh}{colback=mbaA!6, colframe=mbaA!70, boxrule=0.6pt, arc=2pt, left=6pt, right=6pt, top=4pt, bottom=4pt, before skip=8pt, after skip=10pt}
+% \mbaLuoi{columns}{rows}{blocked cells as x/y,...}
+\newcommand{\mbaLuoi}[3]{%
+  \foreach \x/\y in {#3} {\fill[mbaVat] (\x-0.5,-\y-0.5) rectangle ++(1,1);}
+  \foreach \x in {0,...,#1} {\draw[black!35, line width=0.4pt] (\x-0.5,0.5) -- (\x-0.5,0.5-#2);}
+  \foreach \y in {0,...,#2} {\draw[black!35, line width=0.4pt] (-0.5,0.5-\y) -- (#1-0.5,0.5-\y);}
+  \foreach \x [evaluate=\x as \c using {int(\x+1)}] in {0,...,\numexpr#1-1\relax}
+    {\node[font=\tiny, text=black!60] at (\x,0.78) {\mbaCot{\c}};}
+  \foreach \y [evaluate=\y as \r using {int(\y+1)}] in {0,...,\numexpr#2-1\relax}
+    {\node[font=\tiny, text=black!60] at (-0.78,-\y) {\r};}
+}
+\newcommand{\mbaCot}[1]{\ifcase#1\or a\or b\or c\or d\or e\or f\or g\or h\fi}
+% \mbaVaCham{x}{y}: conflict marker
+\newcommand{\mbaVaCham}[2]{\draw[mbaVa, line width=1.6pt] (#1,#2) circle[radius=0.36];}
+% One argument per line: \begin{tungbuoc}{heading} \buoc argument & result \\ ... \end{tungbuoc}
+\newcounter{mbabuoc}
+\newcommand{\buoc}{\stepcounter{mbabuoc}\arabic{mbabuoc}. & }
+\newenvironment{tungbuoc}[1]{\setcounter{mbabuoc}{0}\par\medskip\noindent\textbf{#1}\par\nobreak\smallskip
+  \small\renewcommand{\arraystretch}{1.25}\noindent\tabularx{\linewidth}{@{}r >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}p{0.33\linewidth}@{}}\toprule}
+  {\bottomrule\endtabularx\par\medskip}
+\fi

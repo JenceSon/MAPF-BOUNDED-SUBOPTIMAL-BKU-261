@@ -1,0 +1,18 @@
+% Where Prioritized Conflicts sits in the high-level loop of CBS.
+\begin{tikzpicture}[
+  buoc/.style={mba buoc, minimum height=12mm, text width=27mm},
+  moi/.style={buoc, draw=mbaA, line width=1.5pt, fill=mbaA!10}]
+  \node[buoc] (lay) at (0,0) {Lấy node có cost nhỏ nhất};
+  \node[buoc] (tim) at (4,0) {Tìm các conflict trong node};
+  \node[moi] (chon) at (8,0) {\textbf{Chọn một conflict để tách}};
+  \node[buoc] (tach) at (12,0) {Tách thành hai node con};
+  \node[buoc, text width=62mm, minimum height=9mm] (plan) at (6,-1.9) {Tìm lại đường cho agent bị cấm ở mỗi node con};
+  \node[buoc, fill=mbaXong, minimum height=9mm] (xong) at (4,1.9) {Trả về lời giải};
+  \draw[mba noi] (lay) -- (tim);
+  \draw[mba noi] (tim) -- node[right, font=\scriptsize] {không còn conflict} (xong);
+  \draw[mba noi] (tim) -- (chon);
+  \draw[mba noi] (chon) -- (tach);
+  \draw[mba noi] (tach) |- (plan);
+  \draw[mba noi] (plan) -| (lay);
+  \node[font=\scriptsize, text=mbaA, align=center] at (9.4,1.25) {CBS gốc: lấy conflict sớm nhất\\Prioritized Conflicts: lấy cardinal conflict trước};
+\end{tikzpicture}%

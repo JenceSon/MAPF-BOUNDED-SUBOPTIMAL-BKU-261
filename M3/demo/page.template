@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Demo M3: MDD và Prioritized Conflicts</title>
+<style>
+/*FONTS*/
+:root{--ink:#141826;--grey:#5b6172;--teal:#12a594;--deep:#0b7a6d;--mint:#e3f5f2;--rule:#e3e0d8;--panel:#eef0f4;--blue:#2456ff;--red:#c23030;--pink:#fce4e1}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;background:#faf8f4;overflow:hidden}
+body{font-family:Asap,system-ui,"Segoe UI",sans-serif;color:var(--ink)}
+#stage{position:absolute;left:0;top:0;width:1920px;height:1080px;transform-origin:0 0}
+#stage>*{position:absolute}
+.tag{left:120px;top:56px;font-weight:700;font-size:24px;letter-spacing:2px;color:var(--teal)}
+h1{left:120px;top:92px;font:700 60px/1.15 Montserrat,system-ui,sans-serif}
+#runs{right:120px;top:44px;display:flex;gap:10px}
+button{font:inherit;color:inherit;border:2px solid #c9cdd6;background:#fff;border-radius:14px;cursor:pointer}
+button:focus-visible{outline:4px solid var(--blue);outline-offset:2px}
+#runs button{font-size:20px;padding:7px 16px}
+#runs button[aria-pressed=true]{background:var(--teal);border-color:var(--teal);color:#fff;font-weight:700}
+.card{background:#fff;border-radius:28px}
+.card h2{font-size:20px;letter-spacing:1.6px;color:var(--teal);font-weight:700}
+#code{left:120px;top:200px;width:800px;height:560px;padding:28px 0 0}
+#code h2{padding:0 32px 14px}
+#code ol{list-style:none;padding:0;font-size:26px;line-height:42px}
+#code li{position:relative;height:42px;padding-left:calc(80px + var(--in,0)*34px)}
+#code li::before{content:attr(value);position:absolute;left:24px;width:32px;text-align:right;color:#9aa0ae;font-size:19px}
+#code li.on{background:var(--mint);font-weight:700}
+#code li.on::before{color:var(--deep)}
+#code .note{position:absolute;right:36px;color:#6b7182;font-weight:400;font-size:22px}
+#vars{left:120px;top:780px;width:800px;height:100px;display:grid;grid-template-columns:1fr 1fr 1.6fr;gap:16px}
+#vars div{background:#fff;border-radius:20px;padding:14px 24px;font-size:20px;color:var(--grey)}
+#vars b{display:block;font:700 32px/1.25 Montserrat,system-ui,sans-serif;color:var(--ink)}
+.scene{left:0;top:0;display:none}
+.scene.on{display:block}
+.scene>*{position:absolute}
+#mapcard{left:950px;top:200px;width:850px;height:370px;padding:28px 32px}
+#mddcard{left:950px;top:590px;width:850px;height:290px;padding:24px 32px}
+#cmap{left:950px;top:200px;width:850px;height:390px;padding:24px 32px}
+#cmdd{left:950px;top:606px;width:850px;height:274px}
+#list{position:absolute;left:424px;top:62px;width:396px}
+#list div{display:grid;grid-template-columns:66px 52px 64px 1fr;align-items:center;height:54px;margin-bottom:8px;border-radius:14px;padding:0 14px;font-size:21px;background:#f7f7f9;border:3px solid transparent}
+#list .now{border-color:var(--ink);background:#fff}
+#list .chosen{background:var(--teal);border-color:var(--teal);color:#fff}
+#list i{font-style:normal;font-weight:700;font-size:18px;border-radius:14px;padding:3px 10px;justify-self:end;white-space:nowrap}
+#list .k0{background:#e4e7ee;color:#4a5062}#list .k1{background:#ffebc2;color:#6b4700}#list .k2{background:var(--pink);color:#b02a2a}
+body.tree #code{width:560px}body.tree #vars{display:none}body.tree #code .note{right:24px}
+#treebox{left:710px;top:200px;width:1090px;height:680px}
+#foot{left:120px;top:780px;width:560px;height:100px;padding:14px 24px;border-radius:20px;background:var(--panel);font-size:20px;line-height:1.35;color:var(--grey);display:flex;align-items:center}
+svg{position:absolute;left:0;top:0;width:100%;height:100%}
+#tried{position:absolute;left:430px;top:72px;width:390px}
+#tried div{display:flex;align-items:center;gap:14px;height:50px;margin-bottom:6px;border-radius:14px;padding:0 16px;font-size:22px;background:var(--panel)}
+#tried b{font-size:24px;min-width:34px}
+#tried .ok{background:var(--mint);color:var(--deep)}
+#tried .no{background:var(--pink);color:var(--red)}
+#say{left:120px;top:898px;width:1680px;min-height:64px;font-size:31px;line-height:1.3;display:flex;align-items:center}
+#bar{left:120px;top:984px;width:1680px;display:flex;align-items:center;gap:14px;font-size:20px;color:var(--grey)}
+#bar button{height:52px;min-width:60px;padding:0 18px;font-size:22px;color:var(--ink)}
+#track{flex:1;height:8px;border-radius:4px;background:var(--rule);overflow:hidden}
+#fill{height:100%;background:var(--teal);width:0}
+#count{min-width:96px;text-align:right;font-variant-numeric:tabular-nums}
+#src{left:120px;top:1044px;font-size:18px;color:var(--grey)}
+#who{right:120px;top:1044px;font-size:18px;color:var(--grey)}
+body.clean #bar,body.clean #runs{visibility:hidden}
+svg text{font-family:Asap,system-ui,sans-serif;fill:var(--ink)}
+@keyframes pop{from{opacity:0;transform:scale(.4)}to{opacity:1;transform:none}}
+@keyframes draw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+.new{animation:pop .35s ease-out both;transform-box:fill-box;transform-origin:center}
+.newline{stroke-dasharray:1;animation:draw .4s ease-out both}
+@media (prefers-reduced-motion:reduce){.new,.newline{animation:none;stroke-dasharray:none}}
+</style>
+</head>
+<body>
+<div id="stage">
+  <div class="tag">PHẦN 4 · DEMO</div>
+  <h1></h1>
+  <div id="runs" role="group" aria-label="Chọn ví dụ"></div>
+
+  <section id="code" class="card"><h2>MÃ GIẢ</h2><ol></ol></section>
+
+  <div id="vars"><div><span></span><b></b></div><div><span></span><b></b></div><div><span></span><b></b></div></div>
+
+  <div class="scene" id="scene-mdd">
+    <section id="mapcard" class="card"><h2>BẢN ĐỒ · SỐ TRONG Ô: SỐ BƯỚC ÍT NHẤT VỀ ĐÍCH</h2>
+      <svg id="map" viewBox="0 0 850 370" role="img" aria-label="Bản đồ"></svg><div id="tried"></div></section>
+    <section id="mddcard" class="card"><h2>MDD</h2>
+      <svg id="mdd" viewBox="0 0 850 290" role="img" aria-label="MDD đang dựng"></svg></section>
+  </div>
+  <div class="scene" id="scene-choose">
+    <section id="cmap" class="card"><h2 id="cnote"></h2>
+      <svg id="cgrid" viewBox="0 0 850 390" role="img" aria-label="Bản đồ và đường đi của các agent"></svg><div id="list"></div></section>
+    <section id="cmdd" class="card"><svg id="pair" viewBox="0 0 850 274" role="img" aria-label="MDD của hai agent"></svg></section>
+  </div>
+  <div class="scene" id="scene-tree">
+    <section id="treebox"><svg id="trees" viewBox="0 0 1090 680" role="img" aria-label="Hai constraint tree"></svg></section>
+    <div id="foot"></div>
+  </div>
+
+  <div id="say" aria-live="polite"></div>
+  <div id="bar">
+    <button id="prev" aria-label="Bước trước">◀</button>
+    <button id="play">▶ Chạy</button>
+    <button id="next" aria-label="Bước sau">▶</button>
+    <div id="track"><div id="fill"></div></div><span id="count"></span>
+    <span>← → qua bước · Space chạy/dừng · 1–5 đổi cảnh · H ẩn nút</span>
+  </div>
+  <div id="src">Các bước được ghi lại khi code trong thư mục M3 chạy thật.</div>
+  <div id="who">Đổng Hoàng Sơn</div>
+</div>
+<script>
+"use strict";
+const RUNS = /*RUNS*/;
+const $ = id => document.getElementById(id), NS = "http://www.w3.org/2000/svg";
+const PACE = {mdd: 1900, choose: 2600, tree: 3200};
+const COLORS = ["#2456ff", "#e0651f", "#7b5cff", "#141826"], KINDS = ["non-cardinal", "semi-cardinal", "cardinal"];
+let run = 0, at = 0, timer = null, shown = null;
+
+function el(parent, tag, attrs, text) {
+  const e = document.createElementNS(NS, tag);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  if (text !== undefined) e.textContent = text;
+  return parent.appendChild(e);
+}
+function label(p, x, y, t, size, color, weight, anchor) {
+  return el(p, "text", {x, y, "font-size": size, style: `fill:${color}`, "font-weight": weight || 400,
+    "text-anchor": anchor || "middle", "dominant-baseline": "central"}, t);
+}
+// Arrow from a to b, cut r1 and r2 short of the two centres.
+function arrow(p, a, b, r1, r2, color, width, opt = {}) {
+  const d = Math.hypot(b[0] - a[0], b[1] - a[1]), ux = (b[0] - a[0]) / d, uy = (b[1] - a[1]) / d;
+  const s = [a[0] + ux * r1, a[1] + uy * r1], e = [b[0] - ux * r2, b[1] - uy * r2], h = 5 + width * 2.2;
+  const g = el(p, "g", {opacity: opt.fade || 1});
+  const line = el(g, "line", {x1: s[0], y1: s[1], x2: e[0] - ux * h, y2: e[1] - uy * h, stroke: color, "stroke-width": width});
+  if (opt.dash) line.setAttribute("stroke-dasharray", "9 7");
+  else if (opt.fresh) { line.setAttribute("pathLength", 1); line.setAttribute("class", "newline"); }
+  el(g, "polygon", {fill: color, points: [[0, 0], [-h, h * .55], [-h, -h * .55]].map(([x, y]) => `${e[0] + ux * x - uy * y},${e[1] + uy * x + ux * y}`).join(" ")});
+  return g;
+}
+function cross(p, x, y, r) {
+  el(p, "path", {d: `M${x - r} ${y - r}L${x + r} ${y + r}M${x - r} ${y + r}L${x + r} ${y - r}`, stroke: "#c23030", "stroke-width": 6, "stroke-linecap": "round"});
+}
+
+function drawMap(R, s) {
+  const svg = $("map"), c = 88, x0 = 82, y0 = 84;
+  svg.replaceChildren();
+  const col = n => n.charCodeAt(0) - 97, row = n => +n.slice(1) - 1;
+  const mid = n => [x0 + (col(n) + .5) * c, y0 + (row(n) + .5) * c];
+  const state = {};
+  (s.tried || []).forEach(x => state[x.v] = s.judged ? (x.ok ? "ok" : "no") : "ask");
+  R.rows.forEach((line, r) => [...line].forEach((ch, k) => {
+    const n = String.fromCharCode(97 + k) + (r + 1), st = state[n];
+    const fill = ch !== "." ? "#4a5062" : st === "ok" ? "#bfe8e1" : st === "no" ? "#fce4e1" : st === "ask" ? "#eef0f4" : "#fff";
+    el(svg, "rect", {x: x0 + k * c, y: y0 + r * c, width: c, height: c, fill, stroke: "#c9cdd6", "stroke-width": 1.5});
+    if (ch === ".") label(svg, x0 + k * c + 12, y0 + r * c + 15, R.dist[n], 20, "#5b6172", 700);
+    if (!r) label(svg, x0 + (k + .5) * c, y0 - 14, "abcdefgh"[k], 18, "#5b6172");
+    if (!k) label(svg, x0 - 18, y0 + (r + .5) * c, r + 1, 18, "#5b6172");
+  }));
+  const g = mid(R.goal);
+  el(svg, "rect", {x: g[0] - 21, y: g[1] - 19, width: 56, height: 56, fill: "none", stroke: "#2456ff", "stroke-width": 3.5, "stroke-dasharray": "8 6"});
+  if (R.ban) {
+    const a = mid(R.ban[0]), b = mid(R.ban[1]), live = s.t === R.ban[2] && !s.back;
+    const m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+    cross(svg, m[0], m[1], 11);
+    if (!live) {
+      el(svg, "rect", {x: m[0] - 27, y: m[1] - 38, width: 54, height: 24, rx: 8, fill: "#fce4e1"});
+      label(svg, m[0], m[1] - 25, "t = " + R.ban[2], 17, "#c23030", 700);
+    }
+  }
+  (s.tried || []).forEach(x => {
+    if (x.v === s.u) return;
+    arrow(svg, mid(s.u), mid(x.v), 26, 14, !s.judged ? "#5b6172" : x.ok ? "#0b7a6d" : "#c23030", 4, {dash: s.judged && !x.ok});
+  });
+  const here = s.u || (s.back || s.widths ? null : R.start);
+  if (here) {
+    const p = mid(here);
+    el(svg, "circle", {cx: p[0], cy: p[1], r: 23, fill: "#2456ff"});
+    label(svg, p[0], p[1], s.u ? "u" : "A", 22, "#fff", 700);
+  }
+}
+
+function drawTried(R, s) {
+  if (!s.tried) {
+    const notes = [`Agent A đi từ ${R.start} đến ${R.goal}, cost c = ${R.cost}`];
+    if (R.ban) notes.push(`Constraint: cấm ${R.ban[0]} → ${R.ban[1]} lúc t = ${R.ban[2]}`);
+    $("tried").replaceChildren(...notes.map((t, i) => {
+      const d = document.createElement("div");
+      d.textContent = t; if (i) d.className = "no";
+      return d;
+    }));
+    return;
+  }
+  $("tried").replaceChildren(...s.tried.map(x => {
+    const d = document.createElement("div"), b = document.createElement("b");
+    b.textContent = x.v;
+    d.append(b, !s.judged ? `cần ${x.need} bước, còn ${s.left}` : x.ok ? `cần ${x.need} ≤ còn ${s.left}: giữ` :
+      x.why === "banned" ? "bị constraint cấm: bỏ" : `cần ${x.need} > còn ${s.left}: bỏ`);
+    if (s.judged) d.className = x.ok ? "ok" : "no";
+    return d;
+  }));
+}
+
+function drawMdd(R, s, before) {
+  const svg = $("mdd"), last = R.steps[R.steps.length - 1], n = R.cost + 1;
+  svg.replaceChildren();
+  // Each cell keeps one place during the whole run: the place it has when the forward pass is done.
+  const full = R.steps.filter(x => !x.back && !x.widths).pop().levels.map(l => [...l].sort((a, b) => a.slice(1) - b.slice(1) || (a < b ? -1 : 1)));
+  const X = t => 170 + t * (600 / (n - 1)), pos = {};
+  full.forEach((l, t) => l.forEach((v, i) => pos[t + v] = [X(t), 150 + (i - (l.length - 1) / 2) * 88]));
+  const key = m => m.join(), old = new Set(before ? before.moves.map(key) : []), cut = new Set((s.cut || []).map(key));
+  const gone = new Set((s.gone || []).map(g => g[0] + g[1]));
+  for (let t = 0; t < n; t++) {
+    if (s.t !== undefined && (s.back ? t === s.t : t === s.t + 1))
+      el(svg, "rect", {x: X(t) - 52, y: 62, width: 104, height: 176, rx: 18, fill: s.back ? "#fff3e8" : "#eef7f5"});
+    label(svg, X(t), 44, "t = " + t, 20, "#5b6172");
+  }
+  s.moves.forEach(m => {
+    const a = pos[m[0] + m[1]], b = pos[m[0] + 1 + m[2]], c = cut.has(key(m));
+    arrow(svg, a, b, 31, 33, c ? "#c23030" : "#141826", 3, {dash: c, fresh: !old.has(key(m))});
+  });
+  s.levels.forEach((l, t) => l.forEach(v => {
+    const [x, y] = pos[t + v], dead = gone.has(t + v), one = s.widths && s.widths[t] === 1;
+    const g = el(svg, "g", before && before.levels[t].includes(v) ? {} : {class: "new"});
+    el(g, "circle", {cx: x, cy: y, r: 30, fill: dead ? "#fce4e1" : one ? "#12a594" : "#fff", stroke: dead ? "#c23030" : one ? "#12a594" : "#141826", "stroke-width": 3});
+    label(g, x, y, v, 23, dead ? "#c23030" : one ? "#fff" : "#141826", 700);
+  }));
+  if (s.widths) s.widths.forEach((w, t) => label(svg, X(t), 262, w + " ô", 23, w === 1 ? "#0b7a6d" : "#5b6172", 700));
+}
+
+// ---- choosing a conflict
+function drawChoose(R, s) {
+  $("cnote").textContent = R.note.toUpperCase() + " · COST " + R.cost;
+  const svg = $("cgrid"), c = 62, x0 = 66, y0 = 70;
+  svg.replaceChildren();
+  const mid = n => [x0 + (n.charCodeAt(0) - 96.5) * c, y0 + (n.slice(1) - .5) * c];
+  R.rows.forEach((line, r) => [...line].forEach((ch, k) => {
+    el(svg, "rect", {x: x0 + k * c, y: y0 + r * c, width: c, height: c, fill: ch === "." ? "#fff" : "#4a5062", stroke: "#c9cdd6", "stroke-width": 1.5});
+    if (!r) label(svg, x0 + (k + .5) * c, y0 - 11, "abcdefgh"[k], 16, "#5b6172");
+    if (!k) label(svg, x0 - 15, y0 + (r + .5) * c, r + 1, 16, "#5b6172");
+  }));
+  const now = s.now !== undefined ? s.now : s.chosen, C = R.conflicts[now], n = R.paths.length;
+  R.paths.forEach((path, i) => {
+    const g = el(svg, "g", {opacity: C && !C.agents.includes(i) ? .22 : 1}), d = (i - (n - 1) / 2) * 6;
+    const pts = path.map(mid).map(([x, y]) => [x + d, y + d]), end = mid(path[path.length - 1]);
+    el(g, "rect", {x: end[0] - 21 + i, y: end[1] - 21 + i, width: 42 - 2 * i, height: 42 - 2 * i, fill: "none", stroke: COLORS[i], "stroke-width": 3, "stroke-dasharray": "7 5"});
+    el(g, "polyline", {points: pts.map(p => p.join()).join(" "), fill: "none", stroke: COLORS[i], "stroke-width": 4, "stroke-linejoin": "round"});
+    const a = pts[0], z = pts[pts.length - 1];
+    el(g, "circle", {cx: z[0], cy: z[1], r: 6, fill: COLORS[i]});
+    el(g, "circle", {cx: a[0], cy: a[1], r: 15, fill: COLORS[i]});
+    label(g, a[0], a[1], "ABCD"[i], 17, "#fff", 700);
+  });
+  if (C) {
+    const at = C.cells.map(mid), m = [0, 1].map(k => at.reduce((t, p) => t + p[k], 0) / at.length);
+    el(svg, "circle", {cx: m[0], cy: m[1], r: 27, fill: "none", stroke: "#c23030", "stroke-width": 5, class: "new"});
+  }
+  $("list").replaceChildren(...R.conflicts.map((k, i) => {
+    const d = document.createElement("div"), kind = s.kinds[i];
+    [k.who, k.at, "t = " + k.t].forEach(t => { const e = document.createElement("span"); e.textContent = t; d.append(e); });
+    const tag = document.createElement("i");
+    if (kind !== undefined) { tag.textContent = KINDS[kind]; tag.className = "k" + kind; }
+    d.append(tag);
+    if (i === s.chosen) d.className = "chosen"; else if (i === s.now) d.className = "now";
+    return d;
+  }));
+  drawPair(R, s, C);
+}
+
+function drawPair(R, s, C) {
+  const svg = $("pair");
+  svg.replaceChildren();
+  if (!s.mdds) {
+    label(svg, 32, 38, "MDD CỦA HAI AGENT", 20, "#12a594", 700, "start").setAttribute("letter-spacing", 1.6);
+    label(svg, 425, 145, s.chosen !== undefined ? "Quay lại CBS: tách conflict đã chọn" : "Sẽ hiện khi xét một conflict", 24, "#5b6172");
+    return;
+  }
+  const X = t => 150 + t * 92, r = 15;
+  el(svg, "rect", {x: X(C.t) - 27, y: 34, width: C.edge ? 146 : 54, height: 232, rx: 14, fill: "#e3f5f2"});
+  label(svg, X(C.t) + (C.edge ? 46 : 0), 19, "t = " + C.t, 18, "#0b7a6d", 700);
+  s.mdds.forEach((m, k) => {
+    const yc = k ? 208 : 92, col = COLORS[m.agent], pos = {};
+    m.levels.forEach((l, t) => l.forEach((v, i) => pos[t + v] = [X(t), yc + (i - (l.length - 1) / 2) * (l.length > 3 ? 29 : 35)]));
+    const g = el(svg, "g", m.new && !s.count ? {class: "new"} : {});
+    label(g, 44, yc - 10, "ABCD"[m.agent], 30, col, 700);
+    label(g, 44, yc + 20, m.new ? "mới dựng" : "từ cache", 16, "#5b6172");
+    m.moves.forEach(([t, u, v]) => {
+      const a = pos[t + u], b = pos[t + 1 + v];
+      const hot = C.edge && t === C.t && s.count;
+      el(g, "line", {x1: a[0] + r, y1: a[1], x2: b[0] - r, y2: b[1], stroke: hot ? col : "#a9afbc", "stroke-width": hot ? 5 : 2});
+    });
+    m.levels.forEach((l, t) => l.forEach(v => {
+      const [x, y] = pos[t + v], hot = !C.edge && t === C.t && s.count;
+      el(g, "circle", {cx: x, cy: y, r, fill: hot ? col : "#fff", stroke: hot ? col : "#8e95a5", "stroke-width": 2});
+      label(g, x, y, v, 14, hot ? "#fff" : "#141826", 700);
+    }));
+    if (s.count) {
+      const one = m.n === 1, g2 = el(svg, "g", {class: s.line[0] === 5 ? "new" : ""});
+      el(g2, "rect", {x: 738, y: yc - 22, width: 92, height: 44, rx: 22, fill: one ? "#fce4e1" : "#eef0f4"});
+      label(g2, 784, yc, m.n + (C.edge ? " bước" : " ô"), 21, one ? "#b02a2a" : "#5b6172", 700);
+    }
+  });
+}
+
+// ---- the two constraint trees
+function drawTrees(R, s, before) {
+  const svg = $("trees"), W = 1090, H = 330, BW = 124, BH = 54;
+  svg.replaceChildren();
+  $("foot").textContent = R.foot;
+  R.trees.forEach((T, k) => {
+    const g = el(svg, "g", {transform: `translate(0 ${k * (H + 20)})`}), pops = s.pops[k], done = s.done[k];
+    el(g, "rect", {width: W, height: H, rx: 28, fill: "#fff"});
+    label(g, 28, 34, T.name, 24, "#141826", 700, "start");
+    label(g, 28, 63, T.rule, 19, "#5b6172", 400, "start");
+    label(g, W - 28, 40, pops + " node", 34, k ? "#0b7a6d" : "#141826", 700, "end");
+    label(g, W - 28, 72, "đã mở", 19, "#5b6172", 400, "end");
+    const leaves = Math.max(...T.nodes.map(n => n.x)) + 1, step = 158, left = (W - leaves * step) / 2 + step / 2 + (k ? 0 : -8);
+    const at = n => [left + n.x * step, 46 + n.y * 79], byId = Object.fromEntries(T.nodes.map(n => [n.id, n]));
+    const opened = T.order.slice(0, pops), split = T.order.slice(0, done), was = before ? T.order.slice(0, before.done[k]) : [];
+    const shown = n => n.parent === null || split.includes(n.parent), fresh = n => n.parent !== null && !was.includes(n.parent) && before;
+    T.nodes.filter(n => n.parent !== null && shown(n)).forEach(n => {
+      const a = at(byId[n.parent]), b = at(n);
+      el(g, "path", {d: `M${a[0]} ${a[1] + BH / 2}L${b[0]} ${b[1] - BH / 2}`, stroke: "#9aa0ae", "stroke-width": 2, fill: "none"});
+    });
+    T.nodes.filter(shown).forEach(n => {
+      const [x, y] = at(n), i = opened.indexOf(n.id), open = i >= 0, sol = open && n.conflicts === 0 && done > i;
+      const active = open && i === pops - 1 && pops > done, box = el(g, "g", fresh(n) ? {class: "new"} : {});
+      const ink = sol ? "#fff" : open ? "#141826" : "#5b6172";
+      const a = {x: x - BW / 2, y: y - BH / 2, width: BW, height: BH, rx: 12, fill: sol ? "#12a594" : open && n.cost < R.best ? "#ffebc2" : "#fff",
+        stroke: active ? "#2456ff" : sol ? "#12a594" : open ? (n.cost < R.best ? "#d9a441" : "#141826") : "#b4b9c4", "stroke-width": active ? 6 : 2.5};
+      if (!open) a["stroke-dasharray"] = "7 5";
+      el(box, "rect", a);
+      label(box, x, y - 11, "cost " + n.cost, 19, ink, 700);
+      label(box, x, y + 12, sol ? "lời giải" : n.conflicts + " conflict", sol ? 18 : 17, ink, sol ? 700 : 400);
+      if (open) {
+        el(box, "circle", {cx: x - BW / 2, cy: y - BH / 2, r: 14, fill: "#141826", stroke: "#fff", "stroke-width": 2});
+        label(box, x - BW / 2, y - BH / 2, i + 1, 16, "#fff", 700);
+      }
+      if (n.kind && split.includes(n.id)) label(box, x + BW / 2 + 8, y - 12, n.kind.replace("-cardinal", ""), 17, n.kind === "cardinal" ? "#b02a2a" : n.kind[0] === "s" ? "#7a5200" : "#5b6172", 700, "start");
+    });
+  });
+}
+
+function setVars(list) {
+  [...$("vars").children].forEach((d, i) => { d.children[0].textContent = list[i][0]; d.children[1].textContent = list[i][1]; });
+}
+function show() {
+  const R = RUNS[run], s = R.steps[at], before = at ? R.steps[at - 1] : null;
+  if (R !== shown) {
+    shown = R;
+    document.querySelector("h1").textContent = R.title;
+    document.querySelectorAll(".scene").forEach(e => e.classList.toggle("on", e.id === "scene-" + R.scene));
+    document.body.classList.toggle("tree", R.scene === "tree");
+    document.querySelector("#code ol").replaceChildren(...R.code.map(([depth, text, note], i) => {
+      const li = document.createElement("li");
+      li.value = i + 1; li.style.setProperty("--in", depth); li.textContent = text;
+      if (note) { const e = document.createElement("span"); e.className = "note"; e.textContent = note; li.append(e); }
+      return li;
+    }));
+  }
+  document.querySelectorAll("#code li").forEach(li => li.classList.toggle("on", s.line.includes(li.value)));
+  if (R.scene === "mdd") {
+    setVars([["t", s.t === undefined ? "–" : s.t], ["ô u", s.u || "–"], ["sau bước này còn", s.left === undefined ? "–" : s.left + " bước"]]);
+    drawMap(R, s); drawTried(R, s); drawMdd(R, s, before);
+  } else if (R.scene === "choose") {
+    const f = i => i === undefined || i === null ? "–" : R.conflicts[i].who + " ở " + R.conflicts[i].at;
+    setVars([["f", f(s.now)], ["q", s.q === undefined ? "–" : s.q], ["đang nhớ", f(s.kept)]]);
+    drawChoose(R, s);
+  } else drawTrees(R, s, before);
+  $("say").textContent = s.say;
+  $("count").textContent = `${at + 1} / ${R.steps.length}`;
+  $("fill").style.width = 100 * at / (R.steps.length - 1) + "%";
+  [...$("runs").children].forEach((b, i) => b.setAttribute("aria-pressed", i === run));
+}
+function stop() { clearInterval(timer); timer = null; $("play").textContent = "▶ Chạy"; }
+function go(i) { at = Math.max(0, Math.min(RUNS[run].steps.length - 1, i)); show(); }
+function pick(i) { stop(); run = i; go(0); }
+// Arrow keys walk through all scenes, one after the other.
+function next() { if (at < RUNS[run].steps.length - 1) go(at + 1); else if (run < RUNS.length - 1) pick(run + 1); }
+function prev() { if (at) go(at - 1); else if (run) { pick(run - 1); go(RUNS[run].steps.length - 1); } }
+function toggle() {
+  if (timer) return stop();
+  if (at === RUNS[run].steps.length - 1) go(0);
+  $("play").textContent = "❚❚ Dừng";
+  timer = setInterval(() => { go(at + 1); if (at === RUNS[run].steps.length - 1) stop(); }, PACE[RUNS[run].scene]);
+}
+RUNS.forEach((R, i) => {
+  const b = document.createElement("button");
+  b.textContent = `${i + 1}. ${R.tab}`; b.onclick = () => { pick(i); b.blur(); };
+  $("runs").append(b);
+});
+$("prev").onclick = () => { stop(); prev(); };
+$("next").onclick = () => { stop(); next(); };
+$("play").onclick = toggle;
+addEventListener("keydown", e => {
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.key === "ArrowRight" || e.key === "PageDown") { stop(); next(); }
+  else if (e.key === "ArrowLeft" || e.key === "PageUp") { stop(); prev(); }
+  else if (e.key === " ") { e.preventDefault(); toggle(); }
+  else if (RUNS[+e.key - 1]) pick(+e.key - 1);
+  else if (e.key.toLowerCase() === "h") document.body.classList.toggle("clean");
+});
+function fit() {
+  const k = Math.min(innerWidth / 1920, innerHeight / 1080);
+  $("stage").style.transform = `translate(${(innerWidth - 1920 * k) / 2}px,${(innerHeight - 1080 * k) / 2}px) scale(${k})`;
+}
+addEventListener("resize", fit); fit();
+const open = /^#(\d+)-(\d+)$/.exec(location.hash);  // #2-5 opens example 2 at step 5
+if (open && RUNS[open[1] - 1]) { run = open[1] - 1; at = Math.min(open[2] - 1, RUNS[run].steps.length - 1); }
+show();
+</script>
+</body>
+</html>

@@ -1,0 +1,36 @@
+% Two agents crossing in open space: each pair of shortest paths collides, at a different place.
+\begin{tikzpicture}
+  \begin{scope}[shift={(0,0)}, scale=0.85]
+    \mbaLuoi{4}{4}{}
+    \draw[mba duong, mbaA] (-0.08,-1.08) -- (0.92,-1.08) -- (1.92,-1.08) -- (2.92,-1.08) -- (2.92,-2.08);
+    \draw[mba duong, mbaB] (1.08,0.08) -- (2.08,0.08) -- (2.08,-0.92) -- (2.08,-1.92) -- (2.08,-2.92);
+    \node[mba dich=mbaA, fill=white] at (3,-2) {A};
+    \node[mba dich=mbaB, fill=white] at (2,-3) {B};
+    \node[mba dau=mbaA] at (0,-1) {A};
+    \node[mba dau=mbaB] at (1,0) {B};
+    \mbaVaCham{2}{-1}
+  \end{scope}
+  \node[font=\small] at (1.28,-3.45) {va chạm ở c2, $t=2$};
+  \begin{scope}[shift={(5.2,0)}, scale=0.85]
+    \mbaLuoi{4}{4}{}
+    \draw[mba duong, mbaA] (-0.08,-1.08) -- (-0.08,-2.08) -- (0.92,-2.08) -- (1.92,-2.08) -- (2.92,-2.08);
+    \draw[mba duong, mbaB] (1.08,0.08) -- (1.08,-0.92) -- (1.08,-1.92) -- (1.08,-2.92) -- (2.08,-2.92);
+    \node[mba dich=mbaA, fill=white] at (3,-2) {A};
+    \node[mba dich=mbaB, fill=white] at (2,-3) {B};
+    \node[mba dau=mbaA] at (0,-1) {A};
+    \node[mba dau=mbaB] at (1,0) {B};
+    \mbaVaCham{1}{-2}
+  \end{scope}
+  \node[font=\small] at (6.48,-3.45) {va chạm ở b3, $t=2$};
+  \begin{scope}[shift={(10.4,0)}, scale=0.85]
+    \mbaLuoi{4}{4}{}
+    \draw[mba duong, mbaA] (-0.08,-1.08) -- (0.92,-1.08) -- (1.92,-1.08) -- (2.92,-1.08) -- (2.92,-2.08);
+    \draw[mba duong, mbaB] (1.08,0.08) -- (1.08,-0.92) -- (1.08,-1.92) -- (1.08,-2.92) -- (2.08,-2.92);
+    \node[mba dich=mbaA, fill=white] at (3,-2) {A};
+    \node[mba dich=mbaB, fill=white] at (2,-3) {B};
+    \node[mba dau=mbaA] at (0,-1) {A};
+    \node[mba dau=mbaB] at (1,0) {B};
+    \mbaVaCham{1}{-1}
+  \end{scope}
+  \node[font=\small] at (11.68,-3.45) {va chạm ở b2, $t=1$};
+\end{tikzpicture}%

@@ -1,0 +1,11 @@
+% CBS takes nodes in order of cost, so the first conflict-free node is optimal.
+\begin{tikzpicture}[o/.style={mba ct, minimum width=17mm, minimum height=9mm}]
+  \node[o, mba re] (a) at (0,0) {\textbf{18}\\[-1pt]{\tiny còn conflict}};
+  \node[o, mba re] (b) at (2.1,0) {\textbf{18}\\[-1pt]{\tiny còn conflict}};
+  \node[o, mba xong] (c) at (4.2,0) {\textbf{19}\\[-1pt]{\tiny hết conflict}};
+  \node[o] (d) at (6.3,0) {\textbf{19}\\[-1pt]{\tiny còn conflict}};
+  \node[o] (e) at (8.4,0) {\textbf{20}\\[-1pt]{\tiny còn conflict}};
+  \draw[mba noi] (-0.9,0.85) -- node[above, font=\scriptsize] {thứ tự lấy ra khỏi hàng đợi} (9.3,0.85);
+  \node[font=\scriptsize, align=center] at (1.05,-0.95) {mọi node rẻ hơn đã được mở};
+  \node[font=\scriptsize, align=center] at (7.35,-0.95) {bên dưới các node này,\\cost ít nhất là 19};
+\end{tikzpicture}%

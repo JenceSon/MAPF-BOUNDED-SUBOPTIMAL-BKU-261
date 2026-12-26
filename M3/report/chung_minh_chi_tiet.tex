@@ -1,0 +1,126 @@
+% KHÔNG nằm trong báo cáo. Giữ lại để khôi phục khi cần và để ôn trước khi quay video.
+%
+% Cách khôi phục: thêm ba dòng sau vào main.tex, ngay trước \end{document}, và đổi tên một trong
+% hai nhãn m3:alg:mdd (nhãn này cũng có trong prioritized_conflicts.tex):
+%   \section{Chứng minh chi tiết cho Prioritized Conflicts}
+%   \label{sec:chung-minh-pc}
+%   \input{M3/report/chung_minh_chi_tiet}
+%
+% Đối chiếu từng chứng minh với mục 4.5 (2026-12-24):
+%   MDD chứa đúng và đủ đường ngắn nhất  -> đã có ở 4.5.2 (hai lượt duyệt, Thuật toán dựng MDD)
+%   Độ rộng tầng cho biết cost có tăng   -> đã có ở 4.5.2 (hình cấm một ô) và 4.5.3
+%   CBS vẫn complete và optimal          -> đã có ở 4.5.7; phần CBS dừng trước đó thiếu, đã bổ sung
+%   Nên tách cardinal conflict trước     -> đã có ở 4.5.4 và 4.5.6
+%   Độ phức tạp                          -> đã chuyển hẳn sang 4.5.8, viết từng bước
+Phụ lục này chứng minh chặt chẽ các kết luận đã được giải thích bằng ví dụ ở mục~\ref{muc:prioritized_conflicts}.
+
+\subsection{Ký hiệu}
+Agent $i$ đi từ $s_i$ đến $g_i$ trên đồ thị $G=(V,E)$. Cost $c_i$ của một đường đi là thời điểm agent đến $g_i$ và không rời đi nữa. Node $N$ của constraint tree có tập constraint $\mathcal{C}(N)$ và $\mathrm{cost}(N)=\sum_i c_i$. Constraint $\langle i,v,t\rangle$ cấm agent $i$ ở $v$ lúc $t$, còn $\langle i,u,v,t\rangle$ cấm agent $i$ đi từ $u$ sang $v$ trong khoảng từ $t$ đến $t+1$. MDD có các tầng $L_0,\dots,L_c$, và $A_t$ là tập cạnh từ $L_t$ sang $L_{t+1}$. Trong mỗi node, $c_i$ là cost nhỏ nhất của agent $i$ dưới $\mathcal{C}(N)$, vì tầng thấp của CBS luôn tìm đường ngắn nhất.
+
+Agent $i$ \emph{bị ép} tại một vertex conflict lúc $t$ nếu $|L_t|=1$ hoặc $t>c_i$, và bị ép tại một edge conflict từ $t$ đến $t+1$ nếu $|A_t|=1$.
+
+\subsection{MDD chứa đúng và đủ các đường ngắn nhất}
+\begin{algorithm}[H]
+\DontPrintSemicolon
+\caption{Dựng MDD của agent $i$ với cost $c$}
+\label{m3:alg:mdd}
+\KwIn{Đồ thị $G$, $s_i$, $g_i$, cost $c$, tập constraint $\mathcal{C}$}
+\KwOut{Các tầng $L_0,\dots,L_c$ và các tập cạnh $A_0,\dots,A_{c-1}$}
+$F_0\gets\{s_i\}$\;
+\For(\tcp*[f]{lượt xuôi}){$t\gets 0$ \KwTo $c-1$}{
+  $F_{t+1}\gets\emptyset$; $B_t\gets\emptyset$\;
+  \ForEach{$u\in F_t$ và $v\in\{u\}\cup\mathrm{Adj}(u)$}{
+    \If{$\langle i,v,t+1\rangle\notin\mathcal{C}$ và $\langle i,u,v,t\rangle\notin\mathcal{C}$}{
+      thêm $v$ vào $F_{t+1}$; thêm $(u,v)$ vào $B_t$\;
+    }
+  }
+}
+$L_c\gets F_c\cap\{g_i\}$\;
+\For(\tcp*[f]{lượt ngược}){$t\gets c-1$ \KwTo $0$}{
+  $A_t\gets\{(u,v)\in B_t : v\in L_{t+1}\}$\;
+  $L_t\gets\{u : (u,v)\in A_t\}$\;
+}
+\Return{$L_0,\dots,L_c$ và $A_0,\dots,A_{c-1}$}\;
+\end{algorithm}
+
+\begin{theorem}
+\label{m3:thm:mdd}
+Các đường đi từ $L_0$ đến $L_c$ trong kết quả của Thuật toán~\ref{m3:alg:mdd} là đúng tất cả các đường đi dài $c$ bước từ $s_i$ đến $g_i$ tuân thủ $\mathcal{C}$. Hơn nữa, mọi đỉnh và cạnh được giữ lại đều nằm trên ít nhất một đường đi như vậy.
+\end{theorem}
+\begin{proof}
+\emph{Không thừa.} Mỗi cạnh trong $A_t\subseteq B_t$ là một bước đi hợp lệ, vì lượt xuôi đã kiểm tra cả hai loại constraint. Đường đi trong kết quả bắt đầu ở $L_0\subseteq F_0=\{s_i\}$ và kết thúc ở $L_c\subseteq\{g_i\}$, nên là một đường đi hợp lệ dài $c$ bước.
+
+\emph{Không thiếu.} Xét một đường đi hợp lệ $v_0=s_i,v_1,\dots,v_c=g_i$. Bằng quy nạp theo $t$ tăng dần, $v_t\in F_t$ và $(v_t,v_{t+1})\in B_t$, vì mỗi bước đều qua được phép kiểm tra. Bằng quy nạp theo $t$ giảm dần, bắt đầu từ $v_c=g_i\in L_c$: nếu $v_{t+1}\in L_{t+1}$ thì $(v_t,v_{t+1})\in A_t$, do đó $v_t\in L_t$. Vậy cả đường đi được giữ lại.
+
+\emph{Không có đỉnh cụt.} Mỗi $u\in L_t$ có một cạnh trong $A_t$ dẫn tới $L_{t+1}$, nên nối được tới $g_i$. Mỗi $u\in F_t$ được sinh ra từ một đỉnh của $F_{t-1}$, nên nối ngược được về $s_i$. Các đỉnh trên đoạn nối ngược này cũng được giữ lại, vì chúng nối được tới $g_i$ thông qua $u$. Ghép hai đoạn ta được một đường đi đầy đủ qua $u$. Lập luận cho cạnh tương tự.
+\end{proof}
+
+Khi $c=c_i$ là cost nhỏ nhất, các đường đi trong MDD chính là mọi đường đi tối ưu của agent $i$ dưới $\mathcal{C}$. Thật vậy, đường đi hiện tại đứng yên ở $g_i$ từ $c_i$ trở đi, nên $\mathcal{C}$ không cấm $g_i$ từ thời điểm đó. Mọi đường đi trong MDD do đó cũng được đứng yên ở đích, và không đường nào có cost nhỏ hơn $c_i$.
+
+\subsection{Độ rộng tầng cho biết cost có tăng hay không}
+\begin{proposition}
+\label{m3:prop:ep}
+Thêm vào $\mathcal{C}(N)$ constraint của agent $i$ sinh từ một conflict thì cost nhỏ nhất của agent $i$ tăng khi và chỉ khi agent $i$ bị ép tại conflict đó.
+\end{proposition}
+\begin{proof}
+Cost không thể giảm, vì thêm constraint chỉ loại bớt đường đi. Xét vertex conflict $v$ tại $t\le c_i$. Đường đi hiện tại của $i$ có cost $c_i$ và qua $v$ tại $t$, nên $v\in L_t$.
+
+Nếu $|L_t|=1$ thì theo Định lý~\ref{m3:thm:mdd}, mọi đường đi cost $c_i$ đều qua $v$ tại $t$ và đều bị cấm, nên cost mới ít nhất là $c_i+1$. Nếu $|L_t|\ge 2$ thì có $v'\ne v$ trong $L_t$. Cũng theo Định lý~\ref{m3:thm:mdd}, có một đường đi cost $c_i$ qua $v'$ tại $t$. Đường đi này không vi phạm constraint mới, nên cost giữ nguyên.
+
+Nếu $t>c_i$ thì $v=g_i$ và mọi đường đi cost $c_i$ đều đang đứng ở $g_i$ tại $t$, nên đều bị cấm. Edge conflict được chứng minh như trên, thay $L_t$ bằng $A_t$.
+\end{proof}
+
+Vậy conflict là cardinal, semi-cardinal hay non-cardinal đúng khi có 2, 1 hay 0 agent bị ép.
+
+\subsection{CBS vẫn complete và optimal}
+\begin{theorem}
+\label{m3:thm:toi-uu}
+CBS với quy tắc chọn conflict bất kỳ, trong đó có Thuật toán~\ref{m3:alg:chon}, luôn tìm được lời giải tối ưu nếu bài toán có lời giải.
+\end{theorem}
+\begin{proof}
+Lập luận dựa trên tính đúng của CBS~\cite{sharon2015cbs} ở mục~\ref{muc:chung_minh_cbs}, và chỉ ra rằng không bước nào phụ thuộc vào conflict được chọn.
+
+\emph{Không mất lời giải.} Gọi $f$ là conflict được tách tại $N$ và $\sigma$ là một lời giải tuân thủ $\mathcal{C}(N)$. Hai constraint sinh từ $f$ không thể cùng bị $\sigma$ vi phạm, vì khi đó hai agent sẽ va chạm đúng tại $f$. Vậy $\sigma$ tuân thủ tập constraint của ít nhất một node con. Điều này đúng với mọi $f$.
+
+\emph{Cost node là cận dưới.} Mỗi đường đi trong $N$ là ngắn nhất dưới $\mathcal{C}(N)$, nên mọi lời giải tuân thủ $\mathcal{C}(N)$ có cost ít nhất $\mathrm{cost}(N)$.
+
+\emph{Bất biến và tối ưu.} Từ hai ý trên có bất biến: tại mọi thời điểm trước khi dừng, trong hàng đợi luôn có một node mà lời giải tối ưu $\sigma^*$ tuân thủ constraint của nó, và node này có cost không quá $C^*$. Vì CBS lấy node có cost nhỏ nhất, node không còn conflict đầu tiên được lấy ra có cost không quá $C^*$, tức bằng $C^*$.
+
+\emph{Dừng.} Mọi node được mở có cost không quá $C^*$, nên mọi conflict trong đó xảy ra trước hoặc tại thời điểm $C^*$. Số constraint khác nhau có thể sinh ra vì thế là hữu hạn. Constraint mới luôn bị đường đi hiện tại vi phạm, nên chưa có trong $\mathcal{C}(N)$. Mỗi nhánh vì vậy có độ sâu hữu hạn, và số node được mở là hữu hạn.
+\end{proof}
+
+Định lý giả thiết bài toán có lời giải. Nếu không có lời giải, CBS có thể chạy mãi, dù có Prioritized Conflicts hay không. Trong thực nghiệm, giới hạn thời gian xử lý trường hợp này.
+
+\subsection{Vì sao nên tách cardinal conflict trước}
+\begin{proposition}
+\label{m3:prop:can-duoi}
+Nếu node $N$ có ít nhất một cardinal conflict thì mọi lời giải tuân thủ $\mathcal{C}(N)$ có cost ít nhất $\mathrm{cost}(N)+1$.
+\end{proposition}
+\begin{proof}
+Lời giải đó tuân thủ constraint của ít nhất một trong hai node con khi tách cardinal conflict. Cả hai node con đều có cost ít nhất $\mathrm{cost}(N)+1$, vì cost là số nguyên. Cost node con lại là cận dưới cho mọi lời giải dưới nó.
+\end{proof}
+
+\begin{lemma}
+\label{m3:lem:ton-tai}
+Nếu $N$ có một cardinal conflict $f$ thì mọi node con cháu $N'$ của $N$ có $\mathrm{cost}(N')=\mathrm{cost}(N)$ cũng có conflict $f$, và $f$ vẫn là cardinal.
+\end{lemma}
+\begin{proof}
+Từ $N$ đến $N'$ chỉ thêm constraint, nên cost từng agent không giảm. Tổng cost không đổi, nên cost từng agent cũng không đổi. Theo Định lý~\ref{m3:thm:mdd}, MDD của mỗi agent tại $N'$ chỉ chứa các đường đi đã có trong MDD tại $N$. Tại $f$, mỗi agent chỉ có một lựa chọn trong MDD ở $N$, hoặc đã đứng yên ở đích, nên ở $N'$ vẫn chỉ có lựa chọn đó. Chúng vẫn va chạm tại $f$ và vẫn đều bị ép.
+\end{proof}
+
+\begin{theorem}
+\label{m3:thm:cay-con}
+Cho node $N$ có cardinal conflict và $\mathrm{cost}(N)<C^*$, và gọi $T(N)$ là tập node có cost $\mathrm{cost}(N)$ trong cây con gốc $N$. Nếu $N$ được sinh ra thì CBS phải mở mọi node trong $T(N)$ trước khi dừng, và không node nào trong đó là lời giải. Tách cardinal conflict tại $N$ cho $|T(N)|=1$, là giá trị nhỏ nhất có thể. Tách một semi-cardinal conflict cho $|T(N)|\ge 2$, tách một non-cardinal conflict cho $|T(N)|\ge 3$.
+\end{theorem}
+\begin{proof}
+Theo Bổ đề~\ref{m3:lem:ton-tai}, mọi node trong $T(N)$ đều có conflict nên không là lời giải. CBS chỉ dừng khi lấy ra một node có cost $C^*$, mà mọi node trong $T(N)$ có cost nhỏ hơn $C^*$ nên đều được lấy ra trước đó.
+
+Tách cardinal conflict thì cả hai node con có cost lớn hơn, nên $T(N)=\{N\}$. Tách semi-cardinal conflict thì một node con giữ nguyên cost, nên $T(N)$ chứa ít nhất hai node. Tách non-cardinal conflict thì cả hai node con giữ nguyên cost, nên $T(N)$ chứa ít nhất ba node.
+\end{proof}
+
+\subsection{Độ phức tạp}
+Constraint được lưu trong bảng băm, nên mỗi phép kiểm tra tốn $O(1)$ trung bình. Ở mỗi bước $t$, lượt xuôi duyệt mỗi đỉnh nhiều nhất một lần cùng các cạnh kề, tốn $O(|V|+|E|)$. Lượt ngược duyệt lại các cạnh trong $B_t$ một lần, với $|B_t|\le |V|+2|E|$. Có $c$ bước, nên Thuật toán~\ref{m3:alg:mdd} tốn $O(c\,(|V|+|E|))$ thời gian và bộ nhớ. Trên lưới 4 hướng, $|E|\le 2|V|$ nên cả hai là $O(c\,|V|)$.
+
+Mỗi cặp agent có nhiều nhất một conflict tại mỗi thời điểm, nên một node có $O(k^2\,c_{\max})$ conflict, với $k$ là số agent và $c_{\max}$ là cost lớn nhất của một agent trong cả cây. Mỗi node con cần thêm nhiều nhất một MDD mới, nên bộ nhớ đệm chiếm $O((k+m)\,c_{\max}(|V|+|E|))$ khi cây có $m$ node.
+
+Các kết quả trên dùng giả thiết mỗi đường đi trong node là ngắn nhất dưới constraint của nó. Giả thiết này đúng với CBS nhưng không đúng với ECBS và EECBS, vì tầng thấp của chúng được phép trả về đường dài hơn. Báo cáo này chỉ áp dụng Prioritized Conflicts cho CBS.

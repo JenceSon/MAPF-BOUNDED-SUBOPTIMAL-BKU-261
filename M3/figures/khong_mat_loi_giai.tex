@@ -1,0 +1,9 @@
+% The two children together keep every solution of the parent.
+\begin{tikzpicture}[v/.style={minimum height=15mm, align=center, font=\footnotesize, inner sep=2pt, draw=black!50}]
+  \node[v, fill=mbaA!14, minimum width=38mm] (l) at (0,0) {A tránh c2 lúc $t=2$,\\C đi qua c2};
+  \node[v, fill=black!8, minimum width=38mm] (m) at (3.8,0) {cả A và C đều\\tránh c2 lúc $t=2$};
+  \node[v, fill=mbaC!14, minimum width=38mm] (r) at (7.6,0) {C tránh c2 lúc $t=2$,\\A đi qua c2};
+  \node[v, densely dashed, minimum width=33mm, draw=mbaVa, text=mbaVa!80!black] (x) at (12,0) {cả hai cùng ở c2:\\va chạm, không phải\\lời giải};
+  \draw[mbaA, line width=1.4pt] ([yshift=2.5mm]l.north west) -- node[above, font=\footnotesize] {node con 1 (cấm A) giữ phần này} ([yshift=2.5mm]m.north east);
+  \draw[mbaC, line width=1.4pt] ([yshift=-2.5mm]m.south west) -- node[below, font=\footnotesize] {node con 2 (cấm C) giữ phần này} ([yshift=-2.5mm]r.south east);
+\end{tikzpicture}%

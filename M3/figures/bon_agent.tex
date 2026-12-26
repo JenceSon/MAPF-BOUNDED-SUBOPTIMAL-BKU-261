@@ -1,0 +1,18 @@
+% The four-agent instance used to compare the two constraint trees.
+\begin{tikzpicture}
+  \begin{scope}[shift={(0,0)}, scale=0.9]
+    \mbaLuoi{5}{5}{0/0,1/1,0/2,2/3,3/4}
+    \draw[mba duong, mbaA] (3.76,-1.24) -- (3.76,-2.24) -- (2.76,-2.24) -- (1.76,-2.24) -- (0.76,-2.24) -- (0.76,-3.24);
+    \draw[mba duong, mbaB] (3.92,-3.08) -- (2.92,-3.08) -- (2.92,-2.08) -- (1.92,-2.08) -- (0.92,-2.08) -- (0.92,-3.08) -- (0.92,-4.08);
+    \draw[mba duong, mbaC] (4.08,-3.92) -- (4.08,-2.92) -- (3.08,-2.92) -- (3.08,-1.92) -- (3.08,-0.92) -- (3.08,0.08);
+    \draw[mba duong, mbaD] (3.24,-1.76) -- (4.24,-1.76) -- (4.24,-0.76);
+    \node[mba dich=mbaA, fill=white] at (1,-3) {A};
+    \node[mba dich=mbaB, fill=white] at (1,-4) {B};
+    \node[mba dich=mbaC, fill=white] at (3,0) {C};
+    \node[mba dich=mbaD, fill=white] at (4,-1) {D};
+    \node[mba dau=mbaA] at (4,-1) {A};
+    \node[mba dau=mbaB] at (4,-3) {B};
+    \node[mba dau=mbaC] at (4,-4) {C};
+    \node[mba dau=mbaD] at (3,-2) {D};
+  \end{scope}
+\end{tikzpicture}%

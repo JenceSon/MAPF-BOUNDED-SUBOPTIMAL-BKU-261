@@ -1,0 +1,59 @@
+% All shortest paths of the three agents: two for A, four for B, one for C.
+\begin{tikzpicture}
+  \begin{scope}[shift={(0.00,0)}, scale=0.44]
+    \mbaLuoi{4}{4}{1/2,0/3,3/3}
+    \draw[mba duong, line width=1.2pt, mbaA] (2.00,-3.00) -- (2.00,-2.00) -- (2.00,-1.00) -- (1.00,-1.00) -- (1.00,0.00);
+    \node[mba dich=mbaA, fill=white] at (1,0) {A};
+    \node[scale=0.72, transform shape=false, mba dau=mbaA] at (2,-3) {A};
+  \end{scope}
+  \node[font=\small\bfseries, text=mbaA] at (0.66,-1.95) {A1};
+  \node[font=\tiny] at (0.66,-2.3) {c4 c3 c2 b2 b1};
+  \begin{scope}[shift={(2.35,0)}, scale=0.44]
+    \mbaLuoi{4}{4}{1/2,0/3,3/3}
+    \draw[mba duong, line width=1.2pt, mbaA] (2.00,-3.00) -- (2.00,-2.00) -- (2.00,-1.00) -- (2.00,0.00) -- (1.00,0.00);
+    \node[mba dich=mbaA, fill=white] at (1,0) {A};
+    \node[scale=0.72, transform shape=false, mba dau=mbaA] at (2,-3) {A};
+  \end{scope}
+  \node[font=\small\bfseries, text=mbaA] at (3.01,-1.95) {A2};
+  \node[font=\tiny] at (3.01,-2.3) {c4 c3 c2 c1 b1};
+  \begin{scope}[shift={(4.95,0)}, scale=0.44]
+    \mbaLuoi{4}{4}{1/2,0/3,3/3}
+    \draw[mba duong, line width=1.2pt, mbaB] (0.00,-2.00) -- (0.00,-1.00) -- (1.00,-1.00) -- (2.00,-1.00) -- (3.00,-1.00) -- (3.00,0.00);
+    \node[mba dich=mbaB, fill=white] at (3,0) {B};
+    \node[scale=0.72, transform shape=false, mba dau=mbaB] at (0,-2) {B};
+  \end{scope}
+  \node[font=\small\bfseries, text=mbaB] at (5.61,-1.95) {B1};
+  \node[font=\tiny] at (5.61,-2.3) {a3 a2 b2 c2 d2 d1};
+  \begin{scope}[shift={(7.30,0)}, scale=0.44]
+    \mbaLuoi{4}{4}{1/2,0/3,3/3}
+    \draw[mba duong, line width=1.2pt, mbaB] (0.00,-2.00) -- (0.00,-1.00) -- (1.00,-1.00) -- (2.00,-1.00) -- (2.00,0.00) -- (3.00,0.00);
+    \node[mba dich=mbaB, fill=white] at (3,0) {B};
+    \node[scale=0.72, transform shape=false, mba dau=mbaB] at (0,-2) {B};
+  \end{scope}
+  \node[font=\small\bfseries, text=mbaB] at (7.96,-1.95) {B2};
+  \node[font=\tiny] at (7.96,-2.3) {a3 a2 b2 c2 c1 d1};
+  \begin{scope}[shift={(9.65,0)}, scale=0.44]
+    \mbaLuoi{4}{4}{1/2,0/3,3/3}
+    \draw[mba duong, line width=1.2pt, mbaB] (0.00,-2.00) -- (0.00,-1.00) -- (1.00,-1.00) -- (1.00,0.00) -- (2.00,0.00) -- (3.00,0.00);
+    \node[mba dich=mbaB, fill=white] at (3,0) {B};
+    \node[scale=0.72, transform shape=false, mba dau=mbaB] at (0,-2) {B};
+  \end{scope}
+  \node[font=\small\bfseries, text=mbaB] at (10.31,-1.95) {B3};
+  \node[font=\tiny] at (10.31,-2.3) {a3 a2 b2 b1 c1 d1};
+  \begin{scope}[shift={(12.00,0)}, scale=0.44]
+    \mbaLuoi{4}{4}{1/2,0/3,3/3}
+    \draw[mba duong, line width=1.2pt, mbaB] (0.00,-2.00) -- (0.00,-1.00) -- (0.00,0.00) -- (1.00,0.00) -- (2.00,0.00) -- (3.00,0.00);
+    \node[mba dich=mbaB, fill=white] at (3,0) {B};
+    \node[scale=0.72, transform shape=false, mba dau=mbaB] at (0,-2) {B};
+  \end{scope}
+  \node[font=\small\bfseries, text=mbaB] at (12.66,-1.95) {B4};
+  \node[font=\tiny] at (12.66,-2.3) {a3 a2 a1 b1 c1 d1};
+  \begin{scope}[shift={(14.60,0)}, scale=0.44]
+    \mbaLuoi{4}{4}{1/2,0/3,3/3}
+    \draw[mba duong, line width=1.2pt, mbaC] (0.00,-1.00) -- (1.00,-1.00) -- (2.00,-1.00) -- (3.00,-1.00);
+    \node[mba dich=mbaC, fill=white] at (3,-1) {C};
+    \node[scale=0.72, transform shape=false, mba dau=mbaC] at (0,-1) {C};
+  \end{scope}
+  \node[font=\small\bfseries, text=mbaC] at (15.26,-1.95) {C1};
+  \node[font=\tiny] at (15.26,-2.3) {a2 b2 c2 d2};
+\end{tikzpicture}%
