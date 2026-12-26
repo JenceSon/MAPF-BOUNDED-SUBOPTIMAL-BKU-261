@@ -1,0 +1,70 @@
+% M2 - Section 3.4: ECBS, focal search on both levels of CBS.
+ECBS (Enhanced CBS)~\cite{barer2014ecbs} giữ nguyên khung hai tầng của CBS, nhưng ở cả hai tầng đều chấp nhận lựa chọn \emph{đủ tốt} thay vì lựa chọn \emph{tốt nhất}. Tầng thấp là focal search của Mục~\ref{m2:sec:low-level}: nó được phép trả về path dài hơn path ngắn nhất, miễn là ít conflict hơn. Tầng cao cũng là focal search, lần này trên cây ràng buộc: nó được phép mở rộng node đắt hơn node rẻ nhất, miễn là gần lời giải hơn. Cái giá của sự nới lỏng này là chi phí của một node không còn là cận dưới như ở CBS, nên ECBS phải giữ riêng một cận dưới cho mỗi node. Mục này trình bày cận dưới đó, cách dựng và mở rộng node, rồi quy tắc chọn node ở tầng cao. Mã nguồn gồm hai tệp: \texttt{M2/ct.py} chứa node của cây ràng buộc cùng cách dựng node gốc và mở rộng node, dùng chung với EECBS; \texttt{M2/ecbs.py} chứa tầng cao.
+
+\subsubsection{Node của cây ràng buộc}
+Ở CBS, mỗi path trong một node đều là path ngắn nhất thỏa các constraint của agent đó. Vì vậy chi phí của node, tức sum-of-costs của các path, cũng là cận dưới của mọi lời giải trong cây con của node. Ở ECBS điều này không còn đúng: tầng thấp được phép trả về path dài tới $w$ lần path ngắn nhất, nên chi phí của node có thể lớn hơn chi phí của lời giải tốt nhất trong cây con. ECBS vì thế lưu thêm một cận dưới riêng.
+
+Cụ thể, ngoài tập constraint và một path cho mỗi agent như ở CBS (Mục~\ref{muc:cbs}), mỗi node $N$ lưu các giá trị sau.
+\begin{itemize}[nosep]
+  \item $N.\mathit{cost}$: sum-of-costs của các path trong $N$. Tổng quát, với một bộ path $\Pi=(\pi_0,\dots,\pi_{k-1})$, ta ký hiệu sum-of-costs là $c(\Pi)=\sum_i c(\pi_i)$.
+  \item $N.\mathit{lb}_i$: cận dưới của $C_i^*(N)$, trong đó $C_i^*(N)$ là chi phí nhỏ nhất của một path của $a_i$ thỏa các constraint của $a_i$ trong $N$. Giá trị này lấy từ $f_{\min}$ mà tầng thấp trả về.
+  \item $N.\mathit{lb}=\sum_i N.\mathit{lb}_i$: cận dưới của sum-of-costs của mọi lời giải thỏa các constraint của $N$ (Bổ đề~\ref{m2:lem:bat-bien}).
+  \item $N.h_c$: số conflict giữa các path của $N$. Mỗi cặp agent va chạm tại một thời điểm được tính là một conflict; vertex conflict và edge conflict được đếm riêng.
+\end{itemize}
+Để tiết kiệm bộ nhớ, mỗi node chỉ lưu constraint vừa thêm và một con trỏ tới node cha, giống bản cài đặt CBS. Sau khi một node được mở rộng, các path, các giá trị $\mathit{lb}_i$ và danh sách conflict của nó được giải phóng, vì không còn bước nào đọc tới chúng.
+
+\subsubsection{Node gốc và mở rộng node}
+\paragraph{Node gốc.} Các agent được lập path lần lượt theo thứ tự $a_0,a_1,\dots$. Khi lập path cho $a_i$, bảng tránh conflict được dựng từ path của $a_0,\dots,a_{i-1}$ đã có, nên nhờ tiêu chí phụ, node gốc tránh được nhiều conflict ngay từ đầu. Nếu có agent không tới được đích trên bản đồ tĩnh, thuật toán dừng ngay và kết luận instance vô nghiệm.
+
+\paragraph{Mở rộng node $N$.} Giống CBS, ECBS lấy conflict sớm nhất của $N$, với danh sách conflict được sắp theo thời gian rồi theo chỉ số agent, và tách nó thành hai constraint. Với mỗi constraint mới đặt lên agent $a_i$, thuật toán làm ba việc:
+\begin{enumerate}[nosep]
+  \item gọi tầng thấp cho $a_i$ với mọi constraint cũ của $a_i$ cộng constraint mới, cùng bảng tránh conflict dựng từ path của các agent khác trong $N$;
+  \item nếu tầng thấp không tìm được path thì bỏ node con này;
+  \item ngược lại, tạo node con $N'$ nhận path mới của $a_i$, giữ nguyên path của mọi agent khác, và đặt
+  \[
+    N'.\mathit{lb}_i=\max\bigl(f_{\min},\ N.\mathit{lb}_i\bigr),\qquad N'.\mathit{lb}_j=N.\mathit{lb}_j\ \text{ với } j\ne i.
+  \]
+\end{enumerate}
+Phép lấy max với giá trị của node cha là cần thiết. Tầng thấp dừng ngay khi có một path đủ tốt, nên $f_{\min}$ mới có thể \emph{nhỏ hơn} $N.\mathit{lb}_i$ dù node con có nhiều constraint hơn. Lấy max vẫn cho một cận dưới hợp lệ, vì thêm constraint không làm $C_i^*$ giảm (Bổ đề~\ref{m2:lem:lb}), và nhờ đó $\mathit{lb}$ không giảm từ node cha xuống node con. Bài báo gốc gán thẳng $\mathit{lb}_i=f_{\min}$; cận của nhóm chặt hơn hoặc bằng cận đó.
+
+Ngược lại với $\mathit{lb}$, chi phí $\mathit{cost}$ không đơn điệu dọc một nhánh như ở CBS: node con có thể rẻ hơn node cha. Lý do là path cũ của $a_i$ có thể dài hơn cần thiết, vì tầng thấp được phép trả về path dài tới $w$ lần, và khi lập lại path với một constraint mới, tầng thấp có thể tìm được path ngắn hơn.
+
+\subsubsection{Focal search ở tầng cao}
+Tầng cao áp dụng Định nghĩa~\ref{m2:def:focal} cho cây ràng buộc. Vai trò của $f$ được thay bằng cận dưới $\mathit{lb}$, và tiêu chí phụ là số conflict $h_c$:
+\begin{itemize}[nosep]
+  \item OPEN gồm các node chưa mở rộng, sắp theo $\mathit{lb}$, và $\mathit{lb}_{\min}=\min_{N\in\mathrm{OPEN}}N.\mathit{lb}$;
+  \item $\mathrm{FOCAL}=\{\,N\in\mathrm{OPEN}: N.\mathit{cost}\le w\cdot\mathit{lb}_{\min}\,\}$, sắp theo $h_c$, rồi theo $\mathit{cost}$, rồi theo thứ tự sinh.
+\end{itemize}
+Điều kiện vào FOCAL so \emph{chi phí} của node với cận dưới $\mathit{lb}_{\min}$, chứ không so $\mathit{lb}$ của node với $\mathit{lb}_{\min}$. Lý do là khi node được chọn không còn conflict, chi phí của nó chính là chi phí của lời giải trả về, và chính chi phí này phải nằm trong cận $w$. Vì $\mathit{lb}_{\min}$ không giảm (Định lý~\ref{m2:thm:ecbs}), FOCAL được duy trì bằng ba heap như ở tầng thấp: \texttt{open\_heap} sắp theo $\mathit{lb}$, \texttt{wait\_heap} sắp theo $\mathit{cost}$, và \texttt{focal\_heap} sắp theo cặp $(h_c,\mathit{cost})$.
+
+\begin{algorithm}[H]
+\DontPrintSemicolon
+\caption{Tầng cao của ECBS}
+\label{m2:alg:ecbs}
+\KwIn{Lưới $G$, các ô xuất phát $s_0,\dots,s_{k-1}$, các ô đích $g_0,\dots,g_{k-1}$, hệ số $w\ge1$, giới hạn thời gian}
+\KwOut{Lời giải có sum-of-costs $\le w\cdot\mathit{lb}_{\min}\le w\cdot C^*$, kèm $\mathit{lb}_{\min}$}
+$R\gets$ node gốc (lập path lần lượt cho từng agent)\;
+\lIf{có agent không có path}{\Return ``không có lời giải''}
+thêm $R$ vào OPEN; ngưỡng $\gets-\infty$\;
+\While{OPEN khác rỗng}{
+  \lIf{hết thời gian}{\Return ``hết thời gian'', kèm $\mathit{lb}_{\min}$}
+  $\mathit{lb}_{\min}\gets$ $\mathit{lb}$ nhỏ nhất trong OPEN\;
+  \If{$w\cdot\mathit{lb}_{\min}>$ ngưỡng}{ngưỡng $\gets w\cdot\mathit{lb}_{\min}$; chuyển các node có $\mathit{cost}\le$ ngưỡng từ WAIT sang FOCAL\;}
+  $N\gets$ node đầu FOCAL (ít conflict nhất); lấy $N$ khỏi OPEN và FOCAL\;
+  \lIf{$N.h_c=0$}{\Return $N.\mathit{paths}$ và $\mathit{lb}_{\min}$}
+  \ForEach{node con $N'$ do việc mở rộng $N$ tạo ra}{
+    thêm $N'$ vào OPEN; thêm vào FOCAL nếu $N'.\mathit{cost}\le$ ngưỡng, ngược lại thêm vào WAIT\;
+  }
+}
+\Return ``không có lời giải''\;
+\end{algorithm}
+
+Ngoài lời giải $\Pi$, ECBS trả về $\mathit{lb}_{\min}$. Tỉ số $c(\Pi)/\mathit{lb}_{\min}$ là một \emph{chứng nhận} chất lượng: chi phí của lời giải không vượt quá tỉ số này nhân với chi phí tối ưu, và tỉ số này không vượt quá $w$. Khi hết thời gian, $\mathit{lb}_{\min}$ vẫn là một cận dưới hợp lệ của $C^*$ (Định lý~\ref{m2:thm:ecbs}).
+
+\subsubsection{Ví dụ}
+Dùng lại lưới $3\times3$ của Mục~\ref{m2:sec:vi-du-low}: $a_0$ đi từ $(1,0)$ tới $(1,2)$, còn $a_1$ đi từ $(0,1)$ tới $(2,1)$. Hai đường ngắn nhất cắt nhau ở $(1,1)$ lúc $t=1$, và tổng khoảng cách là 4.
+\begin{itemize}[nosep]
+  \item \textbf{Với $w=1$.} Ở node gốc, $a_0$ đi thẳng, rồi $a_1$ buộc phải đi đường ngắn nhất qua $(1,1)$, nên $\mathit{cost}=\mathit{lb}=4$ và $h_c=1$. ECBS mở rộng node gốc và tách conflict $\langle a_0,a_1,(1,1),1\rangle$. Ở mỗi node con, agent bị cấm phải chờ một bước, nên $\mathit{cost}=\mathit{lb}=5$ và $h_c=0$. Node con đầu tiên được lấy ra đã là lời giải, có sum-of-costs 5 và $\mathit{lb}_{\min}=5$, nên lời giải được chứng nhận là tối ưu. ECBS mở rộng 1 node và sinh 3 node.
+  \item \textbf{Với $w=1{,}5$.} Tầng thấp của $a_1$ chọn chờ một bước để tránh $a_0$ (Bảng~\ref{m2:tab:low-level}), nên node gốc đã không còn conflict, với $\mathit{cost}=5$ và $\mathit{lb}=4$. ECBS trả về ngay mà không mở rộng node nào. Lời giải trùng với tối ưu, nhưng ECBS chỉ chứng nhận được tỉ số $5/4=1{,}25\le w$.
+\end{itemize}
+Ví dụ cho thấy hai mặt của hệ số $w$: tăng $w$ làm cây ràng buộc nhỏ đi, ở đây từ 3 node xuống 1 node, đổi lại chứng nhận về chất lượng lỏng hơn.
