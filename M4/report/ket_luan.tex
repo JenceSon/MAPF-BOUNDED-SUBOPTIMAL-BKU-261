@@ -1,0 +1,35 @@
+% M4 - Section 6.1: main results, against the four goals of section 1.1.
+Báo cáo đặt ra bốn mục tiêu ở Mục~\ref{muc:gioi_thieu}. Kết quả của từng mục tiêu như sau.
+
+\begin{enumerate}
+  \item \textbf{Cài đặt.} Nhóm tự viết CBS, ECBS, EECBS và Prioritized Conflicts bằng Python, chỉ dùng thư viện chuẩn cho phần thuật toán. Trong 8525 lần chạy, mọi lời giải đều qua bộ kiểm tra độc lập, và các solver tối ưu viết riêng luôn cho cùng chi phí.
+
+  \item \textbf{Phân tích.} MAPF tối ưu là NP-hard. CBS complete và optimal; ECBS và EECBS bảo đảm chi phí không quá $w$ lần tối ưu. Số đo khớp với phân tích: runtime của CBS tăng vọt vì số node, còn ECBS với $w=1{,}2$ tăng khoảng $k^{2{,}3}$ đến $k^{2{,}7}$ ở các mức đông agent nhất. Riêng dự đoán ``tầng thấp luôn tốn nhất'' chỉ đúng một phần: trên bản đồ nhỏ, tìm conflict cũng tốn ngang hoặc hơn.
+
+  \item \textbf{Đánh giá thực nghiệm.} CBS giải được quá nửa số instance đến 25--40 agent tùy bản đồ. ECBS và EECBS với $w=1{,}2$ giải được cả 775 instance, tới 120--150 agent. Trên các instance đã biết chi phí tối ưu, lời giải của chúng chỉ đắt hơn trung bình khoảng 0,6\%, dù được phép tới 20\%.
+
+  \item \textbf{Cải tiến Prioritized Conflicts.} Chỉ đổi thứ tự chọn conflict, CBS giải được thêm 79 instance (từ 274 lên 353) mà cost không đổi. Lợi ích lớn trên bản đồ nhiều lối hẹp và nhỏ hơn ở vùng trống.
+\end{enumerate}
+
+Bảng~\ref{m4:tab:chon-thuat-toan} tóm tắt các kết quả này thành gợi ý chọn thuật toán.
+
+\begin{table}[H]
+\centering\small
+\caption{Gợi ý chọn thuật toán, rút ra từ dải thực nghiệm của báo cáo}
+\label{m4:tab:chon-thuat-toan}
+\begin{tabularx}{\textwidth}{|>{\raggedright\arraybackslash}p{0.34\textwidth}|>{\raggedright\arraybackslash}p{0.2\textwidth}|>{\raggedright\arraybackslash}X|}
+\hline
+\textbf{Khi cần} & \textbf{Chọn} & \textbf{Lý do}\\
+\hline
+Lời giải tối ưu, vài chục agent & CBS+PC & Giải được mọi instance CBS giải được, và thêm 79 instance\\
+\hline
+Lời giải gần tối ưu trong 1\% & EECBS, $w=1{,}01$ & Giải được nhiều hơn ECBS ở cùng $w$ (524 so với 477)\\
+\hline
+Nhiều agent, bản đồ thoáng & ECBS hoặc EECBS, $w=1{,}05$ đến $1{,}1$ & Giải được từ 97\% số instance trở lên\\
+\hline
+Nhiều agent, nhiều vật cản & ECBS hoặc EECBS, $w=1{,}2$ & Hai cấu hình duy nhất giải được mọi instance\\
+\hline
+\end{tabularx}
+\end{table}
+
+Bài học chung là: với một bài toán NP-hard, chấp nhận một sai lệch nhỏ và có kiểm soát có thể đổi được rất nhiều khả năng mở rộng; và khi thuật toán có chỗ được tự do chọn, chọn khéo cũng giúp nhiều mà không mất gì về chất lượng.

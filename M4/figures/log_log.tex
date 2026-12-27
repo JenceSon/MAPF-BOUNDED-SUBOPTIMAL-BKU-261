@@ -1,0 +1,22 @@
+% Median runtime of ECBS w=1.2 against the number of agents, log-log ("python -m M4.tables scaling").
+% The grey lines grow as k and as k^2.
+\begin{tikzpicture}[x=62mm, y=17mm, declare function={lg(\v)=ln(\v)/ln(10);},
+  moc/.style={font=\scriptsize, text=black!70}]
+  \foreach \v/\t in {10/10,20/20,40/40,60/60,100/100,150/150}
+    {\draw[black!12] ({lg(\v)},-2.1) -- ({lg(\v)},1.15); \node[moc, anchor=north] at ({lg(\v)},-2.13) {\t};}
+  \foreach \v/\t in {0.01/{0,01},0.1/{0,1},1/1,10/10}
+    {\draw[black!12] (0.97,{lg(\v)}) -- (2.2,{lg(\v)}); \node[moc, anchor=east] at (0.96,{lg(\v)}) {\t};}
+  \draw[black!55, densely dashed] (1,-2.05) -- (2.176,{-2.05+1.176}) node[right, font=\scriptsize] {$\sim k$};
+  \draw[black!55, densely dashed] (1,-1.75) -- (2.176,{-1.75+2*1.176}) node[right, font=\scriptsize] {$\sim k^2$};
+  \draw[blue!65!black, line width=1.1pt] plot[mark=*, mark size=1.5pt] coordinates
+    {({lg(10)},{lg(0.0108)}) ({lg(20)},{lg(0.0217)}) ({lg(30)},{lg(0.0378)}) ({lg(40)},{lg(0.0613)}) ({lg(50)},{lg(0.0934)}) ({lg(60)},{lg(0.1327)}) ({lg(80)},{lg(0.2290)}) ({lg(100)},{lg(0.3936)}) ({lg(120)},{lg(0.6028)}) ({lg(150)},{lg(1.0890)})};
+  \draw[red!75!black, line width=1.1pt] plot[mark=*, mark size=1.5pt] coordinates
+    {({lg(10)},{lg(0.0100)}) ({lg(15)},{lg(0.0157)}) ({lg(20)},{lg(0.0210)}) ({lg(25)},{lg(0.0304)}) ({lg(30)},{lg(0.0388)}) ({lg(40)},{lg(0.0662)}) ({lg(50)},{lg(0.1068)}) ({lg(60)},{lg(0.1619)}) ({lg(80)},{lg(0.3341)}) ({lg(100)},{lg(0.6162)}) ({lg(120)},{lg(1.1941)})};
+  \draw[teal!80!black, line width=1.1pt] plot[mark=*, mark size=1.5pt] coordinates
+    {({lg(10)},{lg(0.0459)}) ({lg(20)},{lg(0.0970)}) ({lg(30)},{lg(0.2031)}) ({lg(40)},{lg(0.4359)}) ({lg(50)},{lg(0.6626)}) ({lg(60)},{lg(1.0616)}) ({lg(80)},{lg(1.7632)}) ({lg(100)},{lg(3.6518)}) ({lg(120)},{lg(5.2469)}) ({lg(150)},{lg(8.8613)})};
+  \node[font=\scriptsize\ttfamily, teal!80!black, anchor=south east] at (1.72,0.02) {warehouse};
+  \node[font=\scriptsize\ttfamily, red!75!black, anchor=south east] at (1.98,-0.32) {random};
+  \node[font=\scriptsize\ttfamily, blue!65!black, anchor=north west] at (2.0,-0.42) {empty};
+  \node[moc] at (1.58,-2.52) {số agent $k$ (thang log)};
+  \node[moc, rotate=90] at (0.83,-0.5) {runtime, giây (thang log)};
+\end{tikzpicture}%

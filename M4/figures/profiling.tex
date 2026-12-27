@@ -1,0 +1,31 @@
+% Shares of the running time ("python -m M4.profiling table"). CBS and CBS+PC: runs that hit the time
+% limit; ECBS: solved runs at the largest number of agents.
+\begin{tikzpicture}[x=0.92mm, y=1cm]
+  \definecolor{pfa}{RGB}{0,114,178}\definecolor{pfb}{RGB}{230,140,60}
+  \definecolor{pfc}{RGB}{245,205,140}\definecolor{pfd}{RGB}{0,150,115}
+  % name / low level / conflicts / avoidance table / MDD and choice ; the rest is grey
+  \foreach \name/\a/\b/\c/\d [count=\i] in {
+    {CBS, \texttt{empty}}/40.4/52.0/0/0, {CBS, \texttt{random}}/48.6/43.1/0/0, {CBS, \texttt{warehouse}}/61.5/36.1/0/0,
+    {CBS+PC, \texttt{empty}}/52.8/36.8/0/5.6, {CBS+PC, \texttt{warehouse}}/53.1/28.2/0/16.2,
+    {ECBS, \texttt{empty}}/32.3/26.4/33.6/0, {ECBS, \texttt{random}}/32.0/32.7/30.6/0, {ECBS, \texttt{warehouse}}/62.6/13.7/17.8/0} {
+    \pgfmathsetmacro{\y}{-0.62*\i-0.18*(\i>3)-0.18*(\i>5)}
+    \pgfmathtruncatemacro{\ra}{round(\a)}\pgfmathtruncatemacro{\rb}{round(\b)}
+    \pgfmathtruncatemacro{\rc}{round(\c)}\pgfmathtruncatemacro{\rd}{round(\d)}
+    \pgfmathsetmacro{\ab}{\a+\b}\pgfmathsetmacro{\abc}{\ab+\c}\pgfmathsetmacro{\abcd}{\abc+\d}
+    \node[font=\footnotesize, anchor=east] at (-1.5,\y) {\name};
+    \fill[black!15] (0,\y-0.21) rectangle (100,\y+0.21);
+    \fill[pfa!85] (0,\y-0.21) rectangle (\a,\y+0.21);
+    \fill[pfb!90] (\a,\y-0.21) rectangle (\ab,\y+0.21);
+    \fill[pfc] (\ab,\y-0.21) rectangle (\abc,\y+0.21);
+    \fill[pfd!75] (\abc,\y-0.21) rectangle (\abcd,\y+0.21);
+    \foreach \x in {\a,\ab,\abc} \draw[white, line width=0.9pt] (\x,\y-0.21) -- (\x,\y+0.21);
+    \node[font=\scriptsize\bfseries, text=white] at (0.5*\a,\y) {\ra\%};
+    \node[font=\scriptsize] at (\a+0.5*\b,\y) {\rb\%};
+    \ifdim\c pt>0pt \node[font=\scriptsize] at (\ab+0.5*\c,\y) {\rc\%};\fi
+    \ifdim\d pt>0pt \node[font=\scriptsize] at (\abc+0.5*\d,\y) {\rd\%};\fi
+  }
+  \foreach \x/\k/\t in {-22/pfa!85/tầng thấp, 4/pfb!90/tìm conflict, 32/pfc/bảng tránh conflict, 68/pfd!75/MDD, 86/black!15/khác} {
+    \fill[\k] (\x,-6.12) rectangle (\x+3.5,-5.88);
+    \node[font=\scriptsize, anchor=west] at (\x+4,-6) {\t};
+  }
+\end{tikzpicture}%

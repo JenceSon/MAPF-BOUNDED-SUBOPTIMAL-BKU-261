@@ -1,0 +1,27 @@
+% M4 - Section 6.2: limits of the implementation and of the experiment, and next steps.
+\subsubsection{Hạn chế}
+\paragraph{Về cài đặt.}
+\begin{itemize}[nosep]
+  \item \textbf{Mã viết bằng Python.} Runtime tuyệt đối không so trực tiếp được với bản C++ của các tác giả. Vì vậy báo cáo kèm theo số node, là đại lượng không phụ thuộc ngôn ngữ.
+  \item \textbf{EECBS là bản cơ bản}, không có bypass, ưu tiên conflict, symmetry reasoning và heuristic WDG. Kết quả ``EECBS gần bằng ECBS'' chỉ nói về bản này, không phải về EECBS đầy đủ của bài báo~\cite{li2021eecbs}.
+  \item \textbf{CBS+PC tốn bộ nhớ trên cây lớn}, tới 4119 MB, vì giữ lại mọi MDD đã dựng (Mục~\ref{muc:ablation}).
+\end{itemize}
+
+\paragraph{Về thực nghiệm.}
+\begin{itemize}[nosep]
+  \item \textbf{Chưa tìm ra giới hạn của $w=1{,}2$.} Hai cấu hình này giải được mọi instance, nên dải số agent chưa đủ rộng để thấy chúng thất bại.
+  \item \textbf{Chỉ có ba bản đồ}, đều là lưới tối đa $161\times63$. Kết luận về từng loại bản đồ dựa trên một đại diện cho mỗi loại.
+  \item \textbf{Độ lệch thật chỉ đo được trên instance dễ.} Chỉ 363 trên 775 instance biết $C^*$. Ở instance khó hơn chỉ có cận trên $\mathrm{SoC}/\mathit{lb}$.
+  \item \textbf{Mỗi lần chạy chỉ đo một lần}, và ba lần chạy diễn ra cùng lúc. Các chênh lệch vài mili giây không nên được coi là quan trọng, kể cả khi $p<0{,}05$.
+  \item \textbf{Quy tắc bỏ qua} coi các mức lớn hơn là thất bại sau lần không giải được đầu tiên, nên success rate ở mức cao có thể bị ước lượng hơi thấp (Mục~\ref{m4:sec:quy-trinh}).
+  \item \textbf{Các p-value không được hiệu chỉnh} cho số lượng kiểm định. Báo cáo chỉ kết luận khi khác biệt lặp lại ở nhiều mức.
+\end{itemize}
+
+\subsubsection{Hướng phát triển}
+\begin{itemize}[nosep]
+  \item \textbf{Symmetry reasoning cho CBS.} Đây là bước tiếp theo hợp lý nhất, vì nó nhắm đúng chỗ Prioritized Conflicts yếu: hai agent cắt chéo nhau ở vùng trống~\cite{li2021symmetry}.
+  \item \textbf{Bổ sung cải tiến cho EECBS}, bắt đầu từ bypass và ưu tiên conflict, rồi so lại với ECBS.
+  \item \textbf{Cập nhật bảng tránh conflict từng phần}, thay vì dựng lại ở mỗi lần gọi tầng thấp. Theo profiling, việc này chiếm khoảng 30\% thời gian của ECBS trên hai bản đồ $32\times32$ (Mục~\ref{m4:sec:profiling}).
+  \item \textbf{Giới hạn bộ nhớ đệm MDD}, bỏ các MDD lâu không dùng.
+  \item \textbf{Mở rộng thực nghiệm} với nhiều bản đồ và nhiều agent hơn, để tìm giới hạn của $w=1{,}2$.
+\end{itemize}

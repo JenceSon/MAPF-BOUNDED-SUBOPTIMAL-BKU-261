@@ -1,7 +1,7 @@
 # Checklist M3: Cải tiến CBS
 
-**Phiên bản:** 1.8.0
-**Ngày cập nhật:** 2026-12-25
+**Phiên bản:** 1.9.0
+**Ngày cập nhật:** 2026-12-27
 **Tác giả:** M3, nhóm Topic 9
 
 Phạm vi: một cải tiến duy nhất là prioritized conflicts, với MDD làm nền (nhóm đã thống nhất). Ngôn ngữ: Python 3.10+.
@@ -35,6 +35,7 @@ Phạm vi: một cải tiến duy nhất là prioritized conflicts, với MDD l�
 | v1.6.0 | 2026-12-24 | M3 | Đưa độ phức tạp vào 4.5.8, bỏ phụ lục chứng minh khỏi báo cáo; thêm bài test cắt chéo |
 | v1.7.0 | 2026-12-25 | M3 | Xong B.1 (MDD); cập nhật giao diện theo CBS của M1 trên nhánh `m1/cbs`; mục 4.5.2 thêm phần bỏ sớm các ô không kịp về đích |
 | v1.8.0 | 2026-12-25 | M3 | Xong B.2 và ghép vào CBS của M1; thêm config ablation; còn chạy số liệu chính thức và viết mục 5.3 |
+| v1.9.0 | 2026-12-27 | M3 | Xong ablation và mục 5.3 của báo cáo |
 
 ## A. Giao diện M3 cần
 
@@ -82,9 +83,10 @@ File: `conflict_selection.py`, test: `tests/test_conflict_selection.py`, `tests/
 - [x] **Test quan trọng nhất:** bật hay tắt prioritized conflicts, sum-of-costs phải giống hệt CBS gốc trên các instance nhỏ ngẫu nhiên. Lệch là có bug.
 - [x] Trả số liệu qua `stats`: số node CT sinh ra và mở rộng, thời gian dựng MDD, thời gian phân loại, số conflict mỗi loại đã tách.
 - [x] Hai cấu hình ablation, khớp với bộ chạy thực nghiệm của M4: CBS và CBS+PC (`configs/ablation.json`).
-- [ ] Chạy ablation chính thức sau khi M1, M3 và M4 cùng nằm trên một nhánh.
+- [x] Chạy ablation chính thức: nằm trong lần chạy chính của M4 (`M4/results/main/`).
 - [x] Profile bằng `cProfile`: trên một bài warehouse 40 agent, chậm nhất là BFS tính bảng khoảng cách của M1, phần của M3 nhỏ nên chưa cần tối ưu thêm.
-- [ ] Kiểm tra cải tiến có lợi về runtime, không chỉ giảm số node. Nếu không lợi thì ghi nhận và giải thích trong báo cáo.
+- [x] Kiểm tra cải tiến có lợi về runtime: có lợi trên random và warehouse, chưa rõ trên empty; mục 5.3 nêu cả một instance bị chậm đi và lý do.
+- [ ] Tùy chọn: giới hạn bộ nhớ đệm MDD (trên cây lớn có lần chạy dùng tới 4119 MB).
 
 ## D. Lý thuyết
 
@@ -134,7 +136,7 @@ Báo cáo, mục 4.5 và 5.3:
 
 - [x] Đưa nội dung phần D vào báo cáo, theo bố cục: vấn đề, ý tưởng, mã giả, ví dụ, chứng minh, độ phức tạp.
 - [x] Vẽ hình cho ví dụ: một MDD, ba loại conflict, hai cây ràng buộc có và không có ưu tiên.
-- [ ] Viết `M3/report/ablation.tex` (mục 5.3) khi có số liệu: bàn luận kết quả, kèm kiểm định Wilcoxon khi kết luận CBS+PC tốt hơn CBS.
+- [x] Viết `M3/report/ablation.tex` (mục 5.3): bàn luận kết quả, kèm kiểm định Wilcoxon.
 - [x] Ghi nguồn paper.
 - [ ] Điền dòng M3 trong bảng khai báo sử dụng AI (phụ lục của `main.tex`).
 

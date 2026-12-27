@@ -1,0 +1,112 @@
+% M3 - Section 5.3: CBS with and without Prioritized Conflicts.
+% Every number comes from "python -m M4.tables ablation" and M4/results/main/wilcoxon.csv.
+Mục~\ref{muc:prioritized_conflicts} dự đoán rằng Prioritized Conflicts làm cây nhỏ đi mà không đổi cost, và chỉ có lợi khi số node giảm đủ nhiều để bù công dựng MDD. Ablation kiểm tra dự đoán này: giữ nguyên mọi thứ, chỉ tắt hoặc bật cách chọn conflict.
+\begin{itemize}[nosep]
+  \item \textbf{Tắt}: CBS, luôn tách conflict sớm nhất.
+  \item \textbf{Bật}: CBS+PC, tách cardinal trước, rồi semi-cardinal, rồi non-cardinal.
+\end{itemize}
+Hai cấu hình dùng chung tầng thấp, hàng đợi và cách tìm conflict, và chạy trên cùng 775 instance của Mục~\ref{muc:thiet_lap}. Vì vậy mọi khác biệt đều đến từ cách chọn conflict.
+
+\subsubsection{Một instance cụ thể}
+Xét tệp scenario số 23 của \texttt{random-32-32-20} với 25 agent. Trong 19 instance mà cả hai cấu hình giải được ở mức này, đây là instance đứng giữa khi xếp theo số node của CBS. Cả hai cùng tìm ra lời giải cost 611, nhưng khối lượng công việc rất khác nhau (Hình~\ref{m3:fig:ablation-vi-du}).
+
+\begin{figure}[H]
+\centering
+\input{M3/figures/ablation_vi_du}
+\caption{Cùng một instance, tắt và bật Prioritized Conflicts.}
+\label{m3:fig:ablation-vi-du}
+\end{figure}
+
+Trong 20 lần tách của CBS+PC có 3 cardinal, 9 semi-cardinal và 8 non-cardinal. Chỉ cần vài conflict được chọn đúng lúc là cost thật lộ ra sớm, và CBS không phải mở hàng nghìn node có cost thấp hơn.
+
+\subsubsection{Số node trên mọi instance}
+Có 274 instance mà cả hai cấu hình đều giải được, và trên cả 274 instance chúng cho cùng một cost, đúng như phần chứng minh. Hình~\ref{m3:fig:ablation-diem} vẽ mỗi instance thành một điểm. Điểm nằm dưới đường chéo là instance mà CBS+PC mở ít node hơn.
+
+\begin{figure}[H]
+\centering
+\input{M3/figures/ablation_diem}
+\caption{Số node của CBS và CBS+PC trên cùng instance, hai trục theo thang log. Không vẽ 21 instance mà node gốc đã là lời giải.}
+\label{m3:fig:ablation-diem}
+\end{figure}
+
+CBS+PC mở ít node hơn ở 143 instance, bằng nhau ở 119 và nhiều hơn ở 12. Ở 12 instance này, số node tăng thêm nhiều nhất là 36. Ở chiều ngược lại, có instance giảm từ 143\,995 xuống 40 node. Cộng cả 274 instance, số node giảm từ khoảng 1,19 triệu xuống 36,5 nghìn, tức 32 lần.
+
+\subsubsection{Success rate và runtime}
+CBS+PC giải được 353 trên 775 instance, so với 274 của CBS. Không có instance nào CBS giải được mà CBS+PC không giải được. Hình~\ref{m3:fig:ablation-success} cho thấy phần chênh lệch nằm ở đâu.
+
+\hinhchup{M4/figures/ablation_success_rate.pdf}{Success rate khi tắt và bật Prioritized Conflicts.}{m3:fig:ablation-success}
+
+Lấy mốc giải được quá nửa số instance, CBS dừng ở 25 agent trên \texttt{random-32-32-20} và 30 agent trên \texttt{warehouse-10-20-10-2-1}. Khi bật Prioritized Conflicts, hai mốc này lên 40 và 50 agent. Trên \texttt{empty-32-32}, mốc vẫn là 40 agent, dù số instance giải được có tăng.
+
+\begin{table}[H]
+\centering\small
+\caption{Kết quả ablation theo số agent. Số node là trung bình trên các instance cả hai cùng giải được. Cột ``nhanh hơn'' ghi số cặp CBS nhanh hơn / CBS+PC nhanh hơn / hòa; $p$ của kiểm định Wilcoxon trên runtime. Chữ đậm: CBS+PC nhanh hơn với $p<0{,}05$.}
+\label{m3:tab:ablation}
+\begin{tabular}{|l|r|c|r|r|c|c|}
+\hline
+\textbf{Bản đồ} & \textbf{Agent} & \textbf{Giải được} & \multicolumn{2}{c|}{\textbf{Số node trung bình}} & \textbf{Nhanh hơn} & $\boldsymbol{p}$\\
+ & & CBS / CBS+PC & CBS & CBS+PC & & \\
+\hline
+\texttt{empty} & 20 & 23 / 23 & 61 & 24 & 21 / 2 / 2 & $<0{,}001$\\
+ & 30 & 18 / 20 & 7360 & 237 & 13 / 7 / 5 & 0,65\\
+ & 40 & 13 / 16 & 893 & 497 & 9 / 7 / 9 & 0,41\\
+ & 50 & 8 / 11 & 63 & 52 & 7 / 4 / 14 & 0,86\\
+ & 60 & 4 / 9 & 2691 & 250 & 2 / 7 / 16 & \textbf{0,038}\\
+\hline
+\texttt{random} & 15 & 25 / 25 & 1370 & 20 & 10 / 15 / 0 & \textbf{0,017}\\
+ & 20 & 23 / 25 & 2492 & 56 & 6 / 19 / 0 & $\boldsymbol{<0{,}001}$\\
+ & 25 & 19 / 25 & 21\,983 & 88 & 5 / 20 / 0 & $\boldsymbol{<0{,}001}$\\
+ & 30 & 9 / 24 & 36\,681 & 232 & 3 / 21 / 1 & $\boldsymbol{<0{,}001}$\\
+ & 40 & 3 / 14 & 40\,292 & 150 & 1 / 13 / 11 & \textbf{0,001}\\
+\hline
+\texttt{warehouse} & 20 & 22 / 22 & 1307 & 751 & 18 / 4 / 3 & 0,033\\
+ & 30 & 16 / 18 & 254 & 14 & 11 / 7 / 7 & 0,40\\
+ & 40 & 11 / 18 & 1462 & 31 & 6 / 12 / 7 & \textbf{0,008}\\
+ & 50 & 5 / 15 & 3978 & 49 & 1 / 14 / 10 & $\boldsymbol{<0{,}001}$\\
+ & 60 & 0 / 8 & -- & -- & 0 / 8 / 17 & \textbf{0,012}\\
+\hline
+\end{tabular}
+\end{table}
+
+Bảng~\ref{m3:tab:ablation} cho ba nhận xét.
+\begin{itemize}[nosep]
+  \item \textbf{Trên \texttt{random}, cải tiến có lợi rõ ràng.} CBS+PC nhanh hơn có ý nghĩa thống kê ở mọi mức từ 15 đến 40 agent. Ở 25 agent, trung vị runtime giảm từ 10,2 giây xuống 0,04 giây.
+  \item \textbf{Trên \texttt{warehouse}, lợi ích đến từ 40 agent.} Ở 20 agent thì ngược lại, CBS nhanh hơn ($p=0{,}033$).
+  \item \textbf{Trên \texttt{empty}, chưa kết luận được là nhanh hơn.} Chỉ mức 60 agent có $p<0{,}05$ theo hướng CBS+PC, còn ở 20 agent CBS nhanh hơn. Tuy vậy, CBS+PC vẫn giải được nhiều instance hơn từ 30 agent.
+\end{itemize}
+
+\subsubsection{Vì sao lợi ích khác nhau giữa các bản đồ?}
+Câu trả lời nằm ở loại conflict mà CBS+PC tìm được để tách (Hình~\ref{m3:fig:ablation-loai}).
+
+\begin{figure}[H]
+\centering
+\input{M3/figures/ablation_loai}
+\caption{Tỉ lệ ba loại conflict được tách, cộng trên mọi lần chạy CBS+PC giải được.}
+\label{m3:fig:ablation-loai}
+\end{figure}
+
+Trên \texttt{random} và \texttt{warehouse}, vật cản tạo ra nhiều lối hẹp. Agent thường chỉ còn một lựa chọn, tầng MDD chỉ có một ô, nên khoảng hai phần ba số conflict được tách là cardinal. Trên \texttt{empty}, giữa hai ô thường có nhiều đường ngắn nhất. Tầng MDD rộng, nên chỉ 10\% là cardinal, còn 72\% là semi-cardinal: tách xong vẫn còn một node con giữ nguyên cost phải mở tiếp. Đây chính là tình huống khó đã nêu ở Hình~\ref{m3:fig:cat-cheo}.
+
+\subsubsection{Cái giá phải trả}
+\textbf{Thời gian.} Trên các lần chạy giải được, dựng MDD và chọn conflict chiếm 7\% runtime trên \texttt{random}, 10\% trên \texttt{empty} và 27\% trên \texttt{warehouse}. Bản đồ \texttt{warehouse} lớn hơn và đường đi dài hơn, nên MDD cũng lớn hơn.
+
+Ở instance dễ, phần thêm này không được bù lại, vì cây vốn đã nhỏ. Có cả một instance khó bị chậm đi: tệp scenario số 16 của \texttt{warehouse} với 20 agent. Áp công thức $\frac{n}{n'}>1+\frac{\delta}{\tau}$ của Mục~\ref{muc:prioritized_conflicts} vào số đo:
+
+\begin{tungbuoc}{Vì sao instance này chậm đi}
+\buoc CBS mở 28\,349 node trong 27,8 giây & $\tau\approx 0{,}98$ ms mỗi node\\
+\buoc CBS+PC mở 16\,371 node trong 38,4 giây & $\tau+\delta\approx 2{,}35$ ms mỗi node\\
+\buoc Số node giảm & $n/n'\approx 1{,}7$ lần\\
+\buoc Mỗi node đắt lên & $1+\delta/\tau\approx 2{,}4$ lần\\
+\midrule
+\buoc $1{,}7<2{,}4$: số node giảm chưa đủ để bù & \textbf{Chậm hơn 1,4 lần}\\
+\end{tungbuoc}
+
+\textbf{Bộ nhớ.} Bộ nhớ đệm giữ lại mọi MDD đã dựng. Khi cây lớn, nó phình ra: 19 lần chạy CBS+PC dùng hơn 500 MB, cao nhất 4119 MB, trong khi CBS không lần nào quá 460 MB. Trong 19 lần này, 18 lần hết giờ. Đây là hạn chế của bản cài đặt, không phải của ý tưởng: chỉ cần giới hạn số MDD được giữ là chặn được, đổi lại đôi khi phải dựng lại.
+
+\subsubsection{Kết luận của ablation}
+\begin{itemize}[nosep]
+  \item Prioritized Conflicts giữ nguyên cost, giảm mạnh số node và giải thêm được 79 instance, không làm mất instance nào.
+  \item Lợi ích lớn nhất ở bản đồ có nhiều lối hẹp, nơi có nhiều conflict cardinal. Ở vùng trống, lợi ích nhỏ hơn.
+  \item Với ít agent, CBS gốc nhanh hơn một chút, nhưng chênh lệch trung vị chỉ khoảng 14 mili giây trở xuống.
+  \item Cải tiến không đổi bản chất hàm mũ của CBS: từ 60 agent trên \texttt{random} và 80 agent trên \texttt{empty}, CBS+PC cũng không giải được instance nào.
+\end{itemize}

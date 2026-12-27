@@ -10,6 +10,8 @@ Tools to run the MAPF solvers on the MovingAI benchmark, check every solution, a
 | `run_batch.py` | Runs a whole experiment from a config file, with resume and the skip rule |
 | `stats.py` | Writes `summary.csv` and `wilcoxon.csv` from the runs |
 | `plots.py` | Draws the figures |
+| `tables.py` | Prints the numbers behind the tables of report sections 5.2 to 5.6 (standard library only) |
+| `profiling.py` | Measures which part of each solver takes the time (report section 5.6) |
 | `download_data.py` | Downloads the benchmark files again and checks them |
 | `data/` | The benchmark files (3 maps, 150 scenario files), see `data/SOURCE.md` |
 | `configs/` | Experiment configs |

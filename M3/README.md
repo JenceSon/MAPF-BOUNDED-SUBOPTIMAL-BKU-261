@@ -28,7 +28,8 @@ Tham số, `paths` và `stats` giống `solve_cbs` của M1, `stats` có thêm:
 | `conflict_selection.py` | Phân loại conflict; `PrioritizedConflicts` là hook `choose_conflict` cho CBS của M1 |
 | `cbs_pc.py` | `solve_cbs_pc`: CBS của M1 gắn với hook trên |
 | `configs/ablation.json` | Config ablation cho bộ chạy của M4: CBS và CBS+PC |
-| `report/`, `figures/` | Mục 4.5 của báo cáo |
+| `ablation_figure.py` | Tạo hình so số node của CBS và CBS+PC từ kết quả của M4 |
+| `report/`, `figures/` | Mục 4.5 và 5.3 của báo cáo |
 | `docs/mapf_m3_theory.html` | Trang giải thích lý thuyết, mở bằng trình duyệt |
 | `demo/m3_demo.html` | Demo từng bước cho video, mở offline bằng trình duyệt |
 | `CHECKLIST.md` | Tiến độ |
@@ -49,7 +50,14 @@ Khi nhánh chưa có code của M1, lệnh này báo `ImportError: cannot import
 
 ## Chạy ablation
 
-Cần thêm code của M4 trên nhánh. Cài đặt theo `M4/README.md`.
+Báo cáo dùng kết quả của lần chạy chính (`M4/results/main/`), đã có cả CBS và CBS+PC. In số liệu của mục 5.3 và vẽ lại hình:
+
+```
+python -m M4.tables ablation
+python -m M3.ablation_figure
+```
+
+Muốn chạy riêng hai cấu hình này thì cài đặt theo `M4/README.md`, rồi:
 
 ```
 python -m M4.run_batch M3/configs/ablation.json

@@ -1,0 +1,61 @@
+% M4 - Section 5.5: distance to the optimum. Numbers: "python -m M4.tables gap".
+Lý thuyết bảo đảm chi phí của ECBS và EECBS không quá $w$ lần tối ưu (Mục~\ref{muc:chung_minh_can_w}). Mục này đo xem trong thực tế chúng cách tối ưu bao xa.
+
+\subsubsection{Hai cách đo}
+Muốn biết độ lệch thật thì phải biết chi phí tối ưu $C^*$, tức là phải có một solver giải tối ưu được instance đó. Với instance lớn thì không có $C^*$, khi đó dùng cận dưới $\mathit{lb}$ mà solver báo (Hình~\ref{m4:fig:gap}).
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[x=1cm, y=1cm]
+  \draw[->, >=stealth, black!70] (0,0) -- (12.2,0) node[right, font=\small] {chi phí};
+  \foreach \x/\t in {1.5/$\mathit{lb}$, 4/$C^*$, 6.5/$\mathrm{SoC}$, 11/$w\cdot\mathit{lb}$}
+    \draw[line width=1.1pt] (\x,0.13) -- (\x,-0.13) node[below, font=\small] {\t};
+  \draw[<->, >=stealth, blue!60!black, line width=0.9pt] (4,0.45) -- (6.5,0.45) node[midway, above, font=\footnotesize] {độ lệch thật};
+  \draw[<->, >=stealth, orange!85!black, line width=0.9pt] (1.5,1.2) -- (6.5,1.2) node[midway, above, font=\footnotesize] {độ lệch đo bằng $\mathit{lb}$};
+  \draw[<->, >=stealth, black!55, line width=0.9pt] (1.5,1.95) -- (11,1.95) node[midway, above, font=\footnotesize] {độ lệch được phép};
+\end{tikzpicture}
+\caption{$\mathit{lb}\le C^*\le\mathrm{SoC}\le w\cdot\mathit{lb}$: độ lệch đo bằng $\mathit{lb}$ không bao giờ nhỏ hơn độ lệch thật.}
+\label{m4:fig:gap}
+\end{figure}
+
+\begin{itemize}[nosep]
+  \item $\mathrm{SoC}/C^*$ là độ lệch thật. Biết được ở 363 trên 775 instance: 108 trên \texttt{empty}, 142 trên \texttt{random} và 113 trên \texttt{warehouse}, với tối đa 80 agent.
+  \item $\mathrm{SoC}/\mathit{lb}$ là cận trên của độ lệch thật. Có ở mọi instance giải được.
+\end{itemize}
+Giá trị $C^*$ được đối chiếu giữa các solver viết độc lập: trên 318 instance mà cả CBS+PC và ECBS với $w=1$ cùng giải được, hai bên luôn cho cùng chi phí.
+
+\subsubsection{Kết quả}
+\begin{table}[H]
+\centering\small
+\caption{Độ lệch so với tối ưu và so với cận dưới, tính bằng phần trăm vượt thêm. Mỗi ô ghi ECBS / EECBS. Cột ``đúng tối ưu'' là tỉ lệ lời giải có chi phí đúng bằng $C^*$.}
+\label{m4:tab:gap}
+\begin{tabular}{|c|c|c|c|c|c|}
+\hline
+ & \multicolumn{3}{c|}{\textbf{So với $C^*$ (instance đã biết $C^*$)}} & \multicolumn{2}{c|}{\textbf{So với $\mathit{lb}$ (mọi instance giải được)}}\\
+$w$ & Trung bình & Lớn nhất & Đúng tối ưu & Trung bình & Lớn nhất\\
+\hline
+1,01 & 0,08\% / 0,09\% & 0,88\% / 0,88\% & 76\% / 74\% & 0,35\% / 0,38\% & 1,00\% / 0,99\%\\
+\hline
+1,05 & 0,40\% / 0,41\% & 3,91\% / 3,91\% & 48\% / 47\% & 1,33\% / 1,31\% & 5,00\% / 4,96\%\\
+\hline
+1,1 & 0,44\% / 0,45\% & 5,50\% / 5,50\% & 40\% / 40\% & 1,79\% / 1,65\% & 10,00\% / 9,93\%\\
+\hline
+1,2 & 0,57\% / 0,58\% & 2,71\% / 2,87\% & 31\% / 31\% & 2,69\% / 2,70\% & 18,03\% / 18,03\%\\
+\hline
+\end{tabular}
+\end{table}
+
+\begin{itemize}[nosep]
+  \item \textbf{Lời giải gần tối ưu hơn nhiều so với mức bảo đảm.} Với $w=1{,}2$, độ lệch thật trung bình chỉ 0,57\% và lớn nhất 2,71\% ở ECBS. Gần một phần ba số lời giải là tối ưu.
+  \item \textbf{Cận $w$ luôn đúng.} Cột cuối không giá trị nào vượt $w$. Với $w$ từ $1{,}01$ đến $1{,}1$, giá trị lớn nhất gần như chạm cận: thuật toán dùng hết phần được phép ở những instance khó.
+  \item \textbf{Độ lệch lớn nhất không tăng đều theo $w$.} So với $C^*$, giá trị lớn nhất ở $w=1{,}1$ (5,50\%) lại cao hơn ở $w=1{,}2$ (2,71\%). Điều này không mâu thuẫn với lý thuyết: $w$ chỉ đặt mức trần, còn lời giải cụ thể tùy vào đường mà focal search chọn.
+\end{itemize}
+
+\subsubsection{Khi instance khó hơn}
+Các instance đã biết $C^*$ phần lớn là instance dễ, vì phải có solver tối ưu giải kịp. Với instance khó, chỉ còn cách nhìn vào $\mathrm{SoC}/\mathit{lb}$ (Hình~\ref{m4:fig:gap-w}).
+
+\hinhchup{M4/figures/w_suboptimality.pdf}{$\mathrm{SoC}/\mathit{lb}$ trung bình theo số agent, trên các instance mà mọi cấu hình đều giải được.}{m4:fig:gap-w}
+
+Độ lệch này tăng theo số agent. Ở mức cao nhất, với $w=1{,}2$, ECBS vượt cận dưới trung bình 4,3\% trên \texttt{empty} (150 agent), 3,7\% trên \texttt{warehouse} (150 agent) và 13,5\% trên \texttt{random} (120 agent). Không thể biết bao nhiêu trong số này là lệch thật, bao nhiêu là do $\mathit{lb}$ thấp hơn $C^*$. Trên các instance đã biết $C^*$, cả hai phần đều đáng kể: lời giải cao hơn $C^*$ trung bình 0,57\%, còn $C^*$ cao hơn $\mathit{lb}$ 0,35\%.
+
+Vì vậy kết luận ``cách tối ưu dưới 1\%'' chỉ áp dụng cho các instance đã biết $C^*$. Với instance lớn hơn, điều chắc chắn là độ lệch không quá giá trị $\mathrm{SoC}/\mathit{lb}$ đo được.
