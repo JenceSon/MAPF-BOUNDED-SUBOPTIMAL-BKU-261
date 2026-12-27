@@ -23,6 +23,13 @@ Mọi lệnh dưới đây chạy từ thư mục gốc của repo.
 
 ## 1. Cài đặt
 
+Tải mã nguồn về và vào thư mục gốc của repo:
+
+```
+git clone https://github.com/JenceSon/MAPF-BOUNDED-SUBOPTIMAL-BKU-261.git
+cd MAPF-BOUNDED-SUBOPTIMAL-BKU-261
+```
+
 Cần Python 3.10 trở lên. Thư viện trong `requirements.txt` chỉ dùng cho test, thống kê, vẽ hình và animation; các solver không cần.
 
 ```
