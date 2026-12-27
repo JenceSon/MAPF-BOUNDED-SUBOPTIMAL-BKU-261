@@ -135,4 +135,4 @@ Hoặc dùng [Tectonic](https://tectonic-typesetting.github.io/) (XeTeX), tự t
 tectonic main.tex
 ```
 
-`main.tex` tự chèn các mục trong `M1/report` đến `M4/report`. Bản đã compile: `M3/main.pdf`.
+`main.tex` tự chèn các mục trong `M1/report` đến `M4/report`. Bản đã compile: [docs/HTTS_Chu_de_9_MAPF_Bao_cao.pdf](docs/HTTS_Chu_de_9_MAPF_Bao_cao.pdf).
