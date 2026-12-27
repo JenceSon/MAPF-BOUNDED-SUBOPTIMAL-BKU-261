@@ -2,6 +2,15 @@
 
 Bài tập lớn môn Giải thuật nâng cao (CO5115), chủ đề 9: tìm đường cho nhiều agent (Multi-Agent Path Finding) với lời giải tối ưu và bounded-suboptimal. Mọi thuật toán đều tự cài đặt bằng Python, chỉ dùng thư viện chuẩn.
 
+Nhóm HTTS, lớp CH01, giảng viên PGS. TS. Lê Hồng Trang. Video thuyết trình: https://drive.google.com/file/d/1kle52fqX5ep9Tktc1Y1vSFJN2wwiOW51/view?usp=sharing
+
+| Mã | Thành viên | MSSV |
+|---|---|---|
+| M1 | Huỳnh Thái Học | 2670288 |
+| M2 | Lương Thế Tổng | 2670381 |
+| M3 | Đổng Hoàng Sơn | 2670361 |
+| M4 | Phan Lê Khánh Trình | 2670386 |
+
 | Solver | Bảo đảm | Mã nguồn |
 |---|---|---|
 | CBS | Tối ưu | [M1](M1/README.md) |
@@ -111,6 +120,12 @@ Cần TeX Live có `latexmk` và gói `vntex`.
 
 ```
 latexmk -pdf main.tex
+```
+
+Hoặc dùng [Tectonic](https://tectonic-typesetting.github.io/) (XeTeX), tự tải các gói cần thiết:
+
+```
+tectonic main.tex
 ```
 
 `main.tex` tự chèn các mục trong `M1/report` đến `M4/report`. Bản đã compile: `M3/main.pdf`.
