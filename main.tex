@@ -1,6 +1,7 @@
 % BÁO CÁO BÀI TẬP LỚN CO5115 - CHỦ ĐỀ 9: MAPF (CBS, ECBS, EECBS)
 %
-% Biên dịch từ thư mục gốc của repo:  latexmk -pdf main.tex
+% Biên dịch từ thư mục gốc của repo:  latexmk -pdf main.tex   (pdfLaTeX)
+%                              hoặc:  tectonic main.tex       (XeTeX)
 %
 % Cách viết phần của mình:
 %   1. Tìm các dòng \muc{Mx}{ten_file}{...} mang mã của mình ở cuối file này.
@@ -11,10 +12,20 @@
 %   5. Nhãn đặt theo mã thành viên để không trùng, ví dụ \label{m2:thm:can-w}.
 %   6. Tài liệu trích dẫn thêm vào references.bib, dùng \cite{...}.
 \documentclass[12pt]{article}
-\usepackage{times}
+\usepackage{iftex}
+\ifPDFTeX
+  \usepackage{times}
+  \usepackage[utf8]{vntex}
+\else
+  % XeTeX or LuaTeX (Tectonic, for example): vntex does not apply, so use Unicode fonts
+  % with Vietnamese glyphs. These are the TeX Gyre clones of the fonts of the times package.
+  \usepackage{fontspec}
+  \setmainfont{texgyretermes}[Extension=.otf, UprightFont=*-regular, BoldFont=*-bold, ItalicFont=*-italic, BoldItalicFont=*-bolditalic]
+  \setsansfont{texgyreheros}[Extension=.otf, UprightFont=*-regular, BoldFont=*-bold, ItalicFont=*-italic, BoldItalicFont=*-bolditalic]
+  \setmonofont{texgyrecursor}[Extension=.otf, UprightFont=*-regular, BoldFont=*-bold, ItalicFont=*-italic, BoldItalicFont=*-bolditalic]
+\fi
 \usepackage{enumitem}
 \usepackage{listings}
-\usepackage[utf8]{vntex}
 \usepackage{a4wide,amssymb,epsfig,latexsym,array,hhline,fancyhdr}
 \usepackage[normalem]{ulem}
 \usepackage[makeroom]{cancel}
@@ -239,13 +250,13 @@ CBS, ECBS, EECBS}\\
 \vspace{0.5cm}
 \begin{center}
 \begin{tabular}{lll}
-\textbf{Giảng viên}: & \multicolumn{2}{l}{\candien{họ tên giảng viên}}\\
-\textbf{Lớp}: & \multicolumn{2}{l}{\candien{mã lớp}}\\
-\textbf{Nhóm}: & \multicolumn{2}{l}{\candien{tên hoặc số nhóm}}\\[4pt]
-\textbf{Học viên}: & \candien{họ tên M1} & \candien{MSSV}\\
- & Lương Thế Tổng & \candien{MSSV}\\
+\textbf{Giảng viên}: & \multicolumn{2}{l}{PGS. TS. Lê Hồng Trang}\\
+\textbf{Lớp}: & \multicolumn{2}{l}{CH01}\\
+\textbf{Nhóm}: & \multicolumn{2}{l}{HTTS}\\[4pt]
+\textbf{Học viên}: & Huỳnh Thái Học & 2670288\\
+ & Lương Thế Tổng & 2670381\\
  & Đổng Hoàng Sơn & 2670361\\
- & \candien{họ tên M4} & \candien{MSSV}\\
+ & Phan Lê Khánh Trình & 2670386\\
 \end{tabular}
 \end{center}
 
@@ -313,7 +324,7 @@ CBS, ECBS, EECBS}\\
 \muc{M1}{chung_minh_cbs}{Tính đầy đủ và tối ưu của CBS}{(3.2-2) Bất biến, điều kiện dừng, chứng minh complete và optimal.}
 \muc{M1}{do_phuc_tap_cbs}{Độ phức tạp của space-time A* và CBS}{(3.2-3) Thời gian và bộ nhớ, kích thước cây ràng buộc, gắn với cấu trúc dữ liệu.}
 \muc{M2}{chung_minh_can_w}{Cận w của ECBS và EECBS}{(3.2-2) Vì sao focal search đảm bảo chi phí không quá w lần tối ưu.}
-\muc{M2}{do_phuc_tap_ecbs}{Độ phức tạp của ECBS và EECBS}{(3.2-3) Thời gian và bộ nhớ; vì sao EECBS thường mở ít node hơn.}
+\muc{M2}{do_phuc_tap_ecbs}{Độ phức tạp của ECBS và EECBS}{(3.2-3) Thời gian và bộ nhớ; khi nào EECBS mở ít node hơn.}
 \muc{M3}{prioritized_conflicts}{Cải tiến CBS: Prioritized Conflicts}{Phân tích cải tiến Prioritized Conflicts như một kỹ thuật thiết kế thuật toán: MDD, ba loại conflict, quy tắc chọn, tính đúng, độ phức tạp.}
 
 \section{Thực nghiệm}
@@ -333,13 +344,18 @@ CBS, ECBS, EECBS}\\
 \clearpage
 \phantomsection
 \addcontentsline{toc}{section}{Tài liệu tham khảo}
-% Lists every entry while the sections are being written. Remove once each entry is cited.
-\nocite{*}
 \bibliographystyle{IEEEtran}
 \bibliography{references}
 
 \clearpage
 \appendix
+\section{Mã nguồn và video}
+\label{sec:san-pham}
+\begin{itemize}[nosep]
+  \item \textbf{Mã nguồn}: \url{https://github.com/JenceSon/MAPF-BOUNDED-SUBOPTIMAL-BKU-261}. Tệp \texttt{README.md} ở thư mục gốc hướng dẫn cài đặt, chạy unit test, chạy lại thực nghiệm và sinh lại mọi bảng, đồ thị trong báo cáo.
+  \item \textbf{Video thuyết trình}: \url{https://drive.google.com/file/d/1kle52fqX5ep9Tktc1Y1vSFJN2wwiOW51/view?usp=sharing}.
+\end{itemize}
+
 \section{Phân công và đóng góp}
 \label{sec:phan-cong}
 
@@ -351,13 +367,13 @@ CBS, ECBS, EECBS}\\
 \hline
 \textbf{Thành viên} & \textbf{Mã nguồn} & \textbf{Báo cáo} & \textbf{Video} & \textbf{Đóng góp}\\
 \hline
-M1: \candien{họ tên} & Space-time A*, phát hiện xung đột, CBS, animation & Bài toán, độ khó, thuật toán và phân tích CBS & Bài toán, space-time A*, CBS, demo & \candien{\%}\\
+M1: Huỳnh Thái Học & Space-time A*, phát hiện xung đột, CBS, animation & Bài toán, độ khó, thuật toán và phân tích CBS & Bài toán, space-time A*, CBS, demo & 100\%\\
 \hline
-M2: Lương Thế Tổng & Focal search, ECBS, EECBS & Hướng tiếp cận, thuật toán và phân tích ECBS, EECBS & Focal search, ECBS và EECBS, ảnh hưởng của w & \candien{\%}\\
+M2: Lương Thế Tổng & Focal search, ECBS, EECBS & Hướng tiếp cận, thuật toán và phân tích ECBS, EECBS & Focal search, ECBS và EECBS, ảnh hưởng của w & 100\%\\
 \hline
-M3: Đổng Hoàng Sơn & MDD, Prioritized Conflicts & Phân tích Prioritized Conflicts, ablation & Prioritized Conflicts và ablation & \candien{\%}\\
+M3: Đổng Hoàng Sơn & MDD, Prioritized Conflicts & Phân tích Prioritized Conflicts, ablation & Prioritized Conflicts và ablation & 100\%\\
 \hline
-M4: \candien{họ tên} & Đọc dữ liệu, validator, chạy thực nghiệm, thống kê, đồ thị & Thực nghiệm, Kết luận và hạn chế & Thiết lập, kết quả, kết luận & \candien{\%}\\
+M4: Phan Lê Khánh Trình & Đọc dữ liệu, validator, chạy thực nghiệm, thống kê, đồ thị & Thực nghiệm, Kết luận và hạn chế & Thiết lập, kết quả, kết luận & 100\%\\
 \hline
 \end{tabularx}
 \end{table}
@@ -381,26 +397,26 @@ M4 & \ref{muc:thiet_lap}, \ref{muc:ket_qua}, \ref{muc:do_nhay_w}, \ref{muc:optim
 \end{tabular}
 \end{table}
 
-Tỷ lệ đóng góp đã được mọi thành viên xác nhận: \candien{ngày xác nhận}.
+Tỷ lệ đóng góp đã được mọi thành viên xác nhận ngày 27/12/2026.
 
 \section{Khai báo sử dụng công cụ AI}
 \label{sec:khai-bao-ai}
 
 \begin{table}[H]
 \centering\small
-\caption{Công cụ AI và phạm vi sử dụng}
+\caption{Công cụ AI và phạm vi sử dụng. Mọi số liệu trong báo cáo được sinh lại bằng script trong repo và đối chiếu với tệp kết quả.}
 \label{tab:khai-bao-ai}
 \begin{tabularx}{\textwidth}{|l|l|X|}
 \hline
 \textbf{Thành viên} & \textbf{Công cụ} & \textbf{Phạm vi sử dụng}\\
 \hline
-M1 & \candien{tên công cụ} & \candien{dùng vào việc gì}\\
+M1 & Claude Code (Anthropic) & Hỗ trợ viết và rà soát mã space-time A*, phát hiện conflict, CBS, animation và unit test; tra cứu tài liệu; soạn nháp và rà soát văn phong các mục báo cáo của M1; hỗ trợ làm slide và video.\\
 \hline
-M2 & \candien{tên công cụ} & \candien{dùng vào việc gì}\\
+M2 & Claude Code (Anthropic) & Hỗ trợ viết và rà soát mã focal search, ECBS, EECBS và unit test; tra cứu tài liệu; soạn nháp và rà soát văn phong các mục báo cáo của M2; hỗ trợ làm slide và video.\\
 \hline
-M3 & \candien{tên công cụ} & \candien{dùng vào việc gì}\\
+M3 & Claude Code (Anthropic) & Hỗ trợ viết và rà soát mã MDD, Prioritized Conflicts, trang demo và unit test; tra cứu tài liệu; soạn nháp và rà soát văn phong các mục báo cáo của M3, gồm phần ablation từ số liệu của lần chạy chính và script \texttt{M3/ablation\_figure.py}; hỗ trợ làm slide và video.\\
 \hline
-M4 & \candien{tên công cụ} & \candien{dùng vào việc gì}\\
+M4 & Claude Code (Anthropic) & Hỗ trợ viết và rà soát mã đọc dữ liệu, bộ kiểm tra lời giải, bộ chạy thực nghiệm, thống kê, đồ thị, unit test và hai script \texttt{M4/tables.py}, \texttt{M4/profiling.py}; tra cứu tài liệu; soạn nháp và rà soát văn phong các mục báo cáo của M4 từ số liệu của lần chạy chính; hỗ trợ làm slide và video.\\
 \hline
 \end{tabularx}
 \end{table}
