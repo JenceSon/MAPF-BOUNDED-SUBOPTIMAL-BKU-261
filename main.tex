@@ -401,22 +401,23 @@ Tỷ lệ đóng góp đã được mọi thành viên xác nhận ngày 27/12/2
 
 \section{Khai báo sử dụng công cụ AI}
 \label{sec:khai-bao-ai}
+Nhóm dùng Claude Code (Anthropic) làm công cụ hỗ trợ. Nhóm quyết định phạm vi, thuật toán và cải tiến được chọn, đọc lại và chỉnh sửa kết quả, và chịu trách nhiệm về toàn bộ nội dung. Bảng~\ref{tab:khai-bao-ai} ghi phạm vi sử dụng của từng thành viên.
 
 \begin{table}[H]
 \centering\small
-\caption{Công cụ AI và phạm vi sử dụng. Mọi số liệu trong báo cáo được sinh lại bằng script trong repo và đối chiếu với tệp kết quả.}
+\caption{Phạm vi sử dụng công cụ AI của từng thành viên}
 \label{tab:khai-bao-ai}
-\begin{tabularx}{\textwidth}{|l|l|X|}
+\begin{tabularx}{\textwidth}{|l|>{\raggedright\arraybackslash}p{4.6cm}|>{\raggedright\arraybackslash}X|}
 \hline
-\textbf{Thành viên} & \textbf{Công cụ} & \textbf{Phạm vi sử dụng}\\
+\textbf{Thành viên} & \textbf{Phần phụ trách} & \textbf{AI hỗ trợ}\\
 \hline
-M1 & Claude Code (Anthropic) & Hỗ trợ viết và rà soát mã space-time A*, phát hiện conflict, CBS, animation và unit test; tra cứu tài liệu; soạn nháp và rà soát văn phong các mục báo cáo của M1; hỗ trợ làm slide và video.\\
+M1 & Space-time A*, CBS, animation & Tra cứu tài liệu; viết, rà soát mã và unit test; soạn nháp, chỉnh văn phong báo cáo; làm slide và video\\
 \hline
-M2 & Claude Code (Anthropic) & Hỗ trợ viết và rà soát mã focal search, ECBS, EECBS và unit test; tra cứu tài liệu; soạn nháp và rà soát văn phong các mục báo cáo của M2; hỗ trợ làm slide và video.\\
+M2 & Focal search, ECBS, EECBS & Tra cứu tài liệu; viết, rà soát mã và unit test; soạn nháp, chỉnh văn phong báo cáo; làm slide và video\\
 \hline
-M3 & Claude Code (Anthropic) & Hỗ trợ viết và rà soát mã MDD, Prioritized Conflicts, trang demo và unit test; tra cứu tài liệu; soạn nháp và rà soát văn phong các mục báo cáo của M3, gồm phần ablation từ số liệu của lần chạy chính và script \texttt{M3/ablation\_figure.py}; hỗ trợ làm slide và video.\\
+M3 & MDD, Prioritized Conflicts, ablation & Tra cứu tài liệu; viết, rà soát mã, trang demo và unit test; soạn nháp, chỉnh văn phong báo cáo; làm slide và video\\
 \hline
-M4 & Claude Code (Anthropic) & Hỗ trợ viết và rà soát mã đọc dữ liệu, bộ kiểm tra lời giải, bộ chạy thực nghiệm, thống kê, đồ thị, unit test và hai script \texttt{M4/tables.py}, \texttt{M4/profiling.py}; tra cứu tài liệu; soạn nháp và rà soát văn phong các mục báo cáo của M4 từ số liệu của lần chạy chính; hỗ trợ làm slide và video.\\
+M4 & Bộ chạy thực nghiệm, bộ kiểm tra lời giải, thống kê, kết luận & Tra cứu tài liệu; viết, rà soát mã, script thống kê và unit test; soạn nháp, chỉnh văn phong báo cáo; làm slide và video\\
 \hline
 \end{tabularx}
 \end{table}
