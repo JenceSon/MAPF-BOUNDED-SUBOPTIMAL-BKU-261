@@ -26,7 +26,7 @@ class Results:
     """runs.csv, indexed by (setting, map, agents, scenario)."""
 
     def __init__(self, folder):
-        csv.field_size_limit(sys.maxsize)
+        csv.field_size_limit(min(sys.maxsize, 2**31 - 1))  # sys.maxsize overflows a C long on Windows
         self.runs = {}
         with open(Path(folder) / "runs.csv", newline="") as file:
             for row in csv.DictReader(file):

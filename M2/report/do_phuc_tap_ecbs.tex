@@ -44,7 +44,7 @@ Bảng~\ref{m2:tab:pt-high} liệt kê chi phí của một lần mở rộng no
 \centering\small
 \caption{Chi phí một lần mở rộng node ở tầng cao, với hai node con.}
 \label{m2:tab:pt-high}
-\begin{tabularx}{\textwidth}{|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}p{4.4cm}|l|}
+\begin{tabularx}{\textwidth}{|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}p{4.2cm}|>{\raggedright\arraybackslash}p{5.6cm}|}
 \hline
 \textbf{Việc} & \textbf{Cấu trúc dữ liệu} & \textbf{Thời gian}\\
 \hline
@@ -84,7 +84,7 @@ Cận này hữu hạn nhưng là hàm mũ, và có cùng dạng với cận c�
 
 Lợi ích đó đến từ điều kiện dừng. CBS phải mở rộng \emph{mọi} node có chi phí nhỏ hơn $C^*$ trước khi được dừng. ECBS và EECBS có thể dừng ở node không conflict đầu tiên có $\mathit{cost}\le w\cdot\mathit{lb}_{\min}$, và không bắt buộc phải mở rộng node nào. Trường hợp tốt nhất là node gốc đã không còn conflict, như ví dụ với $w=1{,}5$ ở Mục~\ref{muc:ecbs}. Khi $w$ tăng, FOCAL ở cả hai tầng rộng hơn: tầng thấp có thêm chỗ để đi vòng tránh conflict, node gốc ít conflict hơn, và tầng cao có nhiều node để chọn hơn. Bảng~\ref{m2:tab:sweep} cho thấy điều này: với 50 agent, trung vị số node mà ECBS mở rộng giảm từ 24,5 khi $w=1{,}05$ xuống 13 khi $w=1{,}1$ và 9,5 khi $w=1{,}2$.
 
-\subsubsection{Vì sao EECBS thường mở ít node hơn}
+\subsubsection{Khi nào EECBS mở ít node hơn?}
 Mỗi vòng lặp của EECBS chỉ tốn thêm một hằng số lần $O(\log M)$ so với ECBS, cộng phép chèn $O(M)$. Vì vậy EECBS chỉ nhanh hơn khi nó mở rộng ít node hơn. Có ba cơ chế giúp điều đó.
 \begin{enumerate}[nosep,label=(\roman*)]
   \item \emph{Nhìn cả chi phí tương lai.} ECBS chọn node chỉ theo $h_c$. Một node ít conflict nhưng có chi phí sát ngưỡng $w\cdot\mathit{lb}_{\min}$ thường sinh ra các node con vượt ngưỡng, vì mỗi lần giải conflict làm chi phí tăng. Các node con đó rời FOCAL, và ECBS phải quay sang nhánh khác. EECBS chỉ đưa vào FOCAL các node có chi phí lời giải \emph{dự đoán} $\hat f=\mathit{cost}+\hat h$ còn đủ rẻ, nên tránh được nhiều nhánh như vậy.
@@ -145,4 +145,4 @@ Kết quả cho thấy bốn điều.
   \item \emph{EECBS giải được nhiều hơn khi $w$ gần 1.} Với $w\in\{1{,}01;1{,}05\}$, EECBS giải được 39 trên 60 instance, còn ECBS giải được 32. Khi $k=50$ và $w=1{,}01$, trên instance duy nhất cả hai cùng giải được, ECBS mở 2804 node trong 41,5 giây, còn EECBS chỉ mở 69 node trong 1,2 giây. Bảng~\ref{m2:tab:chon} cho thấy ở $w=1{,}01$, EECBS chọn từ CLEANUP hàng nghìn lần, tức cơ chế (ii) đang hoạt động. Ở các lần chạy hết thời gian, $\mathit{lb}_{\min}$ của EECBS cũng cao hơn: trung vị của $\mathit{lb}_{\min}/\sum_i d(s_i,g_i)$ là 1,0056 so với 1,0009 của ECBS khi $k=50$, và 1,0038 so với 1,0006 khi $k=70$.
   \item \emph{EECBS không ít node hơn một cách đều đặn.} Trên các instance cả hai cùng giải được, EECBS thường mở bằng hoặc nhiều hơn ECBS một chút. Chẳng hạn, khi $k=50$ và $w=1{,}05$ có 8 cặp, trung vị là 24,5 node so với 26 node; EECBS mở nhiều hơn ở 5 cặp và bằng ở 3 cặp. Khi $k=70$ và $w=1{,}05$, EECBS kém hơn rõ ở 3 trên 4 cặp. Trong các trường hợp này, EECBS chọn chủ yếu từ OPEN (Bảng~\ref{m2:tab:chon}): node đầu FOCAL đã vượt ngưỡng $w\cdot\mathit{lb}_{\min}$, còn node đầu OPEN không nhất thiết ít conflict, nên số conflict giảm chậm. Khi $w=1{,}2$, mọi lần chọn đều từ FOCAL và hai thuật toán gần như trùng nhau.
 \end{itemize}
-Tóm lại, trên bản cài đặt cơ bản này, lợi thế của EECBS thể hiện ở các instance khó với $w$ gần 1, chủ yếu nhờ cơ chế (ii), và không thể hiện ở mọi instance. Mẫu 10 scenario chưa đủ để kết luận thuật toán nào tốt hơn; kết luận đó thuộc về Mục~\ref{muc:ket_qua}.
+Tóm lại, trên bản cài đặt cơ bản này, lợi thế của EECBS thể hiện ở các instance khó với $w$ gần 1, chủ yếu nhờ cơ chế (ii), và không thể hiện ở mọi instance. Mẫu 10 scenario chưa đủ để kết luận thuật toán nào tốt hơn; kết luận đó thuộc về Mục~\ref{muc:ket_qua}. Lần chạy chính trên 775 instance cũng cho kết quả như vậy: với $w=1{,}05$, trên 678 instance cả hai cùng giải được, EECBS mở ít node hơn ở 15 instance, nhiều hơn ở 75 instance và bằng ở 588 instance. Lợi thế của EECBS nằm ở các instance mà ECBS không giải kịp: với $w=1{,}01$, EECBS giải thêm được 47 instance, còn ECBS không giải được instance nào mà EECBS bỏ lỡ (Mục~\ref{muc:do_nhay_w}).

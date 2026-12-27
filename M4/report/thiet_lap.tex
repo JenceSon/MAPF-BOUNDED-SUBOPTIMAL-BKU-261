@@ -6,7 +6,7 @@ Phần thực nghiệm trả lời bốn câu hỏi:
   \item Lời giải của ECBS và EECBS thực tế cách tối ưu bao xa, so với cận $w$ được bảo đảm (Mục~\ref{muc:optimality_gap})?
   \item Runtime tăng theo số agent có khớp với phân tích độ phức tạp không, và thời gian chạy nằm ở phần nào của mã (Mục~\ref{muc:scaling_profiling})?
 \end{enumerate}
-Ablation của Prioritized Conflicts (Mục~\ref{muc:ablation}) dùng chung dữ liệu và chung lần chạy với các mục trên. Mục này mô tả dữ liệu, các cấu hình được so sánh, quy trình chạy, cách kiểm tra lời giải, các số đo và cách phân tích thống kê. Mọi con số ở các mục sau đều sinh ra từ đúng thiết lập này. Các lệnh và tệp cấu hình để chạy lại thí nghiệm không nằm trong báo cáo; chúng được mô tả trong tệp \texttt{M4/README.md} của repo.
+Ablation của Prioritized Conflicts (Mục~\ref{muc:ablation}) dùng chung dữ liệu và chung lần chạy với các mục trên. Mục này mô tả dữ liệu, các cấu hình được so sánh, quy trình chạy, cách kiểm tra lời giải, các số đo và cách phân tích thống kê. Mọi con số ở các mục sau đều sinh ra từ đúng thiết lập này, trừ phần profiling ở Mục~\ref{m4:sec:profiling}: phần đó là một lần đo riêng, trên một máy khác. Các lệnh và tệp cấu hình để chạy lại thí nghiệm không nằm trong báo cáo; chúng được mô tả trong tệp \texttt{M4/README.md} của repo.
 
 \subsubsection{Dữ liệu}
 \label{m4:sec:du-lieu}
@@ -214,12 +214,12 @@ Bộ nhớ đỉnh & Bộ nhớ thường trú lớn nhất của tiến trình 
   \item Mức ý nghĩa là $0{,}05$. Các p-value không được hiệu chỉnh cho số lượng kiểm định. Vì vậy báo cáo chỉ kết luận khi khác biệt lặp lại ở nhiều mức số agent và nhiều bản đồ, không dựa vào một p-value đơn lẻ.
   \item Phép tính dùng thư viện SciPy (Bảng~\ref{m4:tab:moi-truong}) với thiết lập mặc định.
 \end{itemize}
-Bộ thống kê tính kiểm định cho mọi cặp cấu hình. Báo cáo chỉ dùng ba nhóm cặp, ứng với các câu hỏi ở đầu mục: ECBS với EECBS ở cùng $w$; CBS với ECBS và với EECBS; và CBS với CBS+PC (Mục~\ref{muc:ablation}).
+Bộ thống kê tính kiểm định cho mọi cặp cấu hình. Báo cáo chỉ dùng bốn nhóm cặp, ứng với các câu hỏi ở đầu mục: ECBS với EECBS ở cùng $w$; CBS với ECBS và với EECBS; các giá trị $w$ khác nhau của cùng một thuật toán (Mục~\ref{muc:do_nhay_w}); và CBS với CBS+PC (Mục~\ref{muc:ablation}).
 
 \paragraph{So sánh công bằng.} Các cấu hình được so sánh trên đúng cùng các instance, cùng giới hạn 60 giây, cùng máy, cùng phiên bản mã và trong cùng một phiên chạy. Thời gian của mọi cấu hình được đo bằng cùng một đồng hồ, và mọi lời giải đi qua cùng một bước kiểm tra.
 
 \subsubsection{Tái lập kết quả}
 \label{m4:sec:tai-lap}
-Toàn bộ thiết lập của lần chạy chính nằm trong một tệp cấu hình duy nhất: bản đồ, các mức số agent, loại và số hiệu tệp scenario, giới hạn thời gian, số lần chạy cùng lúc và 11 cấu hình. Từ tệp này, bốn bước tạo lại mọi bảng và hình của phần thực nghiệm: kiểm tra dữ liệu, chạy thí nghiệm, tính thống kê và vẽ hình. Mỗi lần chạy được ghi vào bảng kết quả ngay khi nó xong; nếu thí nghiệm bị dừng giữa chừng, chạy lại sẽ tiếp tục mà không lặp lại lần chạy nào. Các lệnh cụ thể, tệp cấu hình và ý nghĩa từng cột của bảng kết quả nằm trong \texttt{M4/README.md}.
+Toàn bộ thiết lập của lần chạy chính nằm trong một tệp cấu hình duy nhất: bản đồ, các mức số agent, loại và số hiệu tệp scenario, giới hạn thời gian, số lần chạy cùng lúc và 11 cấu hình. Từ tệp này, bốn bước tạo lại bảng kết quả, các thống kê và các hình vẽ bằng biểu đồ của phần thực nghiệm: kiểm tra dữ liệu, chạy thí nghiệm, tính thống kê và vẽ hình. Số liệu của các bảng còn lại ở Mục~\ref{muc:ket_qua} đến Mục~\ref{muc:scaling_profiling}, và hình so sánh số node ở Mục~\ref{muc:ablation}, được hai script riêng tính từ cùng bảng kết quả đó. Phần profiling có script riêng và kết quả riêng. Mỗi lần chạy được ghi vào bảng kết quả ngay khi nó xong; nếu thí nghiệm bị dừng giữa chừng, chạy lại sẽ tiếp tục mà không lặp lại lần chạy nào. Các lệnh cụ thể, tệp cấu hình và ý nghĩa từng cột của bảng kết quả nằm trong \texttt{M4/README.md}.
 
 Chi phí, cận dưới và số node tái lập được chính xác, như phép so sánh hai cách chạy ở Mục~\ref{m4:sec:quy-trinh} đã cho thấy. Runtime phụ thuộc vào máy và vào tải của máy, nên chỉ tái lập được về xu hướng. Nhóm không chạy lặp lại cả thí nghiệm để đo độ dao động của runtime; con số duy nhất về độ dao động là phép so sánh 60 lần chạy nói trên.
