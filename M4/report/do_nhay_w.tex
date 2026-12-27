@@ -1,0 +1,67 @@
+% M4 - Section 5.4: sensitivity to w. Numbers: "python -m M4.tables weights" and M4/results/main/wilcoxon.csv.
+Hệ số $w$ là tham số duy nhất của ECBS và EECBS. Nó cho biết ta chấp nhận lời giải đắt hơn tối ưu bao nhiêu để đổi lấy thời gian. Mục này trả lời hai câu hỏi: tăng $w$ thì được gì, và phải trả giá gì.
+
+\subsubsection{Kết quả chung}
+\begin{table}[H]
+\centering\small
+\caption{Ảnh hưởng của $w$. Mỗi ô ghi ECBS / EECBS. Ba cột giữa là số instance giải được trên mỗi bản đồ. $\mathrm{SoC}/\mathit{lb}$ là trung bình trên 477 instance mà mọi cấu hình có $w>1$ đều giải được.}
+\label{m4:tab:w}
+\begin{tabular}{|c|c|c|c|c|c|}
+\hline
+$w$ & \textbf{\texttt{empty} (250)} & \textbf{\texttt{random} (275)} & \textbf{\texttt{warehouse} (250)} & \textbf{Cả 775} & $\mathrm{SoC}/\mathit{lb}$\\
+\hline
+1 & 105 / -- & 124 / -- & 99 / -- & 42{,}3\% / -- & 1 / --\\
+\hline
+1,01 & 164 / 182 & 127 / 148 & 186 / 194 & 61{,}5\% / 67{,}6\% & 1,0035 / 1,0034\\
+\hline
+1,05 & 250 / 245 & 192 / 200 & 246 / 243 & 88{,}8\% / 88{,}8\% & 1,0064 / 1,0064\\
+\hline
+1,1 & 250 / 250 & 236 / 228 & 250 / 250 & 95{,}0\% / 93{,}9\% & 1,0070 / 1,0071\\
+\hline
+1,2 & 250 / 250 & 275 / 275 & 250 / 250 & 100\% / 100\% & 1,0096 / 1,0096\\
+\hline
+\end{tabular}
+\end{table}
+
+\hinhchup{M4/figures/w_by_w.pdf}{Trên: tỉ lệ instance giải được theo $w$. Dưới: $\mathrm{SoC}/\mathit{lb}$ trung bình trên các instance chung; đường nét đứt là cận $w$.}{m4:fig:w}
+
+Bảng~\ref{m4:tab:w} và Hình~\ref{m4:fig:w} cho thấy ba điều.
+\begin{itemize}[nosep]
+  \item \textbf{Nới $w$ một chút đã được lợi nhiều.} Từ $w=1$ lên $w=1{,}05$, tỉ lệ giải được của ECBS tăng từ 42{,}3\% lên 88{,}8\%. Từ $1{,}05$ lên $1{,}2$, phần tăng thêm chỉ còn 11{,}2 điểm phần trăm.
+  \item \textbf{Giá phải trả nhỏ hơn cận rất nhiều.} Ở $w=1{,}2$, lời giải được phép đắt hơn 20\%, nhưng trên các instance chung nó chỉ đắt hơn cận dưới trung bình 1\%.
+  \item \textbf{Mỗi bản đồ cần một $w$ khác nhau.} Với \texttt{empty} và \texttt{warehouse}, $w=1{,}05$ đã giải được từ 97\% số instance trở lên. Với \texttt{random}, $w=1{,}05$ chỉ giải được khoảng 70\%; phải đến $w=1{,}2$ mới giải hết.
+\end{itemize}
+
+\subsubsection{Vì sao tăng \texorpdfstring{$w$}{w} thì nhanh hơn?}
+Tăng $w$ làm FOCAL rộng hơn, nên thuật toán dễ tìm được đường tránh conflict và cây ràng buộc nhỏ đi. Trên \texttt{random-32-32-20} với 40 agent, trung vị số node ECBS mở giảm từ 15 ($w=1{,}05$) xuống 9 ($w=1{,}1$) rồi 5 ($w=1{,}2$).
+
+Kiểm định Wilcoxon xác nhận điều này. ECBS với $w=1{,}05$ nhanh hơn $w=1{,}01$ ($p<0{,}05$) từ 30 agent trên \texttt{empty}, ở mọi mức từ 10 đến 60 agent trên \texttt{random}, và từ 60 agent trên \texttt{warehouse}.
+
+\subsubsection{Tăng \texorpdfstring{$w$}{w} không phải lúc nào cũng nhanh hơn}
+Trên \texttt{warehouse}, $w=1{,}2$ lại \emph{chậm hơn} $w=1{,}1$. Bảng~\ref{m4:tab:w-warehouse} cho thấy lý do ở mức 80 agent.
+
+\begin{table}[H]
+\centering\small
+\caption{ECBS trên \texttt{warehouse-10-20-10-2-1} với 80 agent, trung vị trên 25 instance}
+\label{m4:tab:w-warehouse}
+\begin{tabular}{|l|c|c|}
+\hline
+ & $w=1{,}1$ & $w=1{,}2$\\
+\hline
+Số node của cây ràng buộc & 11 & 9\\
+\hline
+Số trạng thái mở trong mỗi lần gọi tầng thấp & 1257 & 1712\\
+\hline
+Runtime (giây) & 1,58 & 1,76\\
+\hline
+\end{tabular}
+\end{table}
+
+Với $w$ lớn hơn, cây nhỏ đi một chút, nhưng mỗi lần gọi tầng thấp đắt lên 36\%, vì FOCAL ở tầng thấp chứa nhiều trạng thái hơn và thuật toán đi xa hơn để tránh conflict. Khi cây vốn đã nhỏ, phần đắt lên này lớn hơn phần tiết kiệm được. ECBS với $w=1{,}1$ nhanh hơn $w=1{,}2$ ở cả bốn mức từ 60 đến 120 agent ($p<0{,}01$), còn ở 150 agent thì khác biệt không có ý nghĩa thống kê ($p=0{,}07$).
+
+\subsubsection{Nên chọn \texorpdfstring{$w$}{w} bao nhiêu?}
+\begin{itemize}[nosep]
+  \item Bản đồ thoáng hoặc mật độ agent thấp: $w=1{,}05$ đến $1{,}1$ là đủ.
+  \item Bản đồ có nhiều vật cản và đông agent: cần $w=1{,}2$. Trên \texttt{random-32-32-20} với 100 agent, ECBS giải được 0, 10 và 25 instance trên 25 khi $w$ là $1{,}05$; $1{,}1$ và $1{,}2$.
+  \item Khi $w=1{,}01$ thì nên dùng EECBS: nó giải được 524 instance, so với 477 của ECBS. Với $w$ lớn hơn, chọn bên nào cũng gần như nhau.
+\end{itemize}

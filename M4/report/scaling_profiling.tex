@@ -1,0 +1,113 @@
+% M4 - Section 5.6: growth of the runtime and where it goes.
+% Numbers: "python -m M4.tables scaling" and "python -m M4.profiling table".
+Mục~\ref{sec:phan-tich} đưa ra ba dự đoán về thời gian chạy:
+\begin{enumerate}[nosep]
+  \item Runtime của CBS tăng nhanh hơn mọi đa thức bậc thấp theo số agent $k$, vì số node tăng theo hàm mũ (Mục~\ref{muc:do_phuc_tap_cbs}).
+  \item Với ECBS và EECBS, trường hợp xấu nhất vẫn là hàm mũ, nhưng khi $w$ đủ lớn thì cây nhỏ (Mục~\ref{muc:do_phuc_tap_ecbs}).
+  \item Trong mỗi lần mở node, tầng thấp là phần tốn nhất.
+\end{enumerate}
+Mục này so từng dự đoán với số đo.
+
+\subsubsection{Cách đọc đồ thị log--log}
+Nếu runtime tăng theo $k^b$ thì trên trục log--log nó là một đường thẳng có độ dốc $b$. Nếu runtime tăng theo hàm mũ thì đường cong ngày càng dốc. Vì vậy chỉ cần nhìn độ dốc giữa hai mức số agent liên tiếp.
+
+\subsubsection{CBS: độ dốc tăng vọt}
+\begin{table}[H]
+\centering\small
+\caption{CBS trên \texttt{random-32-32-20}: trung vị trên 25 instance, và độ dốc log--log so với mức liền trước}
+\label{m4:tab:doc-cbs}
+\begin{tabular}{|l|c|c|c|c|}
+\hline
+\textbf{Số agent} & 10 & 15 & 20 & 25\\
+\hline
+Số node được mở & 3 & 16 & 117 & 26\,516\\
+\hline
+Runtime (giây) & 0,008 & 0,013 & 0,059 & 10,2\\
+\hline
+Độ dốc của runtime & -- & 1,3 & 5,1 & 23\\
+\hline
+\end{tabular}
+\end{table}
+
+Độ dốc tăng từ 1,3 lên 23 (Bảng~\ref{m4:tab:doc-cbs}), nên không có một số mũ $b$ cố định nào mô tả được runtime của CBS. Trên hai bản đồ còn lại cũng vậy: từ 30 lên 40 agent, độ dốc là 18{,}5 trên \texttt{empty} và ít nhất 18{,}9 trên \texttt{warehouse}, nơi trung vị đã chạm giới hạn 60 giây. Dự đoán thứ nhất khớp với số đo.
+
+Nguyên nhân đúng là số node. Trên 64 lần chạy CBS giải được với từ 100 node trở lên, runtime tăng theo số node với độ dốc 0,88, tức gần tỉ lệ thuận. Thời gian cho mỗi node hầu như không đổi; cái tăng vọt là số node.
+
+\subsubsection{ECBS: gần đa thức trong dải đã đo}
+\begin{figure}[H]
+\centering
+\input{M4/figures/log_log}
+\caption{Trung vị runtime của ECBS với $w=1{,}2$ trên trục log--log, so với hai đường mẫu $k$ và $k^2$.}
+\label{m4:fig:log-log}
+\end{figure}
+
+Trong Hình~\ref{m4:fig:log-log}, ba đường cong nhẹ, không dựng đứng như CBS. Lúc ít agent, chúng gần song song với đường $k$; lúc đông agent, chúng dốc hơn đường $k^2$ một chút. Phân tích ở Mục~\ref{muc:do_phuc_tap_ecbs} giải thích được cả hai đầu.
+
+\begin{tungbuoc}{Vì sao độ dốc nằm giữa 1 và 3}
+\buoc Node gốc tìm đường một lần cho mỗi agent & $k$ lần gọi tầng thấp\\
+\buoc Mỗi node mở thêm tìm lại đường cho hai agent & Số lần gọi tăng theo $k^{1{,}2}$ đến $k^{1{,}5}$ ở năm mức cuối\\
+\buoc Mỗi lần gọi phải đọc path của mọi agent khác để dựng bảng tránh conflict và tìm conflict & Tỉ lệ với tổng độ dài path, tức với $k$\\
+\midrule
+\buoc Nhân lại khi phần đọc path chiếm ưu thế & Khoảng $k^{2{,}2}$ đến $k^{2{,}5}$\\
+\end{tungbuoc}
+
+\begin{table}[H]
+\centering\small
+\caption{Độ dốc log--log của ECBS với $w=1{,}2$, khớp bằng bình phương tối thiểu trên trung vị}
+\label{m4:tab:doc-ecbs}
+\begin{tabular}{|l|c|c|c|}
+\hline
+ & \textbf{\texttt{empty}} & \textbf{\texttt{random}} & \textbf{\texttt{warehouse}}\\
+\hline
+Runtime, năm mức đầu & 1,33 & 1,23 & 1,68\\
+\hline
+Runtime, năm mức cuối & 2,30 & 2,72 & 2,38\\
+\hline
+Số lần gọi tầng thấp, năm mức cuối & 1,23 & 1,49 & 1,26\\
+\hline
+\end{tabular}
+\end{table}
+
+Độ dốc đo được ở năm mức cuối (Bảng~\ref{m4:tab:doc-ecbs}) cao hơn ước lượng từ 0,1 đến 0,2, vì mỗi lần gọi tầng thấp cũng phải mở nhiều trạng thái hơn khi bản đồ đông. EECBS cho kết quả gần như trùng: các độ dốc lệch không quá 0,03.
+
+Kết quả này không có nghĩa là ECBS chạy trong thời gian đa thức. Nó chỉ nói rằng trong dải đã đo, với $w=1{,}2$, cây còn nhỏ. Khi $w$ không đủ lớn, ECBS cũng gãy đột ngột như CBS: trên \texttt{random} với $w=1{,}05$, ECBS giải được 16 instance ở 60 agent nhưng chỉ còn 2 ở 80 agent.
+
+\subsubsection{Profiling: thời gian đi đâu?}
+\label{m4:sec:profiling}
+\paragraph{Cách đo.} Một đồng hồ bấm giờ được gắn vào các hàm chính của solver, và mỗi khoảng thời gian chỉ tính cho hàm trong cùng đang chạy. Nhóm không dùng \texttt{cProfile}, vì nó làm các hàm nhỏ chậm đi nhiều hơn hàm lớn, khiến tỉ lệ bị lệch. Phép đo dùng 10 tệp \texttt{random} đầu tiên của mỗi bản đồ, tổng cộng 170 lần chạy, trên một máy khác với lần chạy chính (Intel Xeon Silver 4114, Python 3.10). Vì vậy mục này chỉ dùng tỉ lệ phần trăm, không so số giây. Số node của mọi lần chạy giải được trùng khớp với lần chạy chính.
+
+\begin{figure}[H]
+\centering
+\input{M4/figures/profiling}
+\caption{Tỉ lệ thời gian của từng phần. CBS và CBS+PC: các lần chạy hết giờ (từ 1 đến 4 lần mỗi thanh), 30 agent trên \texttt{empty} và \texttt{warehouse}, 20 agent trên \texttt{random} (CBS+PC giải hết 10 instance ở mức này nên không có thanh). ECBS với $w=1{,}2$: mức số agent cao nhất.}
+\label{m4:fig:profiling}
+\end{figure}
+
+\paragraph{CBS.} Với CBS, Hình~\ref{m4:fig:profiling} dùng các lần chạy hết giờ, vì đó là lúc tốc độ mỗi node thật sự quan trọng. Dự đoán thứ ba chỉ đúng một phần. Tầng thấp là phần lớn nhất trên \texttt{warehouse} (62\%) và \texttt{random} (49\%), nhưng trên \texttt{empty} việc tìm conflict lại lớn hơn (52\% so với 40\%). Lý do là path trên bản đồ $32\times32$ ngắn và A* đi gần như thẳng tới đích, trong khi mỗi node con vẫn phải so path mới với path của mọi agent khác.
+
+Ở các instance dễ thì khác: phần lớn thời gian là việc chuẩn bị. Trên \texttt{empty} với 30 agent, tính bảng khoảng cách BFS chiếm 47\% thời gian của các lần chạy CBS giải được.
+
+\paragraph{CBS+PC.} Dựng MDD và chọn conflict thêm 6\% trên \texttt{empty} và 16\% trên \texttt{warehouse}, nhỏ hơn cả tầng thấp lẫn việc tìm conflict.
+
+\paragraph{ECBS và EECBS.} Hai việc phải đọc path của mọi agent, là dựng bảng tránh conflict và tìm conflict, chiếm 60\% trên \texttt{empty} và 63\% trên \texttt{random} ở mức cao nhất. Bảng~\ref{m4:tab:profiling-k} cho thấy tỉ lệ này tăng dần theo số agent, đúng như ước lượng ở trên. Trên \texttt{warehouse}, bản đồ lớn nên tầng thấp vẫn chiếm 63\%. EECBS có tỉ lệ gần như giống ECBS, lệch không quá 2 điểm phần trăm ở mỗi phần.
+
+\begin{table}[H]
+\centering\small
+\caption{Tỉ lệ thời gian của ECBS với $w=1{,}2$ trên \texttt{random-32-32-20}, theo số agent}
+\label{m4:tab:profiling-k}
+\begin{tabular}{|l|c|c|c|c|c|c|}
+\hline
+\textbf{Số agent} & 20 & 40 & 60 & 80 & 100 & 120\\
+\hline
+Tầng thấp (focal search) & 41\% & 43\% & 44\% & 42\% & 36\% & 32\%\\
+\hline
+Bảng tránh conflict và tìm conflict & 24\% & 35\% & 44\% & 50\% & 57\% & 63\%\\
+\hline
+Bảng khoảng cách BFS & 27\% & 18\% & 10\% & 6\% & 4\% & 2\%\\
+\hline
+Việc khác & 8\% & 4\% & 3\% & 2\% & 2\% & 2\%\\
+\hline
+\end{tabular}
+\end{table}
+
+\paragraph{Nên tối ưu chỗ nào?} Với ECBS và EECBS, chỗ đáng làm nhất là bảng tránh conflict: hiện nó được dựng lại từ đầu ở mỗi lần gọi tầng thấp, dù node con chỉ đổi path của một agent. Cập nhật bảng này từng phần có thể cắt được tới khoảng 30\% thời gian trên hai bản đồ $32\times32$. Với CBS, tăng tốc từng node chỉ giúp thêm một hằng số lần; muốn giải được nhiều agent hơn thì phải giảm số node, như Prioritized Conflicts làm ở Mục~\ref{muc:ablation}.

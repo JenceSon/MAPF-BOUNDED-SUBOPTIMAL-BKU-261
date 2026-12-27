@@ -1,0 +1,19 @@
+% Kinds of the conflicts CBS+PC split, solved runs only ("python -m M4.tables ablation").
+\begin{tikzpicture}[x=0.95mm, y=1cm]
+  \foreach \name/\card/\semi/\non [count=\i] in {random/65/17/17, warehouse/66/29/4, empty/10/72/18} {
+    \pgfmathsetmacro{\y}{-0.8*\i}
+    \pgfmathsetmacro{\a}{\card}
+    \pgfmathsetmacro{\b}{\card+\semi}
+    \node[font=\footnotesize\ttfamily, anchor=east] at (-1.5,\y) {\name};
+    \fill[mbaVa!75] (0,\y-0.25) rectangle (\a-0.3,\y+0.25);
+    \fill[mbaRe!85!orange] (\a+0.3,\y-0.25) rectangle (\b-0.3,\y+0.25);
+    \fill[black!18] (\b+0.3,\y-0.25) rectangle (100,\y+0.25);
+    \node[font=\scriptsize\bfseries, text=white] at (0.5*\a,\y) {\card\%};
+    \node[font=\scriptsize] at (0.5*\a+0.5*\b,\y) {\semi\%};
+    \node[font=\scriptsize] at (0.5*\b+50,\y) {\non\%};
+  }
+  \foreach \x/\c/\t in {4/mbaVa!75/cardinal, 34/mbaRe!85!orange/semi-cardinal, 72/black!18/non-cardinal} {
+    \fill[\c] (\x,-3.2) rectangle (\x+4,-2.95);
+    \node[font=\scriptsize, anchor=west] at (\x+5,-3.08) {\t};
+  }
+\end{tikzpicture}%
