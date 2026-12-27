@@ -102,7 +102,7 @@ thêm node $(s_i,0)$ với số conflict $\mathrm{vertex}(s_i,0)$;\quad ngưỡn
   \lIf{$x$ là node ``dừng ở đích''}{\Return (path tới $x$, đã bỏ bước chờ thừa; $f_{\min}$)}
   đóng $x$ (lấy $x$ khỏi OPEN)\;
   \lIf{$t+1>H$}{\textbf{continue}}
-  \ForEach{$v\in\{u\}\cup\mathrm{kề}(u)$}{
+  \ForEach{$v\in\{u\}\cup\textrm{kề}(u)$}{
     \If{$\langle a_i,v,t+1\rangle\notin\mathcal{C}_i$ \textbf{và} $\langle a_i,(u,v),t\rangle\notin\mathcal{C}_i$}{
       $c\gets$ số conflict của $x$ cộng $\mathrm{move}(u,v,t)$\;
       thêm node $(v,t+1)$ với số conflict $c$ vào OPEN, và vào FOCAL hoặc WAIT tùy theo $f$\;
@@ -133,6 +133,7 @@ Như vậy, với $w=1{,}5$, agent chấp nhận đi thêm một bước để k
 \centering\small
 \caption{Các node tầng thấp lần lượt được lấy ra khỏi FOCAL khi tìm path cho $a_1$ với $w=1{,}5$, ghi lại từ một lần chạy thật của mã nguồn.}
 \label{m2:tab:low-level}
+\setlength{\tabcolsep}{4pt}
 \begin{tabular}{|c|l|c|c|l|}
 \hline
 \textbf{Bước} & \textbf{Node} & $f$ & \textbf{Conflict} & \textbf{Ghi chú}\\
